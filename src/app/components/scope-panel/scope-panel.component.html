@@ -8,12 +8,11 @@
   </div>
 </div>
 <div class="scope-panel__content" id="scope-tabpanel" role="tabpanel" aria-labelledby="scope-tab-${scope}">
-  ${scope === 'site' ? html`<div data-component="site-pages"></div>` : ''}
+  ${nutinIf(scope === 'site', () => html`<div data-component="site-pages"></div>`)}
   <div class="scope-panel__kind" id="kind-tabpanel" role="tabpanel" aria-labelledby="kind-tab-${kind}">
-    ${kind === 'todos'
-      ? (loaded ? html`<div data-component="todo-list"></div>` : '')
-      : html`
+    ${nutinIf(kind === 'todos', () => nutinIf(loaded, () => html`<div data-component="todo-list"></div>`))
+      .nutinElse(() => html`
     <div data-component="note-composer"></div>
-    ${loaded ? html`<div data-component="note-list"></div>` : ''}`}
+    ${nutinIf(loaded, () => html`<div data-component="note-list"></div>`)}`)}
   </div>
 </div>

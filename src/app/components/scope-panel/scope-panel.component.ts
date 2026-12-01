@@ -1,4 +1,9 @@
-import { Component, html } from '../../../core/index.js';
+import {
+  Component,
+  html,
+  // @ts-ignore : function used in HTML template
+  nutinIf,
+} from '../../../core/index.js';
 import { countList } from '../../lib/plural.js';
 import type { IScopeContent, ScopedContent } from '../../services/scope-store/scope-store.service.js';
 import { NoteComposerComponent } from '../note-composer/note-composer.component.js';

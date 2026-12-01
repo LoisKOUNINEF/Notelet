@@ -2,6 +2,8 @@ import {
   Component,
   html,
   // @ts-ignore : function used in HTML template
+  nutinIf,
+  // @ts-ignore : function used in HTML template
   raw,
 } from '../../../core/index.js';
 import { applyRequestedFocus, byData, renderKeepingFocus, requestFocus } from '../../lib/focus.js';
