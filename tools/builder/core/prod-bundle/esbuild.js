@@ -4,7 +4,6 @@ import { errorExit, UserError } from '../../../utils/index.js';
 import { PATHS } from '../app/paths.js';
 import { builderConfig } from '../../builder.config.js';
 import { clientDefine, slimConfigPlugin, DEV_OVERRIDES, classFeatureSupport } from './bundle-options.js';
-import { readDataFilesMap } from './data-files.js';
 
 // Prod bundles straight from the copied .ts sources (tsc runs --noEmit there);
 // dev bundles tsc's emitted .js, which is kept on disk for testin-nutin.
@@ -21,8 +20,8 @@ async function build() {
     loader: {
       '.json': 'json',
     },
-    define: clientDefine({ ...builderConfig, dataFiles: readDataFilesMap() }),
-    plugins: [slimConfigPlugin({ generateSEO: builderConfig.generateSEO })],
+    define: clientDefine(builderConfig),
+    plugins: [slimConfigPlugin()],
     // Code splitting: each dynamic import() becomes a chunk in chunks/, only fetched
     // the first time it runs. The entry still comes out as bundle.js (see add-tags.js).
     splitting: true,

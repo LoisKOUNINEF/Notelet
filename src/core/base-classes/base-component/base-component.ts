@@ -1,6 +1,5 @@
 import * as DomHelper from './helpers/dom.helper.js';
 import * as EventHelper from './helpers/event.helper.js';
-import * as I18nHelper from './helpers/i18n.helper.js';
 import * as PipeHelper from './helpers/pipe.helper.js';
 import * as ChildrenHelper from './helpers/children.helper.js';
 import type { ChildRegistry } from './helpers/children.helper.js';
@@ -11,7 +10,9 @@ import * as SecurityHelper from './helpers/security.helper.js';
 
 export * as SecurityHelper from './helpers/security.helper.js';
 export * as TokenHelper from './helpers/token.helper.js';
-export { html, raw, trustedRaw, SafeHtml } from './helpers/html.helper.js';
+export { html, raw, trustedRaw, nutinIf, nutinFor, SafeHtml } from './helpers/html.helper.js';
+export { getCatalogComponents } from './helpers/catalog.helper.js';
+export { getChildComponents } from './helpers/children.helper.js';
 
 export abstract class BaseComponent<T extends HTMLElement = HTMLElement> {
   #children: ChildRegistry = ChildrenHelper.createRegistry();
@@ -29,7 +30,7 @@ export abstract class BaseComponent<T extends HTMLElement = HTMLElement> {
   }: Nutin.BaseComponentOptions) {
     this.trustLevel = trustLevel;
     this.element = DomHelper.createElement<T>(tagName, '', trustLevel);
-    DomHelper.markComponentRoot(this.element);
+    DomHelper.markComponentRoot(this.element, this);
     DomHelper.mountElement(this.element, mountTarget);
   }
 
@@ -123,7 +124,6 @@ export abstract class BaseComponent<T extends HTMLElement = HTMLElement> {
   }
 
   protected parseDataAttributes(): void {
-    I18nHelper.parseI18nAttributes(this.element);
     PipeHelper.parsePipeAttributes(this.element);
   }
 

@@ -1,5 +1,5 @@
 {
-  "version": "3.1.4",
+  "version": "3.2.0",
   "packageManager": "npm",
   "lang": "ts",
   "extension": "side-panel",
@@ -7,5 +7,6 @@
     "docker": false,
     "markdown": false
   },
-  "unmergedFiles": []
+  "unmergedFiles": [],
+  "type": "extension"
 }

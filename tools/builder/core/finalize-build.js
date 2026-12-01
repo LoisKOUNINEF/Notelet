@@ -18,14 +18,13 @@ function writeBuildStamp() {
   fs.writeFileSync(path.join(PATHS.temp, '.build-time'), `${new Date().toISOString()}\n`);
 }
 
-// Only used during the build: compile-ts's tsconfig, merge-templates' template map and the
-// data files map the bundles' define was built from (prod-bundle/data-files.js).
+// Only used during the build: compile-ts's tsconfig, merge-templates' template map.
 function removeBuildFiles() {
-  ['tsconfig.json', '.template-map.json', 'data-files.json'].forEach((file) => fs.rmSync(path.join(PATHS.temp, file), { force: true }));
+  ['tsconfig.json', '.template-map.json'].forEach((file) => fs.rmSync(path.join(PATHS.temp, file), { force: true }));
 }
 
 function removeFoldersAfterBundle() {
-  const foldersToRemove = [ 'core', 'app', 'extension', path.join('..', 'config') ];
+  const foldersToRemove = [ 'core', 'app', 'extension' ];
   const pathToFolder = (folder) => path.join(PATHS.tempSource, folder);
 
   foldersToRemove.forEach(folder => fs.rmSync(pathToFolder(folder), { recursive: true, force: true }));

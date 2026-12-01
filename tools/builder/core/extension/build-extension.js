@@ -9,9 +9,9 @@ import { BROWSER_TARGETS, buildManifest } from './manifest.js';
 
 const SOURCE = path.join(PATHS.source, 'extension');
 const WORKER_SOURCE = path.join(SOURCE, 'background.ts');
-// dist-build/src's copied sources: they only feed the bundles. config/ and nutin.config.js are
+// dist-build/src's copied sources: they only feed the bundles. nutin.config.js is
 // there in dev, for testin-nutin.
-const NOT_SHIPPED = new Set(['app', 'core', 'extension', 'config', 'nutin.config.js']);
+const NOT_SHIPPED = new Set(['app', 'core', 'extension', 'nutin.config.js']);
 
 // Each browser's unpacked extension goes next to dist-build/src, so finalize-build.js moves it to
 // dist/<browser>. dist/src stays as built: testin-nutin runs against it.
@@ -28,7 +28,9 @@ async function buildExtension() {
       filter: (file) => !NOT_SHIPPED.has(path.relative(PATHS.tempSource, file).split(path.sep)[0]),
     });
 
-    if (fs.existsSync(WORKER_SOURCE)) await bundleWorker(browser, output);
+    // Only when the manifest declares one (a popup has none): a background.ts left without it would
+    // ship a background.js nothing loads.
+    if (source.background?.service_worker && fs.existsSync(WORKER_SOURCE)) await bundleWorker(browser, output);
 
     const manifest = buildManifest(source, { browser, version, geckoId });
     fs.writeFileSync(path.join(output, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);

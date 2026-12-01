@@ -1,7 +1,7 @@
 import { AppEventBus } from "./event-bus.js";
 
-// Module functions, re-exported as the `Lifecycle` namespace (see index.ts): unlike a class
-// instance's methods, the ones nothing calls are left out of the bundle.
+// Module functions, re-exported as the `Lifecycle` namespace (see index.ts):
+// the ones nothing calls are left out of the bundle.
 
 export function beforeRender(): void {
   AppEventBus.emit('before-render');
@@ -37,22 +37,4 @@ export function afterDestroy(): void {
 export function onAfterDestroy(callback: () => void): () => void {
   AppEventBus.subscribe('after-destroy', callback);
   return () => AppEventBus.off('after-destroy', callback);
-}
-
-export function viewMount(viewName: string): void {
-  AppEventBus.emit('view-mount', { viewName });
-}
-
-export function onViewMount(callback: (data: { viewName: string }) => void): () => void {
-  AppEventBus.subscribe('view-mount', callback);
-  return () => AppEventBus.off('view-mount', callback);
-}
-
-export function viewUnmount(viewName: string): void {
-  AppEventBus.emit('view-unmount', { viewName });
-}
-
-export function onViewUnmount(callback: (data: { viewName: string }) => void): () => void {
-  AppEventBus.subscribe('view-unmount', callback);
-  return () => AppEventBus.off('view-unmount', callback);
 }

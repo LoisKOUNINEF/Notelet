@@ -6,9 +6,8 @@ import { print, runScript, acquireBuildLock } from '../utils/index.js';
 import { builderConfig } from './builder.config.js';
 import { PATHS } from './core/app/paths.js';
 
-// Must happen before copy-static.js wipes/recreates dist-build — a second build
-// starting mid-run (a manual build, another dev watcher instance, ...) would
-// otherwise race it. See tools/utils/build-lock.js.
+// Must happen before copy-static.js wipes/recreates dist-build.
+// A second build starting mid-run would otherwise race it. See tools/utils/build-lock.js.
 await acquireBuildLock();
 
 const scriptsDir = path.join(process.cwd(), 'tools', 'builder', 'core');
@@ -29,12 +28,8 @@ if (builderConfig.typecheckOnly) {
 
 print.boldHead(`\nStarting build...`);
 
-if (builderConfig.i18nListsNoLanguage) {
-  print.warn('nutin.config.js "i18n: true" lists no language: building for English only. List them instead, the default first: i18n: [\'en\', ...].');
-}
 
-// runScript forwards env vars but not argv, so -y/--yes (auto-install an opt-in
-// feature's missing dependencies, see utils/ensure-deps.js) is passed through the env.
+// runScript forwards env vars but not argv, so -y/--yes is passed through the env.
 if (process.argv.includes('-y') || process.argv.includes('--yes')) process.env.NUTIN_ASSUME_YES = '1';
 
 runScript(path.join(scriptsDir, 'app', 'copy-static.js'), 'Copying files...');
@@ -49,14 +44,12 @@ runScript(path.join(scriptsDir, 'html-templates', 'minify-templates.js'), 'Minif
 runScript(path.join(scriptsDir, 'styles', 'sass.js'), 'Compiling styles...');
 if (builderConfig.tailwind) runScript(path.join(scriptsDir, 'styles', 'tailwind.js'), 'Compiling Tailwind CSS...');
 
-if (builderConfig.i18n) runScript(path.join(scriptsDir, 'i18n', 'build-i18n.js'), 'Combining locales...');
-
 runScript(path.join(scriptsDir, 'prod-bundle', 'esbuild.js'), 'Running esbuild...');
 
 if (builderConfig.isProd) runScript(path.join(scriptsDir, 'prod-bundle', 'hash-files.js'), 'Hashing files...');
 
-// One unpacked extension per browser, from dist-build/src (which stays, for testin-nutin). Not
-// compressed: the browser reads the plain files, so .gz/.br copies would only bloat the package.
+// One unpacked extension per browser, from dist-build/src.
+// Not compressed: the browser reads the plain files, so .gz/.br copies would only bloat the package.
 runScript(path.join(scriptsDir, 'extension', 'build-extension.js'), 'Building the browser extension...');
 
 runScript(path.join(scriptsDir, 'finalize-build.js'), 'Finalizing build...');

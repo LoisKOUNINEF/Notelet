@@ -80,44 +80,4 @@ describe('Lifecycle', () => {
     Lifecycle.afterDestroy();
     expect(called).toBe(1);
   });
-
-  it('viewMount emits "view-mount" with { viewName }', () => {
-    const emit = spyOn(AppEventBus, 'emit');
-    Lifecycle.viewMount('home');
-    expect(emit).toHaveBeenCalledWith('view-mount', { viewName: 'home' });
-    emit.restore();
-  });
-
-  it('onViewMount subscribes to "view-mount", and the returned unsubscribe removes it', () => {
-    let received = null;
-    const unsubscribe = Lifecycle.onViewMount((data) => { received = data; });
-
-    Lifecycle.viewMount('home');
-    expect(received).toEqual({ viewName: 'home' });
-
-    unsubscribe();
-    received = null;
-    Lifecycle.viewMount('other');
-    expect(received).toBe(null);
-  });
-
-  it('viewUnmount emits "view-unmount" with { viewName }', () => {
-    const emit = spyOn(AppEventBus, 'emit');
-    Lifecycle.viewUnmount('home');
-    expect(emit).toHaveBeenCalledWith('view-unmount', { viewName: 'home' });
-    emit.restore();
-  });
-
-  it('onViewUnmount subscribes to "view-unmount", and the returned unsubscribe removes it', () => {
-    let received = null;
-    const unsubscribe = Lifecycle.onViewUnmount((data) => { received = data; });
-
-    Lifecycle.viewUnmount('home');
-    expect(received).toEqual({ viewName: 'home' });
-
-    unsubscribe();
-    received = null;
-    Lifecycle.viewUnmount('other');
-    expect(received).toBe(null);
-  });
 });

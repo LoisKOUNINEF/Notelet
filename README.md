@@ -51,10 +51,6 @@ The sources are `src/extension/` (Chrome's manifest and the background script) a
 
 `npm run testin-nutin` runs tests. App tests fake the `chrome.*` APIs with `src/app/testing/fake-chrome.js` (`browser: 'firefox'` to run as in Firefox).
 
-## Getting started
-
-See [Getting Started](GETTING_STARTED.md) for project-specific guidance.
-
 ## Support
 
 If you find Notelet useful, consider supporting its development on [Ko-fi](https://ko-fi.com/loiskouninef)

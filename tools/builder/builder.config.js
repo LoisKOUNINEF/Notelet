@@ -2,8 +2,6 @@ import process from 'process';
 import nutinConfig from '../../nutin.config.js';
 import { errorExit, UserError } from '../utils/index.js';
 import { NATIVE_CLASS_FEATURES } from './core/prod-bundle/bundle-options.js';
-// Validates "i18n" on load (an invalid value stops the build there).
-import { I18N_ENABLED, LANGUAGES, DEFAULT_LANGUAGE, I18N_LISTS_NO_LANGUAGE } from '../utils/languages.js';
 
 function validateConfig(config) {
   if (!config || typeof config !== 'object') {
@@ -19,6 +17,9 @@ function validateConfig(config) {
     errorExit(new UserError('nutin.config.js is missing the required "builder.esbuild" object.'), 'builder.config');
   }
   validateLowerClassFeatures(config.builder.esbuild.lowerClassFeatures);
+  if (config.trustedTypes !== undefined && typeof config.trustedTypes !== 'boolean') {
+    errorExit(new UserError(`nutin.config.js "trustedTypes" must be true or false (got ${JSON.stringify(config.trustedTypes)}).`), 'builder.config');
+  }
   validateExtensionConfig(config);
 }
 
@@ -38,8 +39,6 @@ function validateLowerClassFeatures(lowered) {
 
 const EXTENSION_BROWSERS = ['chrome', 'firefox'];
 
-// An extension page is chrome-extension://<id>/index.html: no /<lang>/ URL prefixes, and nothing
-// to prerender or index.
 function validateExtensionConfig(config) {
   const { extension } = config;
   const browsers = extension?.browsers;
@@ -48,12 +47,6 @@ function validateExtensionConfig(config) {
   }
   if (browsers.includes('firefox') && !extension.geckoId) {
     errorExit(new UserError('nutin.config.js "extension.geckoId" is required to build for Firefox (e.g. "name@your-domain").'), 'builder.config');
-  }
-  if (I18N_ENABLED) {
-    errorExit(new UserError('"i18n" can\'t be on in an extension: it puts the language in the URL (/<lang>/...), which an extension page doesn\'t have.'), 'builder.config');
-  }
-  if (config.generateSEOFiles) {
-    errorExit(new UserError('"generateSEOFiles" can\'t be on in an extension: there are no routes to prerender, and no site to index.'), 'builder.config');
   }
 }
 
@@ -65,16 +58,6 @@ if (process.argv.includes('--prod')) process.env.NODE_ENV = 'production';
 // `typecheck` (builder.js --typecheck): the same handoff, for compile-ts.js.
 if (process.argv.includes('--typecheck')) process.env.NUTIN_TYPECHECK = '1';
 
-const wellKnownNonSEORoutes = [
-  '/400',
-  '/401',
-  '/403',
-  '/404',
-  '/500',
-  '/502',
-  '/503',
-  '/504',
-]
 
 // lowerClassFeatures is Nutin's, not an esbuild option: esbuild would reject it in every build
 // that spreads builderConfig.esbuild (client, SSR, extension worker).
@@ -86,14 +69,8 @@ export const builderConfig = {
   lowerClassFeatures,
   isProd: process.env.NODE_ENV === 'production',
   typecheckOnly: process.env.NUTIN_TYPECHECK === '1',
-  // "i18n" resolved (see utils/languages.js): `i18n: []` is off, though an empty array is truthy.
-  i18n: I18N_ENABLED,
-  languages: LANGUAGES,
-  defaultLanguage: DEFAULT_LANGUAGE,
-  i18nListsNoLanguage: I18N_LISTS_NO_LANGUAGE,
   markdownSources: nutinConfig.markdownSources,
   tailwind: nutinConfig.tailwind,
-  generateSEO: nutinConfig.generateSEOFiles,
+  trustedTypes: nutinConfig.trustedTypes === true,
   extension: nutinConfig.extension,
-  WELL_KNOWN_NON_SEO_ROUTES: wellKnownNonSEORoutes,
 };

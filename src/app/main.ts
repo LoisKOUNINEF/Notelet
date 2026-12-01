@@ -9,7 +9,7 @@ import 'a11y-elements/overlays/dropdown';
 import 'a11y-elements/overlays/modal';
 import 'a11y-elements/overlays/snackbar';
 import 'a11y-elements/overlays/tooltip';
-import { initI18n, registerPipes } from '../core/index.js';
+import { registerPipes } from '../core/index.js';
 import { SidebarComponent } from './components/sidebar/sidebar.component.js';
 import { initDrafts } from './lib/drafts.js';
 import { failureMessage } from './lib/errors.js';
@@ -39,7 +39,6 @@ async function start(step: string, run: () => unknown): Promise<void> {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  await start('load the translations', () => initI18n());
   // Settings first: they say which storage area the notes are in.
   await start('load your settings', () => settingsService.init());
   // Before the panel mounts: it shows in the chosen theme from the start.

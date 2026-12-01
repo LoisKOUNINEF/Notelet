@@ -1,6 +1,6 @@
 import fs from 'fs/promises';
 import path from 'path';
-import { getFilesRecursive, print, errorExit } from '../../../utils/index.js';
+import { getFilesRecursive, errorExit } from '../../../utils/index.js';
 import { BINARY_EXTENSIONS } from './binary-extensions.js';
 import { PATHS } from './paths.js';
 import { builderConfig } from '../../builder.config.js';
@@ -65,11 +65,6 @@ async function copyFile(src, dest) {
 // public/'s files are served from the site's root, as they are (never hashed or bundled).
 async function copyPublic() {
   await copyTree(path.resolve('public'), PATHS.tempSource);
-  try {
-    await fs.access(path.resolve('public', 'favicon.ico'));
-  } catch {
-    print.warn('No favicon found at public/favicon.ico');
-  }
 }
 
 async function copyConfig() {

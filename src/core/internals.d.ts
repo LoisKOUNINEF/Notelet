@@ -2,27 +2,14 @@
 // No import needed: the app extends it in src/app/globals.d.ts.
 // This file must stay free of top-level import/export, so runtime classes go through import().
 declare namespace Nutin {
-  interface RouterEventMap {
-    'navigate': { path: string };
-    'reload': undefined;
-  }
-
   interface LifecycleEventMap {
     'before-render': undefined;
     'after-render': undefined;
     'before-destroy': undefined;
     'after-destroy': undefined;
-    'view-mount': { viewName: string };
-    'view-unmount': { viewName: string };
   }
 
-  interface I18nEventMap {
-    'language-changed': {
-      lang: string;
-    };
-  }
-
-  interface FrameworkEventMap extends RouterEventMap, LifecycleEventMap, I18nEventMap {}
+  interface FrameworkEventMap extends LifecycleEventMap {}
 
   interface AppEventMap {}
 
@@ -78,12 +65,9 @@ declare namespace Nutin {
     normalizeKeys?: (keyof K)[];
   }
 
-  interface ViewOptions extends BaseComponentOptions {
-    viewName: string;
-  }
-
   interface CatalogConfig extends ComponentOptions {
-    items: CatalogItemConfig[];
+    // An array: Array.from() a Set, a Map's values or another iterable. null/undefined are empty.
+    items?: readonly unknown[] | null;
     elementName: string;
     elementTag?: keyof HTMLElementTagNameMap;
     selector: string;
@@ -105,44 +89,7 @@ declare namespace Nutin {
   type CatalogItemConfig<T = any> =
     T extends object ? CatalogItemObject<T> : CatalogItemPrimitive;
 
-  // Router
-
-  /**
-   * Route guard function that receives route parameters and query parameters, and returns:
-   * - true to allow navigation
-   * - false to block it
-   * - string to redirect to a different route
-   */
-  type RouteGuard = (
-    params: Record<string, string>,
-    query: Record<string, string>
-  ) => boolean | string | Promise<boolean | string>;
-
-  /**
-   * Creates a route's view. Returning a Promise makes the route lazy: e.g.
-   * `() => import('./views/about/about.view.js').then((m) => new m.AboutView())`
-   * puts the view's code in its own chunk, loaded on the first visit.
-   */
-  type ViewFactory = () => import('./index.js').View | Promise<import('./index.js').View>;
-
-  /**
-   * Route configuration - can be just a view factory or an object with guards
-   */
-  type RouteConfig = ViewFactory | {
-    view: ViewFactory;
-    guards?: RouteGuard[];
-  };
-
-  type Routes = Record<string, RouteConfig>;
-
-  interface RouteMatch {
-    route: RouteConfig;
-    params: Record<string, string>;
-    pattern: string;
-  }
-
   // Instance types of the framework services
-  type Router = ReturnType<typeof import('./index.js').AppRouter>;
   type EventBus = InstanceType<typeof import('./index.js').EventBus>;
   type HttpClient = InstanceType<typeof import('./index.js').HttpClient>;
 
@@ -175,47 +122,15 @@ declare namespace Nutin {
     trustedAPIs?: string[];
   }
 
-  // i18n & pipes
-
-  type Language = typeof import('./services/i18n/languages.js').LANGUAGES[number];
-  type Translations = Record<string, any>;
+  // Pipes
 
   type PipeFunction = (value: any, ...args: any[]) => string;
-
-  // Globals
-
-  interface GlobalMountable {
-    render(): HTMLElement;
-    destroy?(): void;
-  }
-
-  interface GlobalConfig<T extends GlobalMountable = GlobalMountable> {
-    /** The component's own class — constructed internally as `new component(mountTarget)`. */
-    component: new (mountTarget: HTMLElement) => T;
-    /** Stamped onto the mounted root element; pass this same id to `hideGlobals`/`revealGlobals`. */
-    id: string;
-  }
-
-  interface RegisterGlobalsOptions {
-    /** Rendered and prepended to `<body>`, in the given order (e.g. a header). */
-    before?: GlobalConfig[];
-    /** Rendered and appended to `<body>`, in the given order (e.g. a footer). */
-    after?: GlobalConfig[];
-  }
 }
 
-// Set by the builder's esbuild `define` so prod bundles can drop i18n code when it's
-// disabled; undefined in tests and tsc output, which fall back to CONFIG.i18n.
-declare var __NUTIN_I18N__: boolean | undefined;
-
-// Same, for `generateSEOFiles`: lets prod bundles without it drop the seo.json title lookup.
-declare var __NUTIN_SEO__: boolean | undefined;
-
-// Set by the builder's esbuild `define` (tools/builder/core/prod-bundle/bundle-options.js): the
-// runtime JSON files' content-hashed URLs, as JSON, `{}` in dev. Undefined in tests and tsc output.
-declare var __NUTIN_DATA_FILES__: string | undefined;
-
-// Set by the builder's esbuild `define` for the client bundle only (bundle-options.js
-// clientDefine()): true in prod, so a dev-only diagnostic wrapped in `if (!__NUTIN_PROD__)` is
-// dropped there. Undefined in tests, tsc output and the SSR bundle, which keep the diagnostics.
+// Set by the builder's esbuild `define` for the client bundle only.
+// Undefined in tests, tsc output and the SSR bundle, which keep the diagnostics.
 declare var __NUTIN_PROD__: boolean | undefined;
+
+// Set by the builder's esbuild `define` for the client bundle only: the Trusted Types policy's name
+// with nutin.config.js "trustedTypes", false otherwise. Undefined in tests, tsc output and the SSR bundle.
+declare var __NUTIN_TRUSTED_TYPES__: string | false | undefined;
