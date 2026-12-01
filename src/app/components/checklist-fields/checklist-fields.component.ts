@@ -1,4 +1,9 @@
-import { Component, html } from '../../../core/index.js';
+import {
+  Component,
+  html,
+  // @ts-ignore : function used in HTML template
+  nutinIf,
+} from '../../../core/index.js';
 import { requireElement } from '../../lib/dom.js';
 import { byData } from '../../lib/focus.js';
 import { ChecklistFieldComponent, type IChecklistFieldOptions } from '../checklist-field/checklist-field.component.js';

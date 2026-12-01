@@ -1,4 +1,9 @@
-import { Component, html } from '../../../core/index.js';
+import {
+  Component,
+  html,
+  // @ts-ignore : function used in HTML template
+  nutinIf,
+} from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { announce } from '../../lib/announce.js';
 import { editOnClick } from '../../lib/card-click.js';

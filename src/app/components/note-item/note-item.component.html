@@ -1,37 +1,36 @@
-${editing ? html`<div data-component="note-editor"></div>` : html`
+${nutinIf(editing, () => html`<div data-component="note-editor"></div>`).nutinElse(() => html`
 <div class="note-item__main">
-  ${selecting ? html`
+  ${nutinIf(selecting, () => html`
   <a11y-checkbox class="note-item__select">
     <input class="note-item__select-box" type="checkbox" tabindex="0" aria-label="Select: ${name}" data-select ${selected ? raw('checked') : ''} data-event="change:_select:@checked">
-  </a11y-checkbox>` : ''}
+  </a11y-checkbox>`)}
   <div class="note-item__content" id="note-${note.id}-content">
-    ${note.name ? html`
+    ${nutinIf(!!note.name, () => html`
     <div class="note-item__row">
       <button class="note-item__name-toggle" type="button" tabindex="0" aria-expanded="${nameCollapsed ? 'false' : 'true'}" aria-controls="note-${note.id}-name" aria-label="Full name" data-event="click:_toggleNameCollapsed" hidden>
         <span class="note-item__chevron" aria-hidden="true"></span>
       </button>
       <h2 class="note-item__name${nameCollapsed ? ' note-item__name--folded' : ''}" id="note-${note.id}-name">${note.name}</h2>
-    </div>` : ''}
+    </div>`)}
     <div class="note-item__row${note.name ? ' note-item__secondary' : ''}">
       <button class="note-item__toggle" type="button" tabindex="0" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="note-${note.id}-${collapsed ? 'summary' : 'text'}" aria-label="Details: ${name}" data-event="click:_toggleCollapsed" ${canCollapse ? '' : raw('hidden')}>
         <span class="note-item__chevron" aria-hidden="true"></span>
       </button>
-      ${collapsed
-        ? html`<p class="note-item__summary${more ? ' note-item__summary--more' : ''}" id="note-${note.id}-summary">${summary}</p>`
-        : html`<p class="note-item__text" id="note-${note.id}-text">${note.text}</p>`}
+      ${nutinIf(collapsed, () => html`<p class="note-item__summary${more ? ' note-item__summary--more' : ''}" id="note-${note.id}-summary">${summary}</p>`)
+        .nutinElse(() => html`<p class="note-item__text" id="note-${note.id}-text">${note.text}</p>`)}
     </div>
   </div>
 </div>
 <div class="note-item__footer">
-  ${reorderable && !selecting ? html`
+  ${nutinIf(reorderable && !selecting, () => html`
   <button class="note-item__handle" type="button" tabindex="0" aria-label="Reorder: ${name}" aria-describedby="note-reorder-help" aria-pressed="${grabbed ? 'true' : 'false'}">
     <span class="note-item__grip" aria-hidden="true"></span>
-  </button>` : ''}
+  </button>`)}
   <span class="note-item__meta">${edited ? 'Edited ' : ''}<time datetime="${new Date(note.updatedAt).toISOString()}" title="${formatDateTime(note.updatedAt)}" data-pipe="timeAgo">${note.updatedAt}</time></span>
-  ${selecting ? '' : html`
+  ${nutinIf(!selecting, () => html`
   <div class="note-item__actions">
     <button class="button button--small note-item__edit" type="button" tabindex="0" aria-describedby="note-${note.id}-${note.name ? 'name' : collapsed ? 'summary' : 'text'}" data-event="click:_edit">Edit</button>
     <button class="button button--small button--danger note-item__delete" type="button" tabindex="0" aria-describedby="note-${note.id}-${note.name ? 'name' : collapsed ? 'summary' : 'text'}" data-event="click:_delete">Delete</button>
     <span data-component="item-menu"></span>
-  </div>`}
-</div>`}
+  </div>`)}
+</div>`)}
