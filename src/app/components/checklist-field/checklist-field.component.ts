@@ -1,4 +1,9 @@
-import { Component, html } from '../../../core/index.js';
+import {
+  Component,
+  html,
+  // @ts-ignore : function used in HTML template
+  nutinIf,
+} from '../../../core/index.js';
 import { isPlainEnter, lineField, requireElement } from '../../lib/dom.js';
 
 // What the field list passes to each field (see createCatalogComponents).

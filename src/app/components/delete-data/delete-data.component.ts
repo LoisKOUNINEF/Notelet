@@ -1,6 +1,8 @@
 import {
   html,
   // @ts-ignore : function used in HTML template
+  nutinIf,
+  // @ts-ignore : function used in HTML template
   raw,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';

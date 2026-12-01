@@ -1,14 +1,14 @@
 <div class="confirm-dialog__overlays">
   <a11y-modal id="confirm-dialog" class="confirm-dialog">
     <h2 class="confirm-dialog__title">${title}</h2>
-    <p class="confirm-dialog__message">${message}${warning ? ' ' : ''}${warning ? html`<strong class="confirm-dialog__warning">${warning}</strong>` : ''}</p>
-    ${choices.length > 0 ? html`
+    <p class="confirm-dialog__message">${message}${warning ? ' ' : ''}${nutinIf(warning !== '', () => html`<strong class="confirm-dialog__warning">${warning}</strong>`)}</p>
+    ${nutinIf(choices.length > 0, () => html`
     <ul class="confirm-dialog__choices" aria-label="${title}">
       ${choices.map((choice) => html`<li><button class="button confirm-dialog__choice" type="button" tabindex="0" data-action="choice:${choice.value}">${choice.label}</button></li>`)}
-    </ul>` : ''}
+    </ul>`)}
     <div class="confirm-dialog__buttons">
       <button class="button confirm-dialog__cancel" type="button" tabindex="0" data-action="cancel">Cancel</button>
-      ${choices.length > 0 ? '' : html`<button class="button button--danger confirm-dialog__confirm" type="button" tabindex="0" data-action="confirm">${confirmLabel}</button>`}
+      ${nutinIf(choices.length === 0, () => html`<button class="button button--danger confirm-dialog__confirm" type="button" tabindex="0" data-action="confirm">${confirmLabel}</button>`)}
     </div>
   </a11y-modal>
 </div>

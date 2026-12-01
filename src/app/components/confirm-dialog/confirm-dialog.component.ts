@@ -1,5 +1,10 @@
 import type { ModalElement } from 'a11y-elements/overlays/modal';
-import { Component, html } from '../../../core/index.js';
+import {
+  Component,
+  html,
+  // @ts-ignore : function used in HTML template
+  nutinIf,
+} from '../../../core/index.js';
 import { requireElement } from '../../lib/dom.js';
 import { delegateActions, removeOverlays } from '../../lib/overlays.js';
 import { confirmService, type IChoice, type IChooseOptions, type IConfirmDialog, type IConfirmOptions } from '../../services/confirm/confirm.service.js';

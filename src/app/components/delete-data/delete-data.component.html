@@ -14,7 +14,7 @@
     <button class="button button--danger delete-data__all-button" id="delete-data-all-button" type="button" tabindex="0" ${allNothing ? raw('aria-disabled="true"') : ''} ${allDisabled ? raw('disabled') : ''} data-event="click:_deleteEverything">Delete all notes and to-dos</button>
   </div>
   <div class="delete-data__overlays">
-    ${olderNothing || olderText ? html`<a11y-tooltip anchor="delete-data-older-button" placement="top">${olderNothing ?? olderText}</a11y-tooltip>` : ''}
-    ${allNothing || allText ? html`<a11y-tooltip anchor="delete-data-all-button" placement="top">${allNothing ?? allText}</a11y-tooltip>` : ''}
+    ${nutinIf(olderNothing !== null || olderText !== '', () => html`<a11y-tooltip anchor="delete-data-older-button" placement="top">${olderNothing ?? olderText}</a11y-tooltip>`)}
+    ${nutinIf(allNothing !== null || allText !== '', () => html`<a11y-tooltip anchor="delete-data-all-button" placement="top">${allNothing ?? allText}</a11y-tooltip>`)}
   </div>
 </div>

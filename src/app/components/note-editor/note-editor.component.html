@@ -1,5 +1,5 @@
 <form class="note-editor" data-event="submit:_save">
-  ${restored ? html`<p class="note-editor__restored">Unsaved changes restored.</p>` : ''}
+  ${nutinIf(restored, () => html`<p class="note-editor__restored">Unsaved changes restored.</p>`)}
   <a11y-textarea class="note-editor__name-field line-field">
     <a11y-label>Name (optional)</a11y-label>
     <textarea class="note-editor__name" name="name" rows="1" autocomplete="off" data-event="keydown:_onNameKeydown:@event">${name}</textarea>
