@@ -68,7 +68,7 @@ describe('toFirefox', () => {
   it('adds the gecko settings addons.mozilla.org requires', () => {
     const { gecko } = toFirefox(POPUP, 'demo@example.com').browser_specific_settings;
     expect(gecko.id).toBe('demo@example.com');
-    expect(gecko.strict_min_version).toBe('140.0');
+    expect(gecko.strict_min_version).toBe('142.0');
     expect(gecko.data_collection_permissions).toEqual({ required: ['none'] });
   });
 });

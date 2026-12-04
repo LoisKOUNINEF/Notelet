@@ -5,7 +5,7 @@ export const BROWSER_TARGETS = {
   chrome: 'chrome116',
   firefox: 'firefox140',
 };
-const FIREFOX_MIN_VERSION = '140.0';
+const FIREFOX_MIN_VERSION = '142.0';
 
 // `version` always comes from package.json: a release only bumps it there.
 export function buildManifest(source, { browser, version, geckoId }) {
