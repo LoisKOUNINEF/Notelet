@@ -1,4 +1,9 @@
 export default {
+  // Nutin options
+  tailwind: false,         // Enable Tailwind CSS v4
+  trustedTypes: false,     // Parse HTML through a Trusted Types policy named "nutin", for a CSP with `require-trusted-types-for 'script'`. An array also turns it on, and adds the page's other policies to the Docker CSP
+
+  // Browser extension (side-panel): the build writes one unpacked extension per browser, in dist/<browser>
   extension: {
     browsers: ['chrome', 'firefox'],
     // Firefox's add-on id. storage.sync data and addons.mozilla.org tie to it. 

@@ -35,7 +35,7 @@ async function copyStatic() {
     }
   }
 
-  // Whatever its type: fonts' licenses, an extension's _locales, .txt/.xml/.webmanifest files...
+  // Whatever its type: fonts' licenses, .txt/.xml/.webmanifest files...
   await copyTree(path.join(PATHS.source, 'assets'), path.join(PATHS.tempSource, 'assets'));
 
   if (builderConfig.isProd) await copyJsonFiles(PATHS.source, PATHS.tempSource);
@@ -63,6 +63,7 @@ async function copyFile(src, dest) {
 }
 
 // public/'s files are served from the site's root, as they are (never hashed or bundled).
+// An extension's _locales/ goes here: browsers only read it at the root.
 async function copyPublic() {
   await copyTree(path.resolve('public'), PATHS.tempSource);
 }

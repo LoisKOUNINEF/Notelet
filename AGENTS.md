@@ -1,6 +1,6 @@
 # Working on this project
 
-This project was generated with Nutin 3.2.0.
+This project was generated with Nutin 3.2.1.
 
 ## Architecture
 
@@ -40,7 +40,7 @@ nutin.config.js   build/feature config — see below
 - Surface: Chrome's side panel / Firefox's sidebar (`side_panel`, turned into `sidebar_action` for Firefox). The page is `chrome-extension://<id>/index.html` and never changes: don't add `AppRouter`, `routes.ts` or views. To show other screens, switch child components (`data-component="${config.screen}"`).
 - Use `chrome.*` only through `src/app/services/chrome-api/chrome-api.service.ts` (`chromeApiService`); add a method there for each new API. It reads `chrome` on every call, so tests can install a fake first (the app tests use `src/app/testing/fake-chrome.js`, `installFakeChrome({ url })` / `uninstallFakeChrome()`). `chrome.*` calls can reject (extension reloaded under an open page, storage quota): report the error in the page.
 - `src/extension/manifest.json` is Chrome's; the build writes `dist/<browser>/manifest.json`, with `version` from `package.json`; Firefox's manifest is derived from Chrome's, with `extension.geckoId` from `nutin.config.js` (permanent once released). Keep permissions minimal: reading the active tab's URL needs `"tabs"`.
-- Files the extension needs (icons, `_locales/`, fonts and their licenses) go in `public/` or `src/assets/` (see "Architecture"). Bundle everything: no remote scripts or fonts.
+- Files the extension needs (icons, fonts and their licenses) go in `public/` or `src/assets/` (see "Architecture"). Bundle everything: no remote scripts or fonts. `_locales/` goes in `public/` only: browsers read it at the extension's root, and `src/assets/` ships under `assets/`.
 - `src/extension/background.ts` is bundled separately with `builder.esbuild`'s settings (its `console` calls are dropped in prod). Firefox runs it as a background script, Chrome as a service worker: no DOM, and no state kept between events.
 - No dev server: `chrome.*` doesn't exist on an `http://` page. After a build, reload the extension (`chrome://extensions`, or `about:debugging` in Firefox) and reopen the panel.
 - No i18n, SEO files, `View`, `Navigation` or `registerGlobals`: an extension's core doesn't have them, and its `nutin.config.js` has no `i18n` or `generateSEOFiles` (i18n puts the language in the URL, SEO files prerender routes).
