@@ -29,7 +29,7 @@
     "jsdom": "^31.0.1",
     "sass": "^1.108.2",
     "typescript": "^7.0.2",
-    "web-ext": "10.8.0"
+    "web-ext": "10.9.0"
   },
   "engines": {
     "node": ">=24"
