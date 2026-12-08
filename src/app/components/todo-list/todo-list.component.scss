@@ -1,4 +1,3 @@
-@use "reorder";
 @use "disclosure";
 
 .todo-list {
@@ -72,10 +71,7 @@
   @include disclosure.chevron-outline;
 }
 
+// The dragged to-do's shadow (from <a11y-reorder>) gets rounded corners.
 .todo-list__open > li {
-  @include reorder.sliding-item;
-}
-
-.todo-list__open > .todo-list__item--dragging {
-  @include reorder.dragged-item;
+  border-radius: var(--radius-small);
 }

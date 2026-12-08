@@ -28,7 +28,6 @@ interface INoteItemView {
   editing: boolean;
   edited: boolean;
   reorderable: boolean;
-  grabbed: boolean;
   // How the handle and the "⋯" trigger name this note (see noteLabel).
   name: string;
   // Folding the text hides lines after the first: its arrow always shows. A single line gets it only
@@ -50,10 +49,8 @@ interface INoteItemView {
 export interface INoteItemOptions {
   // Where "Move to this site/page" sends it.
   keys: IScopeKeys;
-  // Shows the grab handle (when there are at least two notes). The list runs the gestures.
+  // Shows the grab handle (when there are at least two notes). The list's <a11y-reorder> runs the gestures.
   reorderable: boolean;
-  // The note picked up with the keyboard, if any.
-  grabbedId: string | null;
   // The list is selecting items; whether this one is, and how to tell the list it changed.
   selecting: boolean;
   isSelected: (id: string) => boolean;
@@ -61,7 +58,7 @@ export interface INoteItemOptions {
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ note, editing, edited, reorderable, grabbed, name, canCollapse, collapsed, nameCollapsed, summary, more, selecting, selected }: INoteItemView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ note, editing, edited, reorderable, name, canCollapse, collapsed, nameCollapsed, summary, more, selecting, selected }: INoteItemView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
  * One note: its name if it has one, its text, when it was last edited, and its actions (Edit,
@@ -112,7 +109,6 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
       editing,
       edited: note.updatedAt !== note.createdAt,
       reorderable: options.reorderable,
-      grabbed: options.grabbedId === note.id,
       name: noteLabel(note),
       selecting: options.selecting,
       selected: options.selecting && options.isSelected(note.id),

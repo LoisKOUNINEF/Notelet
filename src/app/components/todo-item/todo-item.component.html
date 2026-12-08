@@ -4,8 +4,8 @@ ${nutinIf(selecting, () => html`
   <input class="todo-item__select-box" type="checkbox" tabindex="0" aria-label="Select: ${todo.text}" data-select ${selected ? raw('checked') : ''} data-event="change:_select:@checked">
 </a11y-checkbox>`)}
 ${nutinIf(reorderable && !selecting, () => html`
-<button class="todo-item__handle" type="button" tabindex="0" aria-label="Reorder: ${todo.text}" aria-describedby="todo-reorder-help" aria-pressed="${grabbed ? 'true' : 'false'}">
-  <span class="todo-item__grip" aria-hidden="true"></span>
+<button class="todo-item__handle" tabindex="0" data-reorder-handle>
+  <span class="todo-item__grip" aria-hidden="true"></span><span class="a11y-visually-hidden" data-reorder-label>${todo.text}</span>
 </button>`)}
 ${nutinIf(items.length > 0, () => html`
 <button class="todo-item__toggle" type="button" tabindex="0" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="todo-${todo.id}-items" aria-label="Details: ${todo.text}" data-event="click:_toggleCollapsed">

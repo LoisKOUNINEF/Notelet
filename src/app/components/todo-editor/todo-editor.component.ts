@@ -4,7 +4,7 @@ import {
   // @ts-ignore : function used in HTML template
   nutinIf,
 } from '../../../core/index.js';
-import { announce } from '../../lib/announce.js';
+import { announce } from 'a11y-elements/core';
 import { formKeys, lineField, requireElement, requireText } from '../../lib/dom.js';
 import { keepDraftsOf, setEditDraft } from '../../lib/drafts.js';
 import { submitShortcut } from '../../lib/platform.js';

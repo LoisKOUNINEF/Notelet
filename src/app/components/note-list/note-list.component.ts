@@ -11,7 +11,7 @@ import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 import { ItemOptionsCache, ReorderableList } from '../base/reorderable-list.js';
 import { NOTE_COMPOSER_INPUT } from '../note-composer/note-composer.component.js';
-import { NoteItemComponent, noteLabel, type INoteItemOptions } from '../note-item/note-item.component.js';
+import { NoteItemComponent, type INoteItemOptions } from '../note-item/note-item.component.js';
 
 export interface INoteListConfig {
   scope: NoteScope;
@@ -56,7 +56,6 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
       listSelector: '[data-catalog="notes"]',
       handleSelector: '.note-item__handle',
       idAttribute: 'note-id',
-      draggingClass: 'note-list__item--dragging',
       failure: 'Couldn\'t reorder the notes.',
       keys,
       noun: 'note',
@@ -80,7 +79,7 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
 
   private static viewOf(scope: NoteScope, notes: INote[], order: string[] | null, selecting: boolean): INoteListView {
     return {
-      // While a note is picked up, the order it's being moved through.
+      // While a note is picked up and moved, the order it's being moved through.
       notes: order ? inOrder(notes, order) : notes,
       // Not while selecting: the checkboxes take the handles' place.
       reorderable: notes.length > 1 && !selecting,
@@ -92,15 +91,14 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
 
   public override registerChildren(): Nutin.ComponentConfig[] {
     const { reorderable, selecting } = this.config;
-    const grabbedId = this.reorder.grabbedId;
     return [...this.createCatalogComponents({
       items: this.config.notes,
       selector: 'notes',
       elementName: 'note',
       elementTag: 'li',
       component: NoteItemComponent,
-      props: this._itemOptions.get([reorderable, selecting], grabbedId, () => ({
-        keys: this._keys, reorderable, grabbedId, selecting, isSelected: this.isSelected, onSelect: this.onSelect,
+      props: this._itemOptions.get([reorderable, selecting], () => ({
+        keys: this._keys, reorderable, selecting, isSelected: this.isSelected, onSelect: this.onSelect,
       })),
       // An unchanged note keeps its item (and an edit in progress); an edited one has a new updatedAt.
       keepBy: (note: INote) => note.id,
@@ -108,15 +106,7 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
   }
 
   protected view(): INoteListView {
-    return NoteListComponent.viewOf(this._scope, this.items, this.reorder.previewOrder, this.selecting);
-  }
-
-  protected shownIds(): string[] {
-    return this.config.notes.map((note) => note.id);
-  }
-
-  protected labelOf(note: INote): string {
-    return noteLabel(note);
+    return NoteListComponent.viewOf(this._scope, this.items, this.previewOrder, this.selecting);
   }
 
   protected reordered(notes: INote[], order: string[]): INote[] {

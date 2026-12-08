@@ -1,7 +1,7 @@
+import { announce } from 'a11y-elements/core';
+import type { ReorderDetail, ReorderEndDetail } from 'a11y-elements/components/reorder';
 import { runAction } from '../../lib/actions.js';
-import { announce } from '../../lib/announce.js';
 import { applyRequestedFocus, byData, requestFocus } from '../../lib/focus.js';
-import { ListReorder } from '../../lib/list-reorder.js';
 import { plural } from '../../lib/plural.js';
 import { keepUnchanged } from '../../lib/unchanged.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
@@ -20,10 +20,10 @@ export interface IReorderableListSettings {
   // The scope's key: where the order is saved.
   key: string;
   // The reorderable items' catalog, their grab handle, and the data attribute holding their id
+  // on each item's root.
   listSelector: string;
   handleSelector: string;
   idAttribute: string;
-  draggingClass: string;
   failure: string;
   // Where "Move to this site/page" sends selected items.
   keys: IScopeKeys;
@@ -42,18 +42,10 @@ export interface IReorderableListSettings {
 export class ItemOptionsCache<O> {
   private readonly _cache = new Map<string, O>();
 
-  // How many are kept (they mustn't pile up as items are picked up).
-  public get size(): number {
-    return this._cache.size;
-  }
-
-  public get(parts: Array<string | boolean>, grabbedId: string | null, create: () => O): O {
-    const key = `${parts.join('|')}|${grabbedId}`;
+  public get(parts: Array<string | boolean>, create: () => O): O {
+    const key = parts.join('|');
     let options = this._cache.get(key);
     if (!options) {
-      for (const cached of this._cache.keys()) {
-        if (!cached.endsWith('|null')) this._cache.delete(cached);
-      }
       options = create();
       this._cache.set(key, options);
     }
@@ -64,14 +56,21 @@ export class ItemOptionsCache<O> {
 /**
  * A scope's notes or to-dos, kept by the sidebar across its renders and handed new items through
  * update(): the items that didn't change are kept (and an edit in progress with them).
- * Its items are reordered by their handles (see ListReorder).
- * Updates arriving during a gesture are helduntil it ends.
+ * Its root is an <a11y-reorder> (a root survives the list's renders, and the gesture in progress
+ * with it): its items are reordered by their handles, by keyboard or pointer, each step announced.
+ * The list renders each order it's given (see the a11y-reorder-* listeners).
+ * Updates arriving during a gesture are held until it ends.
  * Its "Select" button lets several items be picked, then deleted, marked as done (to-dos) or moved to the tab's other scope at once (see SelectionBarComponent).
  */
 export abstract class ReorderableList<T extends IScopeItem, V> extends AppComponent<HTMLElement, V> {
   protected items: T[];
-  protected readonly reorder: ListReorder;
   private readonly _settings: IReorderableListSettings;
+  // A pick-up or a drag is in progress (from a11y-reorder-start to a11y-reorder-end).
+  private _gesture = false;
+  // While an item is picked up with the keyboard and moved: the order shown.
+  private _previewOrder: string[] | null = null;
+  // The save of the order a gesture ended with (resolves to whether it was saved).
+  private _saving: Promise<boolean> = Promise.resolve(false);
   // Handed over by update() while a gesture runs, applied once it ends.
   private _held: T[] | null = null;
   // Multi-select: the ids picked, null while not selecting.
@@ -81,37 +80,42 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
   private _selectionRound = 0;
 
   constructor(options: Nutin.ComponentOptions, items: T[], settings: IReorderableListSettings) {
-    super(options);
+    super({ ...options, tagName: 'a11y-reorder' });
     this.items = items;
     this._settings = settings;
-    this.reorder = new ListReorder({
-      root: this.element,
-      listSelector: settings.listSelector,
-      handleSelector: settings.handleSelector,
-      idAttribute: settings.idAttribute,
-      draggingClass: settings.draggingClass,
-      ids: () => this.shownIds(),
-      textOf: (id) => {
-        const item = this.items.find((candidate) => candidate.id === id);
-        return item ? this.labelOf(item) : '';
-      },
-      preview: () => this.refresh(),
-      commit: (order, movedId) => this.saveOrder(order, movedId),
-      settle: (saved) => this.applyHeld(saved),
+    // On the root, which no render replaces: bound once, gone with it.
+    const on = <D>(type: string, listener: (detail: D) => void) =>
+      this.element.addEventListener(type, (event) => listener((event as CustomEvent<D>).detail));
+    on('a11y-reorder-start', () => (this._gesture = true));
+    on<ReorderDetail>('a11y-reorder-move', ({ order }) => this.preview(order));
+    on('a11y-reorder-cancel', () => this.preview(null));
+    on<ReorderDetail>('a11y-reorder-change', ({ order, key }) => {
+      this._previewOrder = null;
+      this._saving = this.saveOrder(order, key);
+    });
+    on<ReorderEndDetail>('a11y-reorder-end', ({ changed }) => {
+      this._gesture = false;
+      if (changed) void this._saving.then((saved) => this.applyHeld(saved));
+      else this.applyHeld(false);
     });
   }
 
-  // The view to render: the items, in the order a grab in progress shows (reorder.previewOrder).
+  // The view to render: the items, in the order a keyboard move in progress shows (previewOrder).
   protected abstract view(): V;
-  // The reorderable items' ids, in the order shown.
-  protected abstract shownIds(): string[];
-  // How an item is named while it's moved.
-  protected abstract labelOf(item: T): string;
   // The items as they'll come back once `order` is saved.
   protected abstract reordered(items: T[], order: string[]): T[];
 
+  // An item is being picked up and moved, or dragged: updates wait.
+  protected get reordering(): boolean {
+    return this._gesture;
+  }
+
+  protected get previewOrder(): string[] | null {
+    return this._previewOrder;
+  }
+
   public update(items: T[]): void {
-    if (this.reorder.active) {
+    if (this._gesture) {
       this._held = items;
       return;
     }
@@ -258,11 +262,7 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
 
   protected override onAfterRender(): void {
     super.onAfterRender();
-    // Delegated from the handles (inside the items): Nutin unbinds them with its own on re-render.
-    for (const [type, listener] of this.reorder.listeners()) {
-      this.element.addEventListener(type, listener);
-      this.eventListeners.push([this.element, type, listener]);
-    }
+    this.markReorderItems();
     if (this.selection) {
       // Before the focus is applied: the bar's buttons are disabled until it runs.
       this.syncSelectionBar();
@@ -279,13 +279,29 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
     applyRequestedFocus(this.element);
   }
 
-  protected override onBeforeDestroy(): void {
-    this.reorder.dispose();
-    super.onBeforeDestroy();
-  }
-
   protected refresh(): void {
     this.rerender(this.view());
+  }
+
+  // Shows `order` (null: the stored one) while an item is moved with the keyboard. A cancelled drag
+  // or a pick-up that didn't move shows the stored order already: nothing to render.
+  private preview(order: string[] | null): void {
+    if (order === null && this._previewOrder === null) return;
+    this._previewOrder = order;
+    this.refresh();
+  }
+
+  // The catalog's wrappers (<li>) are what <a11y-reorder> moves: each gets its item's id as its key.
+  // Every item counts, an edited one included (else it'd be left out of the saved order), but only
+  // while there's something to reorder: none while selecting, or with a single item.
+  private markReorderItems(): void {
+    const { listSelector, idAttribute } = this._settings;
+    const wrappers = Array.from(this.element.querySelector(listSelector)?.children ?? []) as HTMLElement[];
+    if (wrappers.length < 2 || this.selecting) return;
+    for (const wrapper of wrappers) {
+      const id = wrapper.firstElementChild?.getAttribute(`data-${idAttribute}`);
+      if (id) wrapper.dataset.reorderItem = id;
+    }
   }
 
   // Shown right away in the new order (the stored list then comes back the same), focus on the

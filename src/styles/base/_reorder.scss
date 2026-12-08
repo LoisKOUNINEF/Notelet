@@ -1,6 +1,8 @@
-// Reordering by a grab handle (see lib/list-reorder.ts), shared by the to-dos and the notes.
+// The grab handle of a note or a to-do, shared by both. The list's <a11y-reorder> runs the
+// gestures, styles the picked-up and dragged items, and the pressed handle (themed through its
+// tokens in _styles.scss).
 
-// The handle: drag it (mouse, pen, touch), or focus it and press Space.
+// The handle: drag it (mouse, pen, touch), or click it or press Space on it to pick the item up.
 @mixin handle {
   display: inline-flex;
   flex: none;
@@ -13,18 +15,9 @@
   border-radius: var(--radius-small);
   background: none;
   color: var(--color-text-muted);
-  cursor: grab;
-  // The pointer drags the item, not the panel.
-  touch-action: none;
 
   &:hover {
     color: var(--color-text);
-  }
-
-  &[aria-pressed='true'] {
-    background: var(--color-primary);
-    color: var(--color-on-primary);
-    cursor: grabbing;
   }
 }
 
@@ -36,20 +29,4 @@
   background: currentColor;
   box-shadow: 5px 0 currentColor, 0 5px currentColor, 5px 5px currentColor, 0 -5px currentColor, 5px -5px currentColor;
   transform: translateX(-2.5px);
-}
-
-// The list's items: the others slide aside while one is dragged (instantly under reduced motion: --transition).
-@mixin sliding-item {
-  position: relative;
-  transition: transform var(--transition);
-}
-
-@mixin dragged-item {
-  z-index: 1;
-  border-radius: var(--radius-small);
-  background: var(--color-surface);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
-  // It follows the pointer exactly.
-  transition: none;
-  cursor: grabbing;
 }

@@ -27,10 +27,8 @@ import { todoCatalog } from '../todo-list/todo-list.selectors.js';
 
 export interface ITodoItemOptions {
   group: 'open' | 'done';
-  // Shows the grab handle (when there are at least two). The list runs the gestures.
+  // Shows the grab handle (when there are at least two). The list's <a11y-reorder> runs the gestures.
   reorderable: boolean;
-  // The to-do picked up with the keyboard, if any.
-  grabbedId: string | null;
   // Where "Move to this site/page" sends it.
   keys: IScopeKeys;
   // There are checklists to move a single to-do into ("Move into a checklist…"), read when it's picked.
@@ -52,7 +50,6 @@ interface ITodoItemView {
   // name's first line and its progress.
   collapsed: boolean;
   reorderable: boolean;
-  grabbed: boolean;
   // The list is selecting items: a checkbox replaces the actions (see ReorderableList).
   selecting: boolean;
   selected: boolean;
@@ -61,7 +58,7 @@ interface ITodoItemView {
 type TodoMenuAction = 'mark-done' | 'mark-all-done' | 'move' | 'move-into-checklist';
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ todo, items, doneCount, editing, collapsed, reorderable, grabbed, selecting, selected }: ITodoItemView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ todo, items, doneCount, editing, collapsed, reorderable, selecting, selected }: ITodoItemView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
  * One to-do: a checkbox labelled by its text, and its actions.
@@ -102,7 +99,6 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
         editing: getEditDraft<ITodoEditDraft>('todo', todo.id) !== null,
         collapsed: !!todo.collapsed,
         reorderable: options.reorderable,
-        grabbed: options.grabbedId === todo.id,
         selecting: options.selecting,
         selected,
       },

@@ -60,7 +60,6 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
       listSelector: todoCatalog('open'),
       handleSelector: '.todo-item__handle',
       idAttribute: 'todo-id',
-      draggingClass: 'todo-list__item--dragging',
       failure: 'Couldn\'t reorder the to-dos.',
       keys,
       noun: 'to-do',
@@ -72,14 +71,14 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
     this._keys = keys;
     // Opened or closed in another window: follow it.
     this.listen('settings-changed', () => {
-      if (this.config.expanded !== settingsService.doneExpanded && !this.reorder.active) this.refresh();
+      if (this.config.expanded !== settingsService.doneExpanded && !this.reordering) this.refresh();
     });
   }
 
   private static viewOf(scope: NoteScope, todos: ITodo[], order: string[] | null, selecting: boolean): ITodoListView {
     const open = todos.filter((todo) => !todo.done);
     return {
-      // While a to-do is picked up, the order it's being moved through.
+      // While a to-do is picked up and moved, the order it's being moved through.
       open: order ? inOrder(open, order) : open,
       done: todos.filter((todo) => todo.done),
       // Shown while selecting (done ones can be deleted too), without changing the setting.
@@ -104,8 +103,8 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
     });
 
     return [
-      ...catalog('open', open, this.itemOptions('open', open.length > 1 && !selecting, selecting, this.reorder.grabbedId)),
-      ...catalog('done', done, this.itemOptions('done', false, selecting, null)),
+      ...catalog('open', open, this.itemOptions('open', open.length > 1 && !selecting, selecting)),
+      ...catalog('done', done, this.itemOptions('done', false, selecting)),
       {
         selector: 'todo-composer',
         factory: (el) => (this._composer = new TodoComposerComponent(el, { scope: this._scope, key: this._key })),
@@ -120,15 +119,7 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
   }
 
   protected view(): ITodoListView {
-    return TodoListComponent.viewOf(this._scope, this.items, this.reorder.previewOrder, this.selecting);
-  }
-
-  protected shownIds(): string[] {
-    return this.config.open.map((todo) => todo.id);
-  }
-
-  protected labelOf(todo: ITodo): string {
-    return todo.text;
+    return TodoListComponent.viewOf(this._scope, this.items, this.previewOrder, this.selecting);
   }
 
   // The open ones numbered in their new order, the done ones as they were.
@@ -178,11 +169,11 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
     }
   };
 
-  private itemOptions(group: ITodoItemOptions['group'], reorderable: boolean, selecting: boolean, grabbedId: string | null): ITodoItemOptions {
+  private itemOptions(group: ITodoItemOptions['group'], reorderable: boolean, selecting: boolean): ITodoItemOptions {
     // Whether there are checklists to move a to-do into: items are rebuilt only when that flips.
     const hasChecklists = this.openChecklists().length > 0;
-    return this._itemOptions.get([group, reorderable, hasChecklists, selecting], grabbedId, () => ({
-      group, reorderable, grabbedId, keys: this._keys, hasChecklists, checklists: () => this.openChecklists(),
+    return this._itemOptions.get([group, reorderable, hasChecklists, selecting], () => ({
+      group, reorderable, keys: this._keys, hasChecklists, checklists: () => this.openChecklists(),
       selecting, isSelected: this.isSelected, onSelect: this.onSelect,
     }));
   }

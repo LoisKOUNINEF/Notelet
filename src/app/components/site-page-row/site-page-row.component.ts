@@ -4,8 +4,8 @@ import {
   // @ts-ignore : function used in HTML template
   nutinIf,
 } from '../../../core/index.js';
+import { announce } from 'a11y-elements/core';
 import { runAction } from '../../lib/actions.js';
-import { announce } from '../../lib/announce.js';
 import { onWidthChange, overflowsOneLine } from '../../lib/dom.js';
 import { byData } from '../../lib/focus.js';
 import { sentence, shortPath } from '../../lib/labels.js';
