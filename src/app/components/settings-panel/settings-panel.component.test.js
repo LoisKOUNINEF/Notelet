@@ -25,6 +25,12 @@ describe('SettingsPanelComponent', () => {
   const toggle = (title) => section(title).querySelector('.settings-panel__toggle');
 
   const themeRadio = (value) => $(`input[name="theme"][value="${value}"]`);
+  const copyBox = () => $('input[name="copy-plain-text"]');
+  const checkCopy = async (checked) => {
+    copyBox().checked = checked;
+    copyBox().dispatchEvent(new window.Event('change', { bubbles: true }));
+    await settle();
+  };
   const pickTheme = async (value) => {
     themeRadio(value).checked = true;
     themeRadio(value).dispatchEvent(new window.Event('change', { bubbles: true }));
@@ -46,7 +52,7 @@ describe('SettingsPanelComponent', () => {
 
   it('folds every section behind its name, all but "Support Notelet"', () => {
     const titles = $$('.settings-panel__subtitle-text').map((title) => title.textContent);
-    expect(titles.length).toBe(7);
+    expect(titles.length).toBe(8);
     titles.filter((title) => title !== 'Support Notelet').forEach((title) => {
       const button = toggle(title);
       expect(button.closest('h3')).toBeTruthy();
@@ -324,6 +330,45 @@ describe('SettingsPanelComponent', () => {
       expect(entry.open).toBe(false);
       expect(entry.querySelector('summary').textContent.trim()).not.toBe('');
     });
+  });
+
+  it('copy: offers "Copy notes as plain text", unchecked, described by its hint', () => {
+    const box = copyBox();
+    expect(section('Copy and download').contains(box)).toBe(true);
+    expect(box.closest('a11y-checkbox').getAttribute('label')).toBe('Copy notes as plain text');
+    expect(box.checked).toBe(false);
+    expect(document.getElementById(box.getAttribute('aria-describedby')).textContent).toContain('formatting marks');
+  });
+
+  it('copy: saves "Copy notes as plain text" right away, keeping the focus on it', async () => {
+    toggle('Copy and download').click();
+    copyBox().focus();
+    await checkCopy(true);
+
+    expect(settingsService.copyPlainText).toBe(true);
+    expect(panel.fake.storage.local.data.get('settings:copyPlainText')).toBe(true);
+    expect(document.activeElement).toBe(copyBox());
+    expect(panel.toasts).toEqual([]);
+  });
+
+  it('copy: follows "Copy notes as plain text" changed in another window', async () => {
+    await panel.fake.storage.local.set({ 'settings:copyPlainText': true });
+    expect(copyBox().checked).toBe(true);
+  });
+
+  it('copy: says when "Copy notes as plain text" couldn\'t be saved, and unchecks it again', async () => {
+    panel.fake.storage.local.failNextSet = new Error('Quota exceeded');
+    await silenceConsole('error', () => checkCopy(true));
+
+    expect(settingsService.copyPlainText).toBe(false);
+    expect(copyBox().checked).toBe(false);
+    expect(panel.toasts.at(-1).type).toBe('error');
+    expect(panel.toasts.at(-1).message).toContain('Couldn\'t save that setting.');
+  });
+
+  it('explains copying in Help', () => {
+    const basics = [...section('Help').querySelectorAll('details')][0];
+    expect(basics.textContent).toContain('"Copy", in a note\'s or to-do\'s "⋯" menu, puts it on the clipboard.');
   });
 
   it('appearance: offers the device theme, light and dark, in a labelled group', () => {

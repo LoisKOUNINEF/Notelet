@@ -11,6 +11,8 @@ interface ISettings {
   sitesOrder: SitesOrder;
   // "Appearance": follow the device, or always light or dark.
   theme: ThemeName;
+  // "Copy notes as plain text": Copy leaves out their Markdown marks (see lib/plain-text.ts).
+  copyPlainText: boolean;
 }
 
 type SettingName = keyof ISettings;
@@ -19,7 +21,7 @@ type SettingName = keyof ISettings;
 const SETTINGS_AREA: StorageAreaName = 'local';
 // Each setting is its own storage item (`settings:storageArea`...)
 const KEY_PREFIX = 'settings:';
-const DEFAULTS: ISettings = { storageArea: 'local', doneExpanded: false, contentKind: 'notes', sitesOrder: 'recent', theme: 'system' };
+const DEFAULTS: ISettings = { storageArea: 'local', doneExpanded: false, contentKind: 'notes', sitesOrder: 'recent', theme: 'system', copyPlainText: false };
 const NAMES = Object.keys(DEFAULTS) as SettingName[];
 
 // What each setting may hold: anything else stored (a hand edit, an older version) is ignored.
@@ -29,6 +31,7 @@ const VALID: { [N in SettingName]: (value: unknown) => value is ISettings[N] } =
   contentKind: (value): value is ScopeContentKind => value === 'notes' || value === 'todos',
   sitesOrder: (value): value is SitesOrder => value === 'recent' || value === 'oldest' || value === 'az' || value === 'za',
   theme: (value): value is ThemeName => value === 'system' || value === 'light' || value === 'dark',
+  copyPlainText: (value): value is boolean => typeof value === 'boolean',
 };
 
 export class SettingsService extends Service<SettingsService> {
@@ -63,6 +66,10 @@ export class SettingsService extends Service<SettingsService> {
 
   public get theme(): ThemeName {
     return this._settings.theme;
+  }
+
+  public get copyPlainText(): boolean {
+    return this._settings.copyPlainText;
   }
 
   public async init(): Promise<void> {
@@ -107,6 +114,10 @@ export class SettingsService extends Service<SettingsService> {
 
   public setTheme(theme: ThemeName): Promise<void> {
     return this.save('theme', theme);
+  }
+
+  public setCopyPlainText(copyPlainText: boolean): Promise<void> {
+    return this.save('copyPlainText', copyPlainText);
   }
 
   private save<N extends SettingName>(name: N, value: ISettings[N]): Promise<void> {

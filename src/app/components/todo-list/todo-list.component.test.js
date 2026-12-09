@@ -4,6 +4,7 @@ import { TodoListComponent } from '#root/dist/src/app/components/todo-list/todo-
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
+import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 import { keydown, KEYS, layOut as layOutItems, pointer, settle, resetAnnouncer, spoken, startPanel, typeInto } from '../../testing/panel.js';
 import { todo } from '../../testing/fixtures.js';
 
@@ -751,6 +752,47 @@ describe('TodoListComponent - selecting', () => {
     box(byText('Open A')).click();
     expect($('.selection-bar__move').disabled).toBe(false);
     expect($('.selection-bar__hint').hidden).toBe(true);
+  });
+
+  it('offers Copy after Move, and copies open and done ones in the order shown, still selecting', async () => {
+    const clipboard = installFakeClipboard();
+    try {
+      $('.todo-list__select').click();
+      expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['Delete', 'Mark as done', 'Move to this site', 'Copy', 'Cancel']);
+      expect($('.selection-bar__copy').disabled).toBe(true);
+      box(byText('Done C')).click();
+      box(byText('Open B')).click();
+      box(byText('Open A')).click();
+      expect($('.selection-bar__copy').disabled).toBe(false);
+      $('.selection-bar__copy').click();
+      await settle();
+
+      expect(clipboard.texts).toEqual(['- Open A\n- Open B\n- Done C']);
+      expect(panel.toasts.at(-1)).toEqual({ message: '3 to-dos copied.', type: 'success' });
+      expect($('.selection-bar__count').textContent).toBe('3 to-dos selected');
+    } finally {
+      uninstallFakeClipboard();
+    }
+  });
+
+  it('copies a selected checklist with its items nested under its name', async () => {
+    const clipboard = installFakeClipboard();
+    try {
+      const groceries = await scopeStoreService.addTodo('page', KEYS.page, 'Groceries', [
+        { id: 'm', text: 'Milk', done: true },
+        { id: 'b', text: 'Bread', done: false },
+      ]);
+      list.update(await stored());
+      $('.todo-list__select').click();
+      box(groceries.id).click();
+      box(byText('Open A')).click();
+      $('.selection-bar__copy').click();
+      await settle();
+
+      expect(clipboard.text).toBe('- Open A\n- Groceries\n  - Milk\n  - Bread');
+    } finally {
+      uninstallFakeClipboard();
+    }
   });
 
   it('deletes open and done ones together, with an undo', async () => {

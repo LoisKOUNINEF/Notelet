@@ -1,6 +1,7 @@
 import { formatTimeAgo } from '#root/dist/src/app/lib/pipes.js';
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
+import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 import { KEYS, keydown, settle, startPanel } from '../../testing/panel.js';
 
 // A note's item in the page.
@@ -465,7 +466,7 @@ describe('NoteItemComponent - actions menu', () => {
     const trigger = item().querySelector('.item-menu__trigger');
     expect(trigger.getAttribute('aria-label')).toBe('More actions for: Plain');
     expect(menu().getAttribute('anchor')).toBe(trigger.id);
-    expect(actions()).toEqual(['Move to this site']);
+    expect(actions()).toEqual(['Copy', 'Move to this site']);
   });
 
   it('removes its menu with the note, and with edit mode', async () => {
@@ -485,6 +486,81 @@ describe('NoteItemComponent - actions menu', () => {
     await settle();
     expect(set.callCount).toBe(0);
     set.restore();
+  });
+});
+
+describe('NoteItemComponent - copy', () => {
+  let panel;
+  let sidebar;
+  let clipboard;
+
+  const item = (note) => $(`[data-note-id="${note.id}"]`);
+  const copy = (note) => document.getElementById(`note-${note.id}-menu`).querySelector('[data-action="copy"]');
+  const start = async (settings) => {
+    panel = await startPanel({ settings });
+    clipboard = installFakeClipboard();
+  };
+  const show = async () => {
+    sidebar = new SidebarComponent('#app');
+    sidebar.render();
+    await settle();
+  };
+
+  afterEach(async () => {
+    sidebar.destroy();
+    uninstallFakeClipboard();
+    await panel.stop();
+  });
+
+  it('copies a note\'s text as typed, Markdown included, and says so', async () => {
+    await start();
+    const note = await scopeStoreService.addNote('page', KEYS.page, '**Buy** milk\n- eggs');
+    await show();
+    const set = spyOn(panel.fake.storage.local, 'set');
+    copy(note).click();
+    await settle();
+
+    expect(clipboard.texts).toEqual(['**Buy** milk\n- eggs']);
+    expect(panel.toasts.at(-1)).toEqual({ message: 'Note “Buy milk” copied.', type: 'success' });
+    // Nothing stored, nothing re-rendered.
+    expect(set.callCount).toBe(0);
+    set.restore();
+    expect(item(note).querySelector('.note-item__edit')).toBeTruthy();
+  });
+
+  it('puts a named note\'s name first', async () => {
+    await start();
+    const note = await scopeStoreService.addNote('page', KEYS.page, 'Milk\nBread');
+    await scopeStoreService.update('notes', note, { name: 'Groceries' });
+    await show();
+    copy(note).click();
+    await settle();
+
+    expect(clipboard.text).toBe('Groceries\n\nMilk\nBread');
+    expect(panel.toasts.at(-1).message).toBe('Note “Groceries” copied.');
+  });
+
+  it('leaves out the Markdown with "Copy notes as plain text" on', async () => {
+    await start({ copyPlainText: true });
+    const note = await scopeStoreService.addNote('page', KEYS.page, '# Today\n**Buy** milk');
+    await show();
+    copy(note).click();
+    await settle();
+
+    expect(clipboard.text).toBe('Today\nBuy milk');
+  });
+
+  it('says when the clipboard refused', async () => {
+    await start();
+    const note = await scopeStoreService.addNote('page', KEYS.page, 'Plain');
+    await show();
+    clipboard.failNext = new Error('Document is not focused.');
+    copy(note).click();
+    await settle();
+
+    expect(clipboard.texts).toEqual([]);
+    expect(panel.toasts.at(-1).type).toBe('error');
+    expect(panel.toasts.at(-1).message).toBe('Couldn\'t copy to the clipboard. Document is not focused.');
   });
 });
 

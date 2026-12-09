@@ -46,13 +46,15 @@ interface IThemeOption {
 }
 
 // The sections that fold behind their name, all folded when Settings opens. "Support Notelet" always shows.
-const SECTIONS = ['storage', 'manage', 'backup', 'appearance', 'panel', 'help'] as const;
+const SECTIONS = ['storage', 'manage', 'backup', 'copy', 'appearance', 'panel', 'help'] as const;
 export type SettingsSection = (typeof SECTIONS)[number];
 
 interface ISettingsPanelView {
   open: Record<SettingsSection, boolean>;
   areas: IAreaOption[];
   themes: IThemeOption[];
+  // "Copy notes as plain text" (see lib/plain-text.ts).
+  copyPlainText: boolean;
   busy: boolean;
   // The option picked but not applied yet.
   pending: StorageAreaName | null;
@@ -62,7 +64,7 @@ interface ISettingsPanelView {
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ open, areas, themes, busy, pending, browser, syncConfirm }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ open, areas, themes, copyPlainText, busy, pending, browser, syncConfirm }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Where the focus goes when the settings open, and back from "Manage by site".
 export const SETTINGS_TITLE = '#settings-title';
@@ -128,8 +130,11 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
     this._open = openSections;
     // Also follows a change made in another window.
     this.listen('storage-area-changed', () => this.setBusy(false));
-    // A theme picked in another window (or a failed save): checked in place, so focus and open help stay.
-    this.listen('settings-changed', () => this.showTheme(settingsService.theme));
+    // A theme or option picked in another window (or a failed save): checked in place, so focus and open help stay.
+    this.listen('settings-changed', () => {
+      this.showTheme(settingsService.theme);
+      this.showCopyPlainText(settingsService.copyPlainText);
+    });
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
@@ -157,6 +162,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
       syncConfirm: translate(SYNC_MESSAGES[browser].confirm),
       areas: areaOptions(browser).map((area) => ({ ...area, checked: area.value === selected })),
       themes: THEME_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.theme })),
+      copyPlainText: settingsService.copyPlainText,
     };
   }
 
@@ -193,6 +199,18 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
     for (const input of this.element.querySelectorAll<HTMLInputElement>('input[name="theme"]')) {
       input.checked = input.value === theme;
     }
+  }
+
+  // @ts-ignore : function used in HTML template
+  private async _setCopyPlainText(checked: boolean): Promise<void> {
+    await runAction(translate('error_save_setting'), () => settingsService.setCopyPlainText(checked), {
+      onError: () => { if (!this.isDestroyed) this.showCopyPlainText(settingsService.copyPlainText); },
+    });
+  }
+
+  private showCopyPlainText(checked: boolean): void {
+    const input = this.element.querySelector<HTMLInputElement>('input[name="copy-plain-text"]');
+    if (input) input.checked = checked;
   }
 
   // @ts-ignore : function used in HTML template

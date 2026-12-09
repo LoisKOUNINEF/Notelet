@@ -8,6 +8,7 @@ import {
 import { runAction } from '../../lib/actions.js';
 import { revealDoneGroup } from '../../lib/done-group.js';
 import { plural, translate } from '../../lib/i18n.js';
+import { todosText } from '../../lib/plain-text.js';
 import { inOrder } from '../../lib/unchanged.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
@@ -128,6 +129,10 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
       ...inOrder(todos, order).map((todo, position) => ({ ...todo, position })),
       ...todos.filter((todo) => todo.done),
     ];
+  }
+
+  protected clipboardText(todos: ITodo[]): string {
+    return todosText(todos);
   }
 
   // Done to-dos cannot be reordered.

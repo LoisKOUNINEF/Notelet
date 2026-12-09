@@ -21,6 +21,8 @@ export interface ISelectionBarConfig {
   // Given by to-do lists only: shows "Mark as done".
   onDone?: () => void;
   onMove: () => void;
+  // Copies them to the clipboard; selecting goes on (Copy then Delete is a cut).
+  onCopy: () => void;
   onCancel: () => void;
 }
 
@@ -36,7 +38,7 @@ const templateFn = ({ target, count, moveBlockedHint, markable }: ISelectionBarV
 
 /**
  * What a list's footer shows while items are being selected: how many, and what to do with them
- * (Delete, Mark as done for to-dos, Move to the tab's other scope, Cancel). The list keeps it while selecting and hands it
+ * (Delete, Mark as done for to-dos, Move to the tab's other scope, Copy, Cancel). The list keeps it while selecting and hands it
  * each new count through update(), which patches it in place: the focus stays on the checkbox
  * that was just toggled.
  */
@@ -61,6 +63,7 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
     this.element.querySelector('.selection-bar__delete')?.toggleAttribute('disabled', count === 0);
     this.element.querySelector('.selection-bar__done')?.toggleAttribute('disabled', count === 0 || doneBlocked);
     this.element.querySelector('.selection-bar__move')?.toggleAttribute('disabled', count === 0 || moveBlocked);
+    this.element.querySelector('.selection-bar__copy')?.toggleAttribute('disabled', count === 0);
     const hint = this.element.querySelector<HTMLElement>('.selection-bar__hint');
     if (hint) hint.hidden = !moveBlocked;
   }
@@ -78,6 +81,11 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
   // @ts-ignore : function used in HTML template
   private _move(): void {
     this._bar.onMove();
+  }
+
+  // @ts-ignore : function used in HTML template
+  private _copy(): void {
+    this._bar.onCopy();
   }
 
   // @ts-ignore : function used in HTML template

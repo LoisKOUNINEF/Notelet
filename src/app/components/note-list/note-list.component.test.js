@@ -3,6 +3,7 @@ import { NoteListComponent } from '#root/dist/src/app/components/note-list/note-
 import { hasRequestedFocus } from '#root/dist/src/app/lib/focus.js';
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
+import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 import { busListenerCounts, deferred, keydown, KEYS, layOut as layOutItems, pointer, settle, resetAnnouncer, spoken, startPanel } from '../../testing/panel.js';
 
 // Isolated (nutin.config.js): <a11y-reorder> (every list's root) is defined in this file's own
@@ -320,6 +321,8 @@ describe('NoteListComponent - selecting', () => {
     expect($('.selection-bar__delete').disabled).toBe(true);
     expect($('.selection-bar__move').disabled).toBe(true);
     expect($('.selection-bar__move').textContent).toBe('Move to this site');
+    expect($('.selection-bar__copy').disabled).toBe(true);
+    expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['Delete', 'Move to this site', 'Copy', 'Cancel']);
     // Notes can't be done.
     expect($('.selection-bar__done')).toBeFalsy();
   });
@@ -336,10 +339,50 @@ describe('NoteListComponent - selecting', () => {
     expect(await spoken()).toBe('1 note selected');
     expect($('.selection-bar__delete').disabled).toBe(false);
     expect($('.selection-bar__move').disabled).toBe(false);
+    expect($('.selection-bar__copy').disabled).toBe(false);
 
     checkbox.click();
     expect(count()).toBe('0 notes selected');
     expect($('.selection-bar__delete').disabled).toBe(true);
+    expect($('.selection-bar__copy').disabled).toBe(true);
+  });
+
+  it('copies the selected notes in the order shown, still selecting, focus kept on Copy', async () => {
+    const clipboard = installFakeClipboard();
+    try {
+      $('.note-list__select').click();
+      // Picked bottom first: copied as shown, C then A.
+      box(notes[2]).click();
+      box(notes[0]).click();
+      $('.selection-bar__copy').focus();
+      $('.selection-bar__copy').click();
+      await settle();
+
+      expect(clipboard.texts).toEqual(['C\n\nA']);
+      expect(panel.toasts.at(-1)).toEqual({ message: '2 notes copied.', type: 'success' });
+      expect(count()).toBe('2 notes selected');
+      expect(box(notes[0]).checked).toBe(true);
+      expect(document.activeElement).toBe($('.selection-bar__copy'));
+      expect(await storedTexts()).toEqual(['C', 'B', 'A']);
+    } finally {
+      uninstallFakeClipboard();
+    }
+  });
+
+  it('says when the clipboard refused the selected notes, still selecting', async () => {
+    const clipboard = installFakeClipboard();
+    try {
+      clipboard.failNext = new Error('Document is not focused.');
+      $('.note-list__select').click();
+      box(notes[1]).click();
+      $('.selection-bar__copy').click();
+      await settle();
+
+      expect(panel.toasts.at(-1).message).toBe('Couldn\'t copy to the clipboard. Document is not focused.');
+      expect(count()).toBe('1 note selected');
+    } finally {
+      uninstallFakeClipboard();
+    }
   });
 
   it('selects a note with a click anywhere on it, not opening it', () => {

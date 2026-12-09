@@ -23,7 +23,7 @@ ${nutinIf(!selecting, () => html`<div class="todo-item__actions">
   ${nutinIf(!todo.done, () => html`<button class="button button--small todo-item__edit" type="button" tabindex="0" aria-describedby="todo-${todo.id}-text" data-event="click:_edit">${translate('button_edit')}</button>`)}
   ${nutinIf(todo.done, () => html`<button class="button button--small todo-item__undone" type="button" tabindex="0" aria-describedby="todo-${todo.id}-text" data-event="click:_markUndone">${translate(items.length > 0 ? 'button_mark_all_undone' : 'button_mark_undone')}</button>`)}
   <button class="button button--small button--danger todo-item__delete" type="button" tabindex="0" aria-describedby="todo-${todo.id}-text" data-event="click:_delete">${translate('button_delete')}</button>
-  ${nutinIf(!todo.done, () => html`<span data-component="item-menu"></span>`)}
+  <span data-component="item-menu"></span>
 </div>`)}
 ${nutinIf(items.length > 0 && !collapsed, () => html`<ul class="todo-item__checklist" id="todo-${todo.id}-items" data-catalog="checklist" aria-label="${todo.text}"></ul>`)}
 ${nutinIf(!todo.done && !selecting && items.length > 0 && !collapsed, () => html`<div class="todo-item__add-item" data-component="checklist-add"></div>`)}`)}

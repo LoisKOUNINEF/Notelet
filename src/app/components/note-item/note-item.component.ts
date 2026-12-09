@@ -8,6 +8,7 @@ import {
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { editOnClick } from '../../lib/card-click.js';
+import { copyWithToast } from '../../lib/clipboard.js';
 import { fitScrollers, onWidthChange, overflowsOneLine, requireElement } from '../../lib/dom.js';
 import { getEditDraft } from '../../lib/drafts.js';
 import { joinList, translate } from '../../lib/i18n.js';
@@ -18,6 +19,7 @@ import {
   renderSummary,
 } from '../../lib/markdown.js';
 import { byData } from '../../lib/focus.js';
+import { noteText } from '../../lib/plain-text.js';
 import {
   // @ts-ignore : function used in HTML template
   formatDateTime,
@@ -25,6 +27,7 @@ import {
 } from '../../lib/pipes.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
+import { settingsService } from '../../services/settings/settings.service.js';
 import { ItemMenuComponent } from '../item-menu/item-menu.component.js';
 import { NOTE_COMPOSER_INPUT } from '../note-composer/note-composer.component.js';
 import { NoteEditorComponent, type INoteEditDraft } from '../note-editor/note-editor.component.js';
@@ -62,6 +65,8 @@ export interface INoteItemOptions {
   isSelected: (id: string) => boolean;
   onSelect: (id: string, selected: boolean) => void;
 }
+
+type NoteMenuAction = 'copy' | 'move';
 
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ note, editing, edited, reorderable, name, canCollapse, collapsed, nameCollapsed, summary, more, selecting, selected }: INoteItemView) => html`__TEMPLATE_PLACEHOLDER__`;
@@ -136,11 +141,14 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     }
     return [{
       selector: 'item-menu',
-      factory: (el) => new ItemMenuComponent(el, {
+      factory: (el) => new ItemMenuComponent<NoteMenuAction>(el, {
         id: `note-${this._note.id}`,
         name: this.config.name,
-        actions: [{ value: 'move', label: translate(this._note.scope === 'page' ? 'action_move_to_site' : 'action_move_to_page') }],
-        onAction: () => void this.move(),
+        actions: [
+          { value: 'copy', label: translate('action_copy') },
+          { value: 'move', label: translate(this._note.scope === 'page' ? 'action_move_to_site' : 'action_move_to_page') },
+        ],
+        onAction: (action) => (action === 'copy' ? void this.copy() : void this.move()),
       }),
     }];
   }
@@ -260,6 +268,12 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
       focus: [this.own('.note-item__edit')],
       onError: () => this._editor?.reopen(),
     });
+  }
+
+  // "Copy": its name and text on the clipboard, as typed or without Markdown (see lib/plain-text.ts).
+  private async copy(): Promise<void> {
+    const note = this._note;
+    await copyWithToast(noteText(note, { plainText: settingsService.copyPlainText }), noteMessage('toast_copied', note));
   }
 
   private async move(): Promise<void> {

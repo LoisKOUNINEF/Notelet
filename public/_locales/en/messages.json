@@ -303,6 +303,10 @@
     "message": "Move to this page",
     "description": "Button or menu item: moves a note or to-do (or the selected ones) from the \"This site\" tab to the current page."
   },
+  "action_copy": {
+    "message": "Copy",
+    "description": "Button or menu item: copies a note or to-do (or the selected ones) to the clipboard, as text."
+  },
   "selection_count_notes_one": {
     "message": "$COUNT$ note selected",
     "description": "How many notes are selected (shown and announced).",
@@ -553,6 +557,10 @@
       }
     }
   },
+  "error_copy": {
+    "message": "Couldn't copy to the clipboard.",
+    "description": "Failed to copy notes or to-dos to the clipboard (the browser refused)."
+  },
   "toast_deleted_note": {
     "message": "Note “$LABEL$” deleted.",
     "description": "Toast after deleting a note, with Undo. LABEL is its name or first line, cut short.",
@@ -636,6 +644,36 @@
   "toast_moved_to_page_checklist": {
     "message": "Checklist “$LABEL$” moved to this page.",
     "description": "Toast after moving a checklist (a to-do with items) from the site to the current page, with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_copied_note": {
+    "message": "Note “$LABEL$” copied.",
+    "description": "Toast after copying a note to the clipboard. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_copied_todo": {
+    "message": "To-do “$LABEL$” copied.",
+    "description": "Toast after copying a single to-do to the clipboard. LABEL is its text, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Call back"
+      }
+    }
+  },
+  "toast_copied_checklist": {
+    "message": "Checklist “$LABEL$” copied.",
+    "description": "Toast after copying a checklist (its name and items) to the clipboard. LABEL is its name, cut short.",
     "placeholders": {
       "label": {
         "content": "$1",
@@ -919,6 +957,26 @@
       }
     }
   },
+  "toast_notes_copied_one": {
+    "message": "$COUNT$ note copied.",
+    "description": "Toast after copying the selected notes to the clipboard.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_notes_copied_other": {
+    "message": "$COUNT$ notes copied.",
+    "description": "Toast after copying the selected notes to the clipboard.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
   "todos_list_page": {
     "message": "To-dos for this page",
     "description": "Accessible name of the list of open to-dos on the \"This page\" tab."
@@ -1027,7 +1085,7 @@
   },
   "error_save_setting": {
     "message": "Couldn't save that setting.",
-    "description": "Failed to save a setting (here: whether the done to-dos are folded)."
+    "description": "Failed to save a setting: whether the done to-dos are folded, or \"Copy notes as plain text\"."
   },
   "toast_todos_deleted_one": {
     "message": "$COUNT$ to-do deleted.",
@@ -1122,6 +1180,26 @@
   "toast_todos_moved_to_page_other": {
     "message": "Moved $COUNT$ to-dos to this page.",
     "description": "Toast after moving the selected to-dos from the site to the current page, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_todos_copied_one": {
+    "message": "$COUNT$ to-do copied.",
+    "description": "Toast after copying the selected to-dos to the clipboard.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_todos_copied_other": {
+    "message": "$COUNT$ to-dos copied.",
+    "description": "Toast after copying the selected to-dos to the clipboard.",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -2635,6 +2713,18 @@
     "message": "Backup",
     "description": "Settings section: export and import."
   },
+  "settings_copy_title": {
+    "message": "Copy and download",
+    "description": "Title of a Settings section: options for copying notes and to-dos as text."
+  },
+  "settings_copy_plain_text": {
+    "message": "Copy notes as plain text",
+    "description": "Settings checkbox: \"Copy\" leaves out the Markdown marks of notes."
+  },
+  "settings_copy_plain_text_hint": {
+    "message": "Leaves out the formatting marks (**, #, >…). Unchecked, notes are copied as you typed them, which apps that understand Markdown paste formatted. To-dos are always copied as a list.",
+    "description": "Hint under settings_copy_plain_text."
+  },
   "settings_appearance_title": {
     "message": "Appearance",
     "description": "Settings section: light or dark colours."
@@ -2760,6 +2850,10 @@
   "help_basics_scope": {
     "message": "Page notes and to-dos show on that page only. Site notes show on every page of the site (note: a subdomain is a site of its own). \"Move to this site\" or \"Move to this page\", in a note's or to-do's \"⋯\" menu, switches it between the two.",
     "description": "Help paragraph. The quoted names are action_move_to_site and action_move_to_page."
+  },
+  "help_basics_copy": {
+    "message": "\"Copy\", in a note's or to-do's \"⋯\" menu, puts it on the clipboard. To copy several, press \"Select\", check them, then \"Copy\". To-dos are copied as a list, a \"- \" before each one and a checklist's items under its name, which most apps paste as a real list. Notes are copied as you typed them, Markdown included, unless \"Copy notes as plain text\" is checked in Settings (\"Copy and download\").",
+    "description": "Help paragraph. The quoted names are action_copy, button_select, settings_copy_plain_text and settings_copy_title. Keep \"- \" as is."
   },
   "markdown_table_label": {
     "message": "Table: $COLUMNS$",

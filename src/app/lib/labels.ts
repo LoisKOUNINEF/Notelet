@@ -61,7 +61,7 @@ export function itemLabel(text: string): string {
 
 // What a message does to a note, with `_note` at the end of its key: `toast_deleted` → `toast_deleted_note`.
 type NoteAction = 'error_add' | 'error_update' | 'error_save' | 'error_delete' | 'error_restore' | 'error_move'
-  | 'error_move_back' | 'toast_deleted' | 'toast_moved_to_site' | 'toast_moved_to_page';
+  | 'error_move_back' | 'toast_deleted' | 'toast_moved_to_site' | 'toast_moved_to_page' | 'toast_copied';
 
 // The same for a to-do, with `_todo` or `_checklist` at the end of its key.
 type TodoAction = NoteAction | 'toast_marked_done' | 'toast_marked_undone';

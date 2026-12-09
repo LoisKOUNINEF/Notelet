@@ -187,4 +187,26 @@ describe('SettingsService', () => {
     await fake.storage.local.set({ 'settings:theme': 'light' });
     expect(settingsService.theme).toBe('light');
   });
+
+  it('copies notes as typed by default, and saves "Copy notes as plain text"', async () => {
+    await settingsService.init();
+    expect(settingsService.copyPlainText).toBe(false);
+
+    await settingsService.setCopyPlainText(true);
+    expect(settingsService.copyPlainText).toBe(true);
+    expect(fake.storage.local.data.get('settings:copyPlainText')).toBe(true);
+
+    settingsService.dispose();
+    await settingsService.init();
+    expect(settingsService.copyPlainText).toBe(true);
+  });
+
+  it('ignores a stored "Copy notes as plain text" that isn\'t a boolean, and follows another window\'s', async () => {
+    fake.storage.local.data.set('settings:copyPlainText', 'yes');
+    await settingsService.init();
+    expect(settingsService.copyPlainText).toBe(false);
+
+    await fake.storage.local.set({ 'settings:copyPlainText': true });
+    expect(settingsService.copyPlainText).toBe(true);
+  });
 });

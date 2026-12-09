@@ -22,6 +22,16 @@
   display: grid;
 }
 
+// "Copy notes as plain text": a checkbox, its hint under it.
+.settings-panel__check {
+  display: grid;
+  gap: var(--space-1);
+
+  .settings-panel__option-hint {
+    margin: 0;
+  }
+}
+
 .settings-panel__option-hint,
 .settings-panel__text {
   color: var(--color-text-muted);

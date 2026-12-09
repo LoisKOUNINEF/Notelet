@@ -12,6 +12,13 @@
   - A "Formatting" button beside the note composer's and editor's keyboard hint shows a cheat sheet, also in Settings → Help ("Formatting notes").
   - Written in-house (`lib/markdown.ts`): no new dependency, and everything renders through `html` templates, with nothing passed to `raw()`.
 
+- Copy notes and to-dos to the clipboard: "Copy" is the first item of each note's and to-do's "⋯" menu, and a "Copy" button in the selection bar copies everything selected at once.
+  - To-dos are copied as a Markdown list (`- Buy milk`), which most apps paste as a real list. A checklist is its name followed by its items, done ones included; in a selection, its items are nested under its name.
+  - Notes are copied as typed, Markdown included, with their name and a blank line first. Settings → "Copy and download" → "Copy notes as plain text" leaves out the Markdown marks instead.
+  - The selected items are copied in the order shown (open to-dos, then done ones). Copying doesn't end Select mode, so Copy then Delete works as a cut.
+  - Done to-dos now have a "⋯" menu too, with only "Copy".
+  - Uses `navigator.clipboard` from the click itself, so no new permission is needed. A refusal (e.g. the panel isn't focused) shows "Couldn't copy to the clipboard."
+
 ### Changes
 
 - Notelet is ready for translation. The panel's text and the manifest's (name, description, toolbar tooltip, shortcut name) come from the extension's own locales (`public/_locales/<lang>/messages.json`), read through `chrome.i18n` in the browser's language. Only English for now, so nothing reads differently.

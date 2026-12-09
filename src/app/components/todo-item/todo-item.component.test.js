@@ -1,6 +1,7 @@
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
+import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 import { KEYS, keydown, settle, startPanel } from '../../testing/panel.js';
 
 // A to-do's item in the page.
@@ -372,11 +373,11 @@ describe('TodoItemComponent - actions menu', () => {
     expect((await content()).page.todos[0].text).toBe('Already on the site');
   });
 
-  it('offers only "Mark as undone" and Delete on a done to-do, with no menu', async () => {
+  it('offers "Mark as undone", Delete, and a menu with only "Copy" on a done to-do', async () => {
     const done = await scopeStoreService.update('todos', todos[1], { done: true });
     await settle();
-    expect([...item(done).querySelectorAll('.todo-item__actions button')].map((b) => b.textContent)).toEqual(['Mark as undone', 'Delete']);
-    expect(document.getElementById(`todo-${done.id}-menu`)).toBeFalsy();
+    expect([...item(done).querySelectorAll('.todo-item__actions button')].map((b) => b.textContent)).toEqual(['Mark as undone', 'Delete', '⋯']);
+    expect([...document.getElementById(`todo-${done.id}-menu`).querySelectorAll('[role="menuitem"]')].map((m) => m.textContent)).toEqual(['Copy']);
 
     // Unchecked, it gets its actions back.
     item(done).querySelector('.todo-item__checkbox').click();
@@ -384,9 +385,9 @@ describe('TodoItemComponent - actions menu', () => {
     expect([...item(done).querySelectorAll('.todo-item__actions button')].map((b) => b.textContent)).toEqual(['Edit', 'Delete', '⋯']);
   });
 
-  it('offers "Mark as done" first in a single to-do\'s menu: checked as from its checkbox, focus on it', async () => {
+  it('offers "Mark as done" after "Copy" in a single to-do\'s menu: checked as from its checkbox, focus on it', async () => {
     const menu = document.getElementById(`todo-${todos[0].id}-menu`);
-    expect(menu.querySelector('[role="menuitem"]').textContent).toBe('Mark as done');
+    expect([...menu.querySelectorAll('[role="menuitem"]')].slice(0, 2).map((m) => m.textContent)).toEqual(['Copy', 'Mark as done']);
     menu.querySelector('[data-action="mark-done"]').click();
     await settle();
 
@@ -599,13 +600,14 @@ describe('TodoItemComponent - checklists', () => {
     expect(panel.toasts.map((t) => t.type)).toEqual(['error']);
   });
 
-  it('moves to "Done" once every item is checked, then only offers "Mark all as undone" and Delete, items still checkable', async () => {
+  it('moves to "Done" once every item is checked, then only offers "Mark all as undone", Delete and "Copy", items still checkable', async () => {
     await settingsService.setDoneExpanded(true);
     await settle();
     await checkItem(list, 'b');
     expect((await stored(list.id)).done).toBe(true);
     expect(item(list).closest('[data-catalog="done-todos"]')).toBeTruthy();
-    expect([...item(list).querySelectorAll('.todo-item__actions button')].map((b) => b.textContent)).toEqual(['Mark all as undone', 'Delete']);
+    expect([...item(list).querySelectorAll('.todo-item__actions button')].map((b) => b.textContent)).toEqual(['Mark all as undone', 'Delete', '⋯']);
+    expect([...document.getElementById(`todo-${list.id}-menu`).querySelectorAll('[role="menuitem"]')].map((m) => m.textContent)).toEqual(['Copy']);
     expect(item(list).querySelector('.checklist-add')).toBeFalsy();
 
     const box = item(list).querySelector('[data-item-id="b"] .checklist-item__checkbox');
@@ -620,9 +622,9 @@ describe('TodoItemComponent - checklists', () => {
     await settle();
   };
 
-  it('offers "Mark all as done" first in a checklist\'s menu, not in a single to-do\'s', () => {
+  it('offers "Mark all as done" after "Copy" in a checklist\'s menu, not in a single to-do\'s', () => {
     const labels = (todo) => [...document.getElementById(`todo-${todo.id}-menu`).querySelectorAll('[role="menuitem"]')].map((m) => m.textContent);
-    expect(labels(list)).toEqual(['Mark all as done', 'Move to this site']);
+    expect(labels(list)).toEqual(['Copy', 'Mark all as done', 'Move to this site']);
     expect(labels(single)).not.toContain('Mark all as done');
   });
 
@@ -820,7 +822,7 @@ describe('TodoItemComponent - checklists', () => {
 
   it('moves a single to-do into a checklist, picked in a popup, with Undo', async () => {
     const menu = document.getElementById(`todo-${single.id}-menu`);
-    expect([...menu.querySelectorAll('[role="menuitem"]')].map((m) => m.textContent)).toEqual(['Mark as done', 'Move into a checklist…', 'Move to this site']);
+    expect([...menu.querySelectorAll('[role="menuitem"]')].map((m) => m.textContent)).toEqual(['Copy', 'Mark as done', 'Move into a checklist…', 'Move to this site']);
     expect(document.getElementById(`todo-${list.id}-menu`)?.querySelector('[data-action="move-into-checklist"]')).toBeFalsy();
 
     menu.querySelector('[data-action="move-into-checklist"]').click();
@@ -929,5 +931,67 @@ describe('TodoItemComponent - checklists', () => {
     await settle();
     expect(item(list).closest('[data-catalog="done-todos"]')).toBeTruthy();
     expect(item(list).querySelector('.todo-item__checklist')).toBeFalsy();
+  });
+});
+
+describe('TodoItemComponent - copy', () => {
+  let panel;
+  let sidebar;
+  let clipboard;
+  let list;
+  let single;
+
+  const copy = (todo) => document.getElementById(`todo-${todo.id}-menu`).querySelector('[data-action="copy"]');
+
+  beforeEach(async () => {
+    panel = await startPanel({ settings: { contentKind: 'todos', copyPlainText: true } });
+    clipboard = installFakeClipboard();
+    list = await scopeStoreService.addTodo('page', KEYS.page, 'Groceries', [
+      { id: 'a', text: 'Milk', done: true },
+      { id: 'b', text: '**Eggs**', done: false },
+    ]);
+    single = await scopeStoreService.addTodo('page', KEYS.page, 'Call back\nabout the invoice');
+    sidebar = new SidebarComponent('#app');
+    sidebar.render();
+    await settle();
+  });
+
+  afterEach(async () => {
+    sidebar.destroy();
+    uninstallFakeClipboard();
+    await panel.stop();
+  });
+
+  it('copies a single to-do as a bullet, its next lines under it, and says so', async () => {
+    copy(single).click();
+    await settle();
+    expect(clipboard.texts).toEqual(['- Call back\n  about the invoice']);
+    expect(panel.toasts.at(-1)).toEqual({ message: 'To-do “Call back” copied.', type: 'success' });
+  });
+
+  it('copies a checklist as its name and its items, done ones included, as typed (to-dos aren\'t Markdown)', async () => {
+    copy(list).click();
+    await settle();
+    expect(clipboard.text).toBe('Groceries\n- Milk\n- **Eggs**');
+    expect(panel.toasts.at(-1).message).toBe('Checklist “Groceries” copied.');
+  });
+
+  it('copies a done to-do from its menu', async () => {
+    const done = await scopeStoreService.update('todos', single, { done: true });
+    await settingsService.setDoneExpanded(true);
+    await settle();
+    copy(done).click();
+    await settle();
+    expect(clipboard.text).toBe('- Call back\n  about the invoice');
+  });
+
+  it('says when the clipboard refused, changing nothing', async () => {
+    clipboard.failNext = new Error('Document is not focused.');
+    copy(single).click();
+    await settle();
+    expect(clipboard.texts).toEqual([]);
+    expect(panel.toasts.at(-1).type).toBe('error');
+    expect(panel.toasts.at(-1).message).toBe('Couldn\'t copy to the clipboard. Document is not focused.');
+    expect(item(single).querySelector('.todo-item__edit')).toBeTruthy();
   });
 });

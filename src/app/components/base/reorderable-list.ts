@@ -1,6 +1,7 @@
 import { announce } from 'a11y-elements/core';
 import type { ReorderDetail, ReorderEndDetail } from 'a11y-elements/components/reorder';
 import { runAction } from '../../lib/actions.js';
+import { copyWithToast } from '../../lib/clipboard.js';
 import { applyRequestedFocus, byData, requestFocus } from '../../lib/focus.js';
 import { plural, translate } from '../../lib/i18n.js';
 import type { MessageKey, PluralBase } from '../../lib/message-keys.js';
@@ -44,6 +45,7 @@ interface IListMessages {
   movedToSite: PluralBase;
   movedToPage: PluralBase;
   moveBackFailed: MessageKey;
+  copied: PluralBase;
 }
 
 const LIST_MESSAGES: Record<ScopeContentKind, IListMessages> = {
@@ -56,6 +58,7 @@ const LIST_MESSAGES: Record<ScopeContentKind, IListMessages> = {
     movedToSite: 'toast_notes_moved_to_site',
     movedToPage: 'toast_notes_moved_to_page',
     moveBackFailed: 'error_move_notes_back',
+    copied: 'toast_notes_copied',
   },
   todos: {
     reorderFailed: 'error_reorder_todos',
@@ -66,6 +69,7 @@ const LIST_MESSAGES: Record<ScopeContentKind, IListMessages> = {
     movedToSite: 'toast_todos_moved_to_site',
     movedToPage: 'toast_todos_moved_to_page',
     moveBackFailed: 'error_move_todos_back',
+    copied: 'toast_todos_copied',
   },
 };
 
@@ -94,7 +98,7 @@ export class ItemOptionsCache<O> {
  * with it): its items are reordered by their handles, by keyboard or pointer, each step announced.
  * The list renders each order it's given (see the a11y-reorder-* listeners).
  * Updates arriving during a gesture are held until it ends.
- * Its "Select" button lets several items be picked, then deleted, marked as done (to-dos) or moved to the tab's other scope at once (see SelectionBarComponent).
+ * Its "Select" button lets several items be picked, then deleted, marked as done (to-dos), moved to the tab's other scope or copied at once (see SelectionBarComponent).
  */
 export abstract class ReorderableList<T extends IScopeItem, V> extends AppComponent<HTMLElement, V> {
   protected items: T[];
@@ -138,6 +142,8 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
   protected abstract view(): V;
   // The items as they'll come back once `order` is saved.
   protected abstract reordered(items: T[], order: string[]): T[];
+  // What the selection bar's "Copy" puts on the clipboard for these items (see lib/plain-text.ts).
+  protected abstract clipboardText(items: T[]): string;
 
   // An item is being picked up and moved, or dragged: updates wait.
   protected get reordering(): boolean {
@@ -204,6 +210,7 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
         onDelete: () => void this.deleteSelected(),
         ...(markDone ? { onDone: () => void markDone() } : {}),
         onMove: () => void this.moveSelected(),
+        onCopy: () => void this.copySelected(),
         onCancel: () => this.stopSelecting([SELECT_BUTTON]),
       })),
       keep: `selection-${this._selectionRound}`,
@@ -283,6 +290,14 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
         'success'
       );
     }
+  }
+
+  // Copied in the order shown: `items` is (open to-dos, then done ones), and nothing is being
+  // reordered while selecting. Selecting goes on, focus still on "Copy": the toast says it.
+  private async copySelected(): Promise<void> {
+    const picked = this.selectedItems();
+    if (picked.length === 0) return;
+    await copyWithToast(this.clipboardText(picked), plural(LIST_MESSAGES[this._settings.kind].copied, picked.length));
   }
 
   private syncSelectionBar(): void {

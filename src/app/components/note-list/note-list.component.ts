@@ -6,10 +6,12 @@ import {
 import { runAction } from '../../lib/actions.js';
 import { plural, translate } from '../../lib/i18n.js';
 import type { MessageKey } from '../../lib/message-keys.js';
+import { notesText } from '../../lib/plain-text.js';
 import { inOrder } from '../../lib/unchanged.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
+import { settingsService } from '../../services/settings/settings.service.js';
 import { ItemOptionsCache, ReorderableList } from '../base/reorderable-list.js';
 import { NOTE_COMPOSER_INPUT } from '../note-composer/note-composer.component.js';
 import { NoteItemComponent, type INoteItemOptions } from '../note-item/note-item.component.js';
@@ -110,6 +112,10 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
 
   protected reordered(notes: INote[], order: string[]): INote[] {
     return inOrder(notes, order);
+  }
+
+  protected clipboardText(notes: INote[]): string {
+    return notesText(notes, { plainText: settingsService.copyPlainText });
   }
 
   // @ts-ignore : function used in HTML template

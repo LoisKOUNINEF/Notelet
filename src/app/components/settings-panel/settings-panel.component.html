@@ -64,6 +64,23 @@
 
   <div class="settings-panel__section">
     <h3 class="settings-panel__subtitle">
+      <button class="settings-panel__toggle" type="button" tabindex="0" aria-expanded="${open.copy ? 'true' : 'false'}" aria-controls="settings-section-copy" data-section="copy" data-event="click:_toggleSection:@dataset:section">
+        <span class="settings-panel__subtitle-text">${translate('settings_copy_title')}</span>
+        <span class="settings-panel__chevron" aria-hidden="true"></span>
+      </button>
+    </h3>
+    <div class="settings-panel__section-body" id="settings-section-copy" ${open.copy ? '' : raw('hidden')}>
+      <div class="settings-panel__check">
+        <a11y-checkbox label="${translate('settings_copy_plain_text')}">
+          <input type="checkbox" tabindex="0" name="copy-plain-text" aria-describedby="settings-copy-plain-text-hint" ${copyPlainText ? raw('checked') : ''} data-event="change:_setCopyPlainText:@checked">
+        </a11y-checkbox>
+        <p class="settings-panel__option-hint" id="settings-copy-plain-text-hint">${translate('settings_copy_plain_text_hint')}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-panel__section">
+    <h3 class="settings-panel__subtitle">
       <button class="settings-panel__toggle" type="button" tabindex="0" aria-expanded="${open.appearance ? 'true' : 'false'}" aria-controls="settings-section-appearance" data-section="appearance" data-event="click:_toggleSection:@dataset:section">
         <span class="settings-panel__subtitle-text">${translate('settings_appearance_title')}</span>
         <span class="settings-panel__chevron" aria-hidden="true"></span>
@@ -122,6 +139,7 @@
           <p>${translate('help_basics_edit')}</p>
           <p>${translate('help_basics_fold')}</p>
           <p>${translate('help_basics_scope')}</p>
+          <p>${translate('help_basics_copy')}</p>
         </details>
         <details class="settings-panel__subsection">
           <summary>${translate('help_markdown')}</summary>
