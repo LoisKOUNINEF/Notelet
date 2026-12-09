@@ -3,7 +3,9 @@ import { NoteListComponent } from '#root/dist/src/app/components/note-list/note-
 import { hasRequestedFocus } from '#root/dist/src/app/lib/focus.js';
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
+import { localDate } from '#root/dist/src/app/lib/file-names.js';
 import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
+import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
 import { busListenerCounts, deferred, keydown, KEYS, layOut as layOutItems, pointer, settle, resetAnnouncer, spoken, startPanel } from '../../testing/panel.js';
 
 // Isolated (nutin.config.js): <a11y-reorder> (every list's root) is defined in this file's own
@@ -276,6 +278,8 @@ describe('NoteListComponent - selecting', () => {
   const reload = async () => list.update(await stored());
   const box = (note) => $(`[data-note-id="${note.id}"] .note-item__select-box`);
   const count = () => $('.selection-bar__count').textContent;
+  // An action of the selection bar's "⋯" menu.
+  const action = (name) => document.getElementById('selection-menu').querySelector(`[data-action="${name}"]`);
 
   beforeEach(async () => {
     panel = await startPanel();
@@ -319,12 +323,14 @@ describe('NoteListComponent - selecting', () => {
     expect($('.note-list__delete-all')).toBeFalsy();
     expect(count()).toBe('0 notes selected');
     expect($('.selection-bar__delete').disabled).toBe(true);
-    expect($('.selection-bar__move').disabled).toBe(true);
-    expect($('.selection-bar__move').textContent).toBe('Move to this site');
-    expect($('.selection-bar__copy').disabled).toBe(true);
-    expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['Delete', 'Move to this site', 'Copy', 'Cancel']);
+    expect($('.selection-bar__more').disabled).toBe(true);
+    // Always Delete, "⋯" and Cancel: the other actions are in the menu, in the items' menu order.
+    expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['Delete', '⋯', 'Cancel']);
+    expect($('.selection-bar__more').getAttribute('aria-label')).toBe('More actions for the selected notes');
+    expect(document.getElementById('selection-menu').getAttribute('anchor')).toBe($('.selection-bar__more').id);
     // Notes can't be done.
-    expect($('.selection-bar__done')).toBeFalsy();
+    expect([...document.getElementById('selection-menu').querySelectorAll('[role="menuitem"]')].map((m) => m.textContent))
+      .toEqual(['Copy', 'Download as .txt', 'Download as .md', 'Move to this site']);
   });
 
   it('counts the selected notes in place, without re-rendering them', async () => {
@@ -338,31 +344,30 @@ describe('NoteListComponent - selecting', () => {
     expect(count()).toBe('1 note selected');
     expect(await spoken()).toBe('1 note selected');
     expect($('.selection-bar__delete').disabled).toBe(false);
-    expect($('.selection-bar__move').disabled).toBe(false);
-    expect($('.selection-bar__copy').disabled).toBe(false);
+    expect($('.selection-bar__more').disabled).toBe(false);
 
     checkbox.click();
     expect(count()).toBe('0 notes selected');
     expect($('.selection-bar__delete').disabled).toBe(true);
-    expect($('.selection-bar__copy').disabled).toBe(true);
+    expect($('.selection-bar__more').disabled).toBe(true);
   });
 
-  it('copies the selected notes in the order shown, still selecting, focus kept on Copy', async () => {
+  it('copies the selected notes in the order shown, still selecting, focus kept on "⋯"', async () => {
     const clipboard = installFakeClipboard();
     try {
       $('.note-list__select').click();
       // Picked bottom first: copied as shown, C then A.
       box(notes[2]).click();
       box(notes[0]).click();
-      $('.selection-bar__copy').focus();
-      $('.selection-bar__copy').click();
+      $('.selection-bar__more').focus();
+      action('copy').click();
       await settle();
 
       expect(clipboard.texts).toEqual(['C\n\nA']);
       expect(panel.toasts.at(-1)).toEqual({ message: '2 notes copied.', type: 'success' });
       expect(count()).toBe('2 notes selected');
       expect(box(notes[0]).checked).toBe(true);
-      expect(document.activeElement).toBe($('.selection-bar__copy'));
+      expect(document.activeElement).toBe($('.selection-bar__more'));
       expect(await storedTexts()).toEqual(['C', 'B', 'A']);
     } finally {
       uninstallFakeClipboard();
@@ -375,13 +380,54 @@ describe('NoteListComponent - selecting', () => {
       clipboard.failNext = new Error('Document is not focused.');
       $('.note-list__select').click();
       box(notes[1]).click();
-      $('.selection-bar__copy').click();
+      action('copy').click();
       await settle();
 
       expect(panel.toasts.at(-1).message).toBe('Couldn\'t copy to the clipboard. Document is not focused.');
       expect(count()).toBe('1 note selected');
     } finally {
       uninstallFakeClipboard();
+    }
+  });
+
+  it('removes its "⋯" menu with the bar', () => {
+    $('.note-list__select').click();
+    expect(document.getElementById('selection-menu')).toBeTruthy();
+    $('.selection-bar__cancel').click();
+    expect(document.getElementById('selection-menu')).toBeFalsy();
+  });
+
+  it('downloads the selected notes as one file, in the order shown, still selecting', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      $('.note-list__select').click();
+      // Picked bottom first: downloaded as shown, C then A.
+      box(notes[2]).click();
+      box(notes[0]).click();
+      action('download-md').click();
+      await settle();
+
+      expect(await downloads.files()).toEqual([{ name: `notelet-notes-${localDate(new Date())}.md`, type: 'text/markdown;charset=utf-8', text: 'C\n\n---\n\nA\n' }]);
+      expect(panel.toasts.at(-1)).toEqual({ message: `Downloading 2 notes as “notelet-notes-${localDate(new Date())}.md”.`, type: 'success' });
+      expect(count()).toBe('2 notes selected');
+      expect(await storedTexts()).toEqual(['C', 'B', 'A']);
+    } finally {
+      uninstallFakeDownloads();
+    }
+  });
+
+  it('names the file after the note when only one is selected', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      $('.note-list__select').click();
+      box(notes[1]).click();
+      action('download-txt').click();
+      await settle();
+
+      expect(await downloads.files()).toEqual([{ name: 'B.txt', type: 'text/plain;charset=utf-8', text: 'B\n' }]);
+      expect(panel.toasts.at(-1).message).toBe('Downloading 1 note as “B.txt”.');
+    } finally {
+      uninstallFakeDownloads();
     }
   });
 
@@ -415,7 +461,7 @@ describe('NoteListComponent - selecting', () => {
   it('moves the selected notes to this site, with an undo', async () => {
     $('.note-list__select').click();
     box(notes[1]).click();
-    $('.selection-bar__move').click();
+    action('move').click();
     await settle();
 
     expect(await storedTexts('site')).toEqual(['B']);

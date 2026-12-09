@@ -6,6 +6,7 @@ import {
 import { runAction } from '../../lib/actions.js';
 import { downloadFile } from '../../lib/download.js';
 import { failureMessage } from '../../lib/errors.js';
+import { localDate } from '../../lib/file-names.js';
 import { countsText, countsTotal } from '../../lib/counts.js';
 import { plural, translate } from '../../lib/i18n.js';
 import { renderKeepingFocus } from '../../lib/focus.js';
@@ -109,10 +110,4 @@ export class BackupDataComponent extends AppComponent<HTMLElement, IBackupDataVi
   private refresh(): void {
     renderKeepingFocus(this.element, FOCUSABLE, () => this.rerender({ busy: this._working || this._blocked }));
   }
-}
-
-// In the user's time zone.
-function localDate(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }

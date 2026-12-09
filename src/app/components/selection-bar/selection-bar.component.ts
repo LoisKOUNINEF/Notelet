@@ -2,13 +2,17 @@ import {
   Component,
   html,
   // @ts-ignore : function used in HTML template
+  nutinFor,
+  // @ts-ignore : function used in HTML template
   nutinIf,
+  // @ts-ignore : function used in HTML template
+  raw,
 } from '../../../core/index.js';
 import {
   plural,
-  // @ts-ignore : function used in HTML template
   translate,
 } from '../../lib/i18n.js';
+import { delegateActions, removeOverlays } from '../../lib/overlays.js';
 
 export interface ISelectionBarConfig {
   // What's selected: names it in the count ("2 notes selected").
@@ -23,24 +27,34 @@ export interface ISelectionBarConfig {
   onMove: () => void;
   // Copies them to the clipboard; selecting goes on (Copy then Delete is a cut).
   onCopy: () => void;
+  // Downloads them as one file, as .txt or .md; selecting goes on.
+  onDownload: (format: 'txt' | 'md') => void;
   onCancel: () => void;
 }
 
+type SelectionAction = 'copy' | 'download-txt' | 'download-md' | 'mark-done' | 'move';
+
 interface ISelectionBarView {
-  target: NoteScope;
   count: string;
+  moreLabel: string;
   moveBlockedHint: string;
-  markable: boolean;
+  actions: { value: SelectionAction; label: string }[];
 }
 
+// The menu's id: its overlay moves to <body>, out of the bar's element.
+const MENU_ID = 'selection-menu';
+
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ target, count, moveBlockedHint, markable }: ISelectionBarView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ count, moreLabel, moveBlockedHint, actions }: ISelectionBarView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
- * What a list's footer shows while items are being selected: how many, and what to do with them
- * (Delete, Mark as done for to-dos, Move to the tab's other scope, Copy, Cancel). The list keeps it while selecting and hands it
- * each new count through update(), which patches it in place: the focus stays on the checkbox
- * that was just toggled.
+ * What a list's footer shows while items are being selected: how many, and what to do with them.
+ * Always the same three buttons: Delete, a "⋯" menu with the other actions (Copy, Download as
+ * .txt/.md, Mark as done for to-dos, Move to the tab's other scope, in the items' menu order),
+ * and Cancel. The list keeps it while selecting and hands it each new count through update(),
+ * which patches it in place: the focus stays on the checkbox that was just toggled.
+ * The menu is an a11y-elements overlay, which moves itself to <body>: the bar removes it before
+ * each render and when destroyed, and delegates its clicks (see lib/overlays.ts).
  */
 export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarView> {
   private readonly _bar: ISelectionBarConfig;
@@ -50,42 +64,74 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
       templateFn,
       mountTarget,
       props: { className: 'selection-bar' },
-      config: { target: bar.target, count: countText(0, bar.kind), moveBlockedHint: bar.moveBlockedHint, markable: !!bar.onDone },
+      config: {
+        count: countText(0, bar.kind),
+        moreLabel: translate(bar.kind === 'notes' ? 'selection_menu_label_notes' : 'selection_menu_label_todos'),
+        moveBlockedHint: bar.moveBlockedHint,
+        actions: [
+          { value: 'copy', label: translate('action_copy') },
+          { value: 'download-txt', label: translate('action_download_txt') },
+          { value: 'download-md', label: translate('action_download_md') },
+          ...(bar.onDone ? [{ value: 'mark-done' as const, label: translate('button_mark_done') }] : []),
+          { value: 'move', label: translate(bar.target === 'site' ? 'action_move_to_site' : 'action_move_to_page') },
+        ],
+      },
     });
     this._bar = bar;
   }
 
   // The list calls it on every change and once it's rendered: a re-created bar shows the state too.
-  // doneBlocked: none of the selected ones is still open.
+  // doneBlocked: none of the selected ones is still open. A blocked action stays in the menu,
+  // read out but inert (aria-disabled, skipped by the arrow keys), as in the items' menus.
   public update(count: number, moveBlocked: boolean, doneBlocked = false): void {
     const countEl = this.element.querySelector('.selection-bar__count');
     if (countEl) countEl.textContent = countText(count, this._bar.kind);
     this.element.querySelector('.selection-bar__delete')?.toggleAttribute('disabled', count === 0);
-    this.element.querySelector('.selection-bar__done')?.toggleAttribute('disabled', count === 0 || doneBlocked);
-    this.element.querySelector('.selection-bar__move')?.toggleAttribute('disabled', count === 0 || moveBlocked);
-    this.element.querySelector('.selection-bar__copy')?.toggleAttribute('disabled', count === 0);
+    this.element.querySelector('.selection-bar__more')?.toggleAttribute('disabled', count === 0);
+    this.blockAction('mark-done', doneBlocked);
+    this.blockAction('move', moveBlocked);
     const hint = this.element.querySelector<HTMLElement>('.selection-bar__hint');
     if (hint) hint.hidden = !moveBlocked;
+  }
+
+  private blockAction(action: SelectionAction, blocked: boolean): void {
+    const item = document.getElementById(MENU_ID)?.querySelector(`[data-action="${action}"]`);
+    if (blocked) item?.setAttribute('aria-disabled', 'true');
+    else item?.removeAttribute('aria-disabled');
+  }
+
+  protected override onBeforeRender(): void {
+    removeOverlays(this.element, '.selection-bar__overlays');
+    super.onBeforeRender();
+  }
+
+  protected override onAfterRender(): void {
+    super.onAfterRender();
+    const menu = delegateActions(MENU_ID, (action) => {
+      const item = document.getElementById(MENU_ID)?.querySelector(`[data-action="${action}"]`);
+      if (item?.getAttribute('aria-disabled') !== 'true') this.onAction(action as SelectionAction);
+    });
+    if (menu) this.eventListeners.push(menu);
+  }
+
+  protected override onBeforeDestroy(): void {
+    removeOverlays(this.element, '.selection-bar__overlays');
+    super.onBeforeDestroy();
+  }
+
+  private onAction(action: SelectionAction): void {
+    switch (action) {
+      case 'copy': this._bar.onCopy(); break;
+      case 'download-txt': this._bar.onDownload('txt'); break;
+      case 'download-md': this._bar.onDownload('md'); break;
+      case 'mark-done': this._bar.onDone?.(); break;
+      case 'move': this._bar.onMove(); break;
+    }
   }
 
   // @ts-ignore : function used in HTML template
   private _delete(): void {
     this._bar.onDelete();
-  }
-
-  // @ts-ignore : function used in HTML template
-  private _done(): void {
-    this._bar.onDone?.();
-  }
-
-  // @ts-ignore : function used in HTML template
-  private _move(): void {
-    this._bar.onMove();
-  }
-
-  // @ts-ignore : function used in HTML template
-  private _copy(): void {
-    this._bar.onCopy();
   }
 
   // @ts-ignore : function used in HTML template

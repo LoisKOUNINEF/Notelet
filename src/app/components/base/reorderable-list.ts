@@ -2,9 +2,12 @@ import { announce } from 'a11y-elements/core';
 import type { ReorderDetail, ReorderEndDetail } from 'a11y-elements/components/reorder';
 import { runAction } from '../../lib/actions.js';
 import { copyWithToast } from '../../lib/clipboard.js';
+import { downloadWithToast } from '../../lib/download.js';
+import type { ITextFile } from '../../lib/file-names.js';
 import { applyRequestedFocus, byData, requestFocus } from '../../lib/focus.js';
 import { plural, translate } from '../../lib/i18n.js';
 import type { MessageKey, PluralBase } from '../../lib/message-keys.js';
+import type { TextFormat } from '../../lib/plain-text.js';
 import { keepUnchanged } from '../../lib/unchanged.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
@@ -46,6 +49,7 @@ interface IListMessages {
   movedToPage: PluralBase;
   moveBackFailed: MessageKey;
   copied: PluralBase;
+  downloading: PluralBase;
 }
 
 const LIST_MESSAGES: Record<ScopeContentKind, IListMessages> = {
@@ -59,6 +63,7 @@ const LIST_MESSAGES: Record<ScopeContentKind, IListMessages> = {
     movedToPage: 'toast_notes_moved_to_page',
     moveBackFailed: 'error_move_notes_back',
     copied: 'toast_notes_copied',
+    downloading: 'toast_notes_downloading',
   },
   todos: {
     reorderFailed: 'error_reorder_todos',
@@ -70,6 +75,7 @@ const LIST_MESSAGES: Record<ScopeContentKind, IListMessages> = {
     movedToPage: 'toast_todos_moved_to_page',
     moveBackFailed: 'error_move_todos_back',
     copied: 'toast_todos_copied',
+    downloading: 'toast_todos_downloading',
   },
 };
 
@@ -144,6 +150,8 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
   protected abstract reordered(items: T[], order: string[]): T[];
   // What the selection bar's "Copy" puts on the clipboard for these items (see lib/plain-text.ts).
   protected abstract clipboardText(items: T[]): string;
+  // The file the selection bar's "Download" saves for these items (see lib/file-names.ts).
+  protected abstract textFile(items: T[], format: TextFormat): ITextFile;
 
   // An item is being picked up and moved, or dragged: updates wait.
   protected get reordering(): boolean {
@@ -211,6 +219,7 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
         ...(markDone ? { onDone: () => void markDone() } : {}),
         onMove: () => void this.moveSelected(),
         onCopy: () => void this.copySelected(),
+        onDownload: (format) => void this.downloadSelected(format),
         onCancel: () => this.stopSelecting([SELECT_BUTTON]),
       })),
       keep: `selection-${this._selectionRound}`,
@@ -280,7 +289,7 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
     this.stopSelecting();
     const moved = await runAction(translate(messages.moveFailed), () => scopeStoreService.moveMany(kind, picked, keys), {
       focus: [SELECT_BUTTON, composerInput],
-      onError: () => this.resumeSelecting(ids, '[data-focus="selection-move"]'),
+      onError: () => this.resumeSelecting(ids, '[data-focus="selection-more"]'),
     });
     if (moved && moved.length > 0) {
       notifierService.undoable(
@@ -293,11 +302,19 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
   }
 
   // Copied in the order shown: `items` is (open to-dos, then done ones), and nothing is being
-  // reordered while selecting. Selecting goes on, focus still on "Copy": the toast says it.
+  // reordered while selecting. Selecting goes on, and the "⋯" menu returns the focus to its trigger: the toast says it.
   private async copySelected(): Promise<void> {
     const picked = this.selectedItems();
     if (picked.length === 0) return;
     await copyWithToast(this.clipboardText(picked), plural(LIST_MESSAGES[this._settings.kind].copied, picked.length));
+  }
+
+  // One file, in the order shown, as for Copy. Selecting goes on, focus back on "⋯", as for Copy.
+  private async downloadSelected(format: TextFormat): Promise<void> {
+    const picked = this.selectedItems();
+    if (picked.length === 0) return;
+    const file = this.textFile(picked, format);
+    await downloadWithToast(file, plural(LIST_MESSAGES[this._settings.kind].downloading, picked.length, file.name));
   }
 
   private syncSelectionBar(): void {

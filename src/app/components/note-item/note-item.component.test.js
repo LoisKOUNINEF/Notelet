@@ -2,6 +2,7 @@ import { formatTimeAgo } from '#root/dist/src/app/lib/pipes.js';
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
+import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
 import { KEYS, keydown, settle, startPanel } from '../../testing/panel.js';
 
 // A note's item in the page.
@@ -466,7 +467,7 @@ describe('NoteItemComponent - actions menu', () => {
     const trigger = item().querySelector('.item-menu__trigger');
     expect(trigger.getAttribute('aria-label')).toBe('More actions for: Plain');
     expect(menu().getAttribute('anchor')).toBe(trigger.id);
-    expect(actions()).toEqual(['Copy', 'Move to this site']);
+    expect(actions()).toEqual(['Copy', 'Download as .txt', 'Download as .md', 'Move to this site']);
   });
 
   it('removes its menu with the note, and with edit mode', async () => {
@@ -561,6 +562,69 @@ describe('NoteItemComponent - copy', () => {
     expect(clipboard.texts).toEqual([]);
     expect(panel.toasts.at(-1).type).toBe('error');
     expect(panel.toasts.at(-1).message).toBe('Couldn\'t copy to the clipboard. Document is not focused.');
+  });
+});
+
+describe('NoteItemComponent - download', () => {
+  let panel;
+  let sidebar;
+  let downloads;
+
+  const pick = (note, format) => document.getElementById(`note-${note.id}-menu`).querySelector(`[data-action="download-${format}"]`).click();
+  const start = async (settings) => {
+    panel = await startPanel({ settings });
+    downloads = installFakeDownloads();
+  };
+  const show = async () => {
+    sidebar = new SidebarComponent('#app');
+    sidebar.render();
+    await settle();
+  };
+
+  afterEach(async () => {
+    sidebar.destroy();
+    uninstallFakeDownloads();
+    await panel.stop();
+  });
+
+  it('downloads a named note as .md, named after it, and says so', async () => {
+    await start();
+    const note = await scopeStoreService.addNote('page', KEYS.page, '# Aisle 1\nMilk\nBread');
+    await scopeStoreService.update('notes', note, { name: 'Groceries' });
+    await show();
+    const set = spyOn(panel.fake.storage.local, 'set');
+    pick(note, 'md');
+    await settle();
+
+    expect(await downloads.files()).toEqual([{ name: 'Groceries.md', type: 'text/markdown;charset=utf-8', text: '# Groceries\n\n## Aisle 1\n\nMilk\\\nBread\n' }]);
+    expect(panel.toasts.at(-1)).toEqual({ message: 'Downloading “Groceries.md”.', type: 'success' });
+    // Nothing stored.
+    expect(set.callCount).toBe(0);
+    set.restore();
+  });
+
+  it('downloads a note as .txt without its Markdown, whatever "Copy notes as plain text" says', async () => {
+    await start({ copyPlainText: false });
+    const note = await scopeStoreService.addNote('page', KEYS.page, '**Buy** milk: now\n- eggs');
+    await show();
+    pick(note, 'txt');
+    await settle();
+
+    expect(await downloads.files()).toEqual([{ name: 'Buy milk now.txt', type: 'text/plain;charset=utf-8', text: 'Buy milk: now\n- eggs\n' }]);
+    expect(panel.toasts.at(-1).message).toBe('Downloading “Buy milk now.txt”.');
+  });
+
+  it('says when the download failed', async () => {
+    await start();
+    const note = await scopeStoreService.addNote('page', KEYS.page, 'Plain');
+    await show();
+    downloads.failNext = new Error('Out of memory.');
+    pick(note, 'txt');
+    await settle();
+
+    expect(await downloads.files()).toEqual([]);
+    expect(panel.toasts.at(-1).type).toBe('error');
+    expect(panel.toasts.at(-1).message).toBe('Couldn\'t download the file. Out of memory.');
   });
 });
 

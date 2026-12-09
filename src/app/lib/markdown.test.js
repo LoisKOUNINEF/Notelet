@@ -1,4 +1,4 @@
-import { renderInline, renderMarkdown, renderSummary, stripMarkdown } from '#root/dist/src/app/lib/markdown.js';
+import { escapeMarkdown, portableMarkdown, renderInline, renderMarkdown, renderSummary, stripMarkdown } from '#root/dist/src/app/lib/markdown.js';
 
 // The markup a template renders to, as the page would parse it.
 const markup = (template) => {
@@ -225,6 +225,56 @@ describe('markdown', () => {
 
     it('keeps what isn\'t Markdown as typed', () => {
       expect(stripMarkdown('file_name_v2 costs 5*3*2 <b>')).toBe('file_name_v2 costs 5*3*2 <b>');
+    });
+  });
+
+  describe('portableMarkdown', () => {
+    it('makes a newline a hard break, as CommonMark would join the lines', () => {
+      expect(portableMarkdown('Milk\nBread\n\nEggs')).toBe('Milk\\\nBread\n\nEggs');
+      expect(portableMarkdown('> one\n> two')).toBe('> one\\\n> two');
+    });
+
+    it('sets blocks apart, so a separator never underlines the line above as a heading', () => {
+      expect(portableMarkdown('Above\n---\nBelow')).toBe('Above\n\n---\n\nBelow');
+      expect(portableMarkdown('Groceries:\n- milk\n3. eggs')).toBe('Groceries:\n\n- milk\n\n3. eggs');
+    });
+
+    it('keeps list markers, an item\'s next lines indented under it with hard breaks, a "- " there escaped', () => {
+      expect(portableMarkdown('- **milk**\n  oat\n  - not a list\n10. ten\n    1. one')).toBe('- **milk**\\\n  oat\\\n  \\- not a list\n\n10. ten\\\n    1\\. one');
+    });
+
+    it('escapes a paragraph line CommonMark would read as an underline, and drops its indent', () => {
+      expect(portableMarkdown('Title\n==\nText\n--\n      indented')).toBe('Title\\\n\\==\\\nText\\\n\\--\\\nindented');
+    });
+
+    it('keeps code as typed, in a fence longer than any it holds', () => {
+      expect(portableMarkdown('````\n```\n  **a**\n````')).toBe('````\n```\n  **a**\n````');
+      expect(portableMarkdown('```\nopen')).toBe('```\nopen\n```');
+    });
+
+    it('writes tables again, a pipe in a cell escaped', () => {
+      expect(portableMarkdown('| **Option** | Size |\n|:-:|--:|\n| ours | a \\| b |\n| x |'))
+        .toBe('| **Option** | Size |\n| :-: | --: |\n| ours | a \\| b |\n| x |  |');
+    });
+
+    it('keeps headings as typed, or one level down below a name', () => {
+      expect(portableMarkdown('# One\n## Two\n#### Four')).toBe('# One\n\n## Two\n\n### Four');
+      expect(portableMarkdown('# One\n## Two', { shiftHeadings: true })).toBe('## One\n\n### Two');
+    });
+
+    it('keeps inline marks and blank lines as typed', () => {
+      expect(portableMarkdown('\n**Buy** [milk](https://example.com)\n\n\nnow\n')).toBe('**Buy** [milk](https://example.com)\n\n\nnow');
+    });
+  });
+
+  describe('escapeMarkdown', () => {
+    it('escapes marks, and a line start that would open a block', () => {
+      expect(escapeMarkdown('Buy *cheap* milk_now [x] <b> a|b ~~c~~ `d` \\')).toBe('Buy \\*cheap\\* milk\\_now \\[x\\] \\<b\\> a\\|b \\~\\~c\\~\\~ \\`d\\` \\\\');
+      expect(escapeMarkdown('# not a heading\n- not a list\n  12. nor this\n+ or this')).toBe('\\# not a heading\n\\- not a list\n  12\\. nor this\n\\+ or this');
+    });
+
+    it('leaves plain text as it is', () => {
+      expect(escapeMarkdown('Call back about the invoice, 3 p.m. #1')).toBe('Call back about the invoice, 3 p.m. #1');
     });
   });
 });

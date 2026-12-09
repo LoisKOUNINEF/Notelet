@@ -1,9 +1,12 @@
 <span class="selection-bar__count">${count}</span>
 <div class="selection-bar__actions">
   <button class="button button--small button--danger selection-bar__delete" type="button" tabindex="0" data-focus="selection-delete" data-event="click:_delete" disabled>${translate('button_delete')}</button>
-  ${nutinIf(markable, () => html`<button class="button button--small selection-bar__done" type="button" tabindex="0" data-focus="selection-done" data-event="click:_done" disabled>${translate('button_mark_done')}</button>`)}
-  <button class="button button--small selection-bar__move" type="button" tabindex="0" data-focus="selection-move" aria-describedby="selection-bar-hint" data-event="click:_move" disabled>${translate(target === 'site' ? 'action_move_to_site' : 'action_move_to_page')}</button>
-  <button class="button button--small selection-bar__copy" type="button" tabindex="0" data-focus="selection-copy" data-event="click:_copy" disabled>${translate('action_copy')}</button>
+  <button class="button button--small selection-bar__more" id="selection-more" type="button" tabindex="0" data-focus="selection-more" aria-label="${moreLabel}" disabled>⋯</button>
   <button class="button button--small selection-bar__cancel" type="button" tabindex="0" data-focus="selection-cancel" data-event="click:_cancel">${translate('button_cancel')}</button>
 </div>
 <p class="selection-bar__hint" id="selection-bar-hint" hidden>${moveBlockedHint}</p>
+<div class="selection-bar__overlays">
+  <a11y-dropdown id="selection-menu" anchor="selection-more" placement="bottom-end">
+    ${nutinFor(actions, (action) => html`<div role="menuitem" tabindex="-1" data-action="${action.value}" ${nutinIf(action.value === 'move', () => raw('aria-describedby="selection-bar-hint"'))}>${action.label}</div>`)}
+  </a11y-dropdown>
+</div>

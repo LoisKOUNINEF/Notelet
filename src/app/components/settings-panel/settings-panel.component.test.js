@@ -334,14 +334,14 @@ describe('SettingsPanelComponent', () => {
 
   it('copy: offers "Copy notes as plain text", unchecked, described by its hint', () => {
     const box = copyBox();
-    expect(section('Copy and download').contains(box)).toBe(true);
+    expect(section('Copy').contains(box)).toBe(true);
     expect(box.closest('a11y-checkbox').getAttribute('label')).toBe('Copy notes as plain text');
     expect(box.checked).toBe(false);
     expect(document.getElementById(box.getAttribute('aria-describedby')).textContent).toContain('formatting marks');
   });
 
   it('copy: saves "Copy notes as plain text" right away, keeping the focus on it', async () => {
-    toggle('Copy and download').click();
+    toggle('Copy').click();
     copyBox().focus();
     await checkCopy(true);
 
@@ -369,6 +369,11 @@ describe('SettingsPanelComponent', () => {
   it('explains copying in Help', () => {
     const basics = [...section('Help').querySelectorAll('details')][0];
     expect(basics.textContent).toContain('"Copy", in a note\'s or to-do\'s "⋯" menu, puts it on the clipboard.');
+  });
+
+  it('explains downloading in Help, after copying', () => {
+    const basics = [...section('Help').querySelectorAll('details')][0];
+    expect(basics.textContent).toContain('"Download as .txt" and "Download as .md", in the same menu, save it as a file.');
   });
 
   it('appearance: offers the device theme, light and dark, in a labelled group', () => {

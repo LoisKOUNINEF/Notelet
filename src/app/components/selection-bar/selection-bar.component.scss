@@ -25,3 +25,16 @@
   font-size: var(--font-small);
   text-align: right;
 }
+
+// The "⋯" menu moves itself to <body> once connected: its wrapper takes no room in the row.
+.selection-bar__overlays {
+  display: contents;
+}
+
+// As the items' "⋯" triggers.
+.selection-bar__more {
+  min-width: 1.75rem;
+  justify-content: center;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}

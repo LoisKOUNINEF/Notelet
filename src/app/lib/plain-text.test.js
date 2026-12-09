@@ -1,6 +1,6 @@
-import { noteText, notesText, todoText, todosText } from '#root/dist/src/app/lib/plain-text.js';
+import { notesFileText, noteText, notesText, todosFileText, todoText, todosText } from '#root/dist/src/app/lib/plain-text.js';
 
-const todo = (text, items) => ({ id: text, scope: 'page', key: 'k', text, done: false, doneAt: null, createdAt: 1, updatedAt: 1, ...(items ? { items } : {}) });
+const todo = (text, items, done = false) => ({ id: text, scope: 'page', key: 'k', text, done, doneAt: null, createdAt: 1, updatedAt: 1, ...(items ? { items } : {}) });
 const item = (text, done = false) => ({ id: text, text, done });
 
 describe('plain-text', () => {
@@ -50,5 +50,47 @@ describe('plain-text', () => {
   it('gives nothing for nothing', () => {
     expect(notesText([])).toBe('');
     expect(todosText([])).toBe('');
+  });
+
+  describe('files', () => {
+    it('gives a note as .txt without its Markdown, ending with a newline', () => {
+      expect(notesFileText([{ name: 'Plan', text: '# Today\n**Buy** milk' }], 'txt')).toBe('Plan\n\nToday\nBuy milk\n');
+      expect(notesFileText([{ text: 'A' }, { text: '' }, { name: 'B', text: '*b*' }], 'txt')).toBe('A\n\nB\n\nb\n');
+    });
+
+    it('gives a note as .md: its name a heading, its own headings one level down, its text as standard Markdown', () => {
+      expect(notesFileText([{ name: ' Plan *v2* ', text: '# Today\nMilk\nBread' }], 'md')).toBe('# Plan \\*v2\\*\n\n## Today\n\nMilk\\\nBread\n');
+      expect(notesFileText([{ text: '# Today\nMilk' }], 'md')).toBe('# Today\n\nMilk\n');
+      expect(notesFileText([{ name: 'Only a name', text: '' }], 'md')).toBe('# Only a name\n');
+    });
+
+    it('makes a name on several lines a one-line heading', () => {
+      expect(notesFileText([{ name: 'Big\nplan', text: 'x' }], 'md')).toBe('# Big plan\n\nx\n');
+    });
+
+    it('separates several notes with a "---" line apart from them in .md', () => {
+      expect(notesFileText([{ text: 'One' }, { text: 'Two' }, { name: 'Three', text: 'Three\n---\nmore' }], 'md'))
+        .toBe('One\n\n---\n\nTwo\n\n---\n\n# Three\n\nThree\n\n---\n\nmore\n');
+    });
+
+    it('gives to-dos as .txt as copied, ending with a newline', () => {
+      expect(todosFileText([todo('Groceries', [item('Milk'), item('Bread', true)])], 'txt')).toBe('Groceries\n- Milk\n- Bread\n');
+      expect(todosFileText([todo('Call back'), todo('Groceries', [item('Milk')])], 'txt')).toBe('- Call back\n- Groceries\n  - Milk\n');
+    });
+
+    it('gives to-dos as a .md task list, done ones checked, their text escaped and next lines hard-broken', () => {
+      expect(todosFileText([todo('Call *back*\nabout it\n\n  and more')], 'md')).toBe('- [ ] Call \\*back\\*\\\n  about it\n\n    and more\n');
+      expect(todosFileText([todo('Call back'), todo('Groceries', [item('Milk', true), item('# Bread')], true)], 'md'))
+        .toBe('- [ ] Call back\n- [x] Groceries\n  - [x] Milk\n  - [ ] \\# Bread\n');
+    });
+
+    it('gives a single checklist as .md: its name a heading, then its items', () => {
+      expect(todosFileText([todo('Groceries', [item('Milk', true), item('Bread')])], 'md')).toBe('# Groceries\n\n- [x] Milk\n- [ ] Bread\n');
+    });
+
+    it('gives an empty file for nothing', () => {
+      expect(notesFileText([], 'md')).toBe('');
+      expect(todosFileText([], 'txt')).toBe('');
+    });
   });
 });

@@ -8,7 +8,8 @@ import {
 import { runAction } from '../../lib/actions.js';
 import { revealDoneGroup } from '../../lib/done-group.js';
 import { plural, translate } from '../../lib/i18n.js';
-import { todosText } from '../../lib/plain-text.js';
+import { todosFile, type ITextFile } from '../../lib/file-names.js';
+import { todosText, type TextFormat } from '../../lib/plain-text.js';
 import { inOrder } from '../../lib/unchanged.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
@@ -135,6 +136,10 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
     return todosText(todos);
   }
 
+  protected textFile(todos: ITodo[], format: TextFormat): ITextFile {
+    return todosFile(todos, format);
+  }
+
   // Done to-dos cannot be reordered.
   protected override selectionMovable(todos: ITodo[]): boolean {
     return todos.every((todo) => !todo.done);
@@ -160,7 +165,7 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
       'todos', open, (current) => (isChecklist(current) ? settingItems(() => true)(current) : { done: true })
     ), {
       focus: [SELECT_BUTTON, TODO_COMPOSER_INPUT],
-      onError: () => this.resumeSelecting(ids, '[data-focus="selection-done"]'),
+      onError: () => this.resumeSelecting(ids, '[data-focus="selection-more"]'),
     });
     if (updated && updated.length > 0) {
       notifierService.undoable(

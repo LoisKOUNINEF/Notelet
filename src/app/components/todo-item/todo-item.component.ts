@@ -8,6 +8,8 @@ import {
 } from '../../../core/index.js';
 import { editOnClick } from '../../lib/card-click.js';
 import { copyWithToast } from '../../lib/clipboard.js';
+import { downloadWithToast } from '../../lib/download.js';
+import { todosFile } from '../../lib/file-names.js';
 import { runAction } from '../../lib/actions.js';
 import { revealDoneGroup } from '../../lib/done-group.js';
 import { onWidthChange, overflowsOneLine } from '../../lib/dom.js';
@@ -58,7 +60,7 @@ interface ITodoItemView {
   selected: boolean;
 }
 
-type TodoMenuAction = 'copy' | 'mark-done' | 'mark-all-done' | 'move' | 'move-into-checklist';
+type TodoMenuAction = 'copy' | 'download-txt' | 'download-md' | 'mark-done' | 'mark-all-done' | 'move' | 'move-into-checklist';
 
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ todo, items, doneCount, editing, collapsed, reorderable, selecting, selected }: ITodoItemView) => html`__TEMPLATE_PLACEHOLDER__`;
@@ -193,15 +195,19 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     this.element.classList.toggle('todo-item--wrapped', overflows && !this.config.collapsed);
   }
 
-  // Any to-do can be copied. An open one can be marked as done (a checklist: all its items at once);
+  // Any to-do can be copied and downloaded. An open one can be marked as done (a checklist: all its items at once);
   // a single one can go into a checklist, when there's one; any open one to the tab's other scope.
-  // A done one has only "Copy": "Mark as undone" is its own button, and it can't be moved.
+  // A done one has only those: "Mark as undone" is its own button, and it can't be moved.
   private menuActions(): IMenuAction<TodoMenuAction>[] {
-    const copy = { value: 'copy' as const, label: translate('action_copy') };
-    if (this._todo.done) return [copy];
+    const text: IMenuAction<TodoMenuAction>[] = [
+      { value: 'copy', label: translate('action_copy') },
+      { value: 'download-txt', label: translate('action_download_txt') },
+      { value: 'download-md', label: translate('action_download_md') },
+    ];
+    if (this._todo.done) return text;
     const single = !isChecklist(this._todo);
     return [
-      copy,
+      ...text,
       single ? { value: 'mark-done' as const, label: translate('button_mark_done') } : { value: 'mark-all-done' as const, label: translate('button_mark_all_done') },
       ...(single && this._options.hasChecklists ? [{ value: 'move-into-checklist' as const, label: translate('menu_move_into_checklist') }] : []),
       { value: 'move', label: translate(this._todo.scope === 'page' ? 'action_move_to_site' : 'action_move_to_page') },
@@ -211,6 +217,8 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
   private onMenuAction(action: TodoMenuAction): void {
     switch (action) {
       case 'copy': void copyWithToast(todoText(this._todo), todoMessage('toast_copied', this._todo)); break;
+      case 'download-txt': void downloadWithToast(todosFile([this._todo], 'txt')); break;
+      case 'download-md': void downloadWithToast(todosFile([this._todo], 'md')); break;
       case 'mark-done': void this._toggle(true); break;
       case 'mark-all-done': void this.markAllDone(); break;
       case 'move': void this.move(); break;

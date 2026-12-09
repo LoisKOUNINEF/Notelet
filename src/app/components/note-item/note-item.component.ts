@@ -9,6 +9,8 @@ import {
 import { runAction } from '../../lib/actions.js';
 import { editOnClick } from '../../lib/card-click.js';
 import { copyWithToast } from '../../lib/clipboard.js';
+import { downloadWithToast } from '../../lib/download.js';
+import { notesFile } from '../../lib/file-names.js';
 import { fitScrollers, onWidthChange, overflowsOneLine, requireElement } from '../../lib/dom.js';
 import { getEditDraft } from '../../lib/drafts.js';
 import { joinList, translate } from '../../lib/i18n.js';
@@ -19,7 +21,7 @@ import {
   renderSummary,
 } from '../../lib/markdown.js';
 import { byData } from '../../lib/focus.js';
-import { noteText } from '../../lib/plain-text.js';
+import { noteText, type TextFormat } from '../../lib/plain-text.js';
 import {
   // @ts-ignore : function used in HTML template
   formatDateTime,
@@ -66,7 +68,7 @@ export interface INoteItemOptions {
   onSelect: (id: string, selected: boolean) => void;
 }
 
-type NoteMenuAction = 'copy' | 'move';
+type NoteMenuAction = 'copy' | 'download-txt' | 'download-md' | 'move';
 
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ note, editing, edited, reorderable, name, canCollapse, collapsed, nameCollapsed, summary, more, selecting, selected }: INoteItemView) => html`__TEMPLATE_PLACEHOLDER__`;
@@ -146,9 +148,11 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
         name: this.config.name,
         actions: [
           { value: 'copy', label: translate('action_copy') },
+          { value: 'download-txt', label: translate('action_download_txt') },
+          { value: 'download-md', label: translate('action_download_md') },
           { value: 'move', label: translate(this._note.scope === 'page' ? 'action_move_to_site' : 'action_move_to_page') },
         ],
-        onAction: (action) => (action === 'copy' ? void this.copy() : void this.move()),
+        onAction: (action) => this.onMenuAction(action),
       }),
     }];
   }
@@ -270,10 +274,24 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     });
   }
 
+  private onMenuAction(action: NoteMenuAction): void {
+    switch (action) {
+      case 'copy': void this.copy(); break;
+      case 'download-txt': void this.download('txt'); break;
+      case 'download-md': void this.download('md'); break;
+      case 'move': void this.move(); break;
+    }
+  }
+
   // "Copy": its name and text on the clipboard, as typed or without Markdown (see lib/plain-text.ts).
   private async copy(): Promise<void> {
     const note = this._note;
     await copyWithToast(noteText(note, { plainText: settingsService.copyPlainText }), noteMessage('toast_copied', note));
+  }
+
+  // "Download as .txt / .md": a file named after it (see lib/file-names.ts).
+  private async download(format: TextFormat): Promise<void> {
+    await downloadWithToast(notesFile([this._note], format));
   }
 
   private async move(): Promise<void> {

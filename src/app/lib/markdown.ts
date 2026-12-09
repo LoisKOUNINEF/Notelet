@@ -500,3 +500,94 @@ function plainTable({ align, header, rows }: Extract<Block, { kind: 'table' }>, 
   });
   return [line(head), `| ${dashes.join(' | ')} |`, ...body.map(line)];
 }
+
+export interface IPortableOptions {
+  // The note has a name, written as the file's "# " heading: its own headings go one level down,
+  // as in the panel, where the name is the <h2> and "#" an <h3>.
+  shiftHeadings?: boolean;
+}
+
+/**
+ * The text as standard Markdown (CommonMark, with GitHub's tables), for .md files: it reads in
+ * other apps as it does here. Each block is written again from what Notelet parsed:
+ * - a newline in a paragraph, quote or list item becomes a hard break (a trailing "\"), since
+ *   CommonMark joins the lines otherwise;
+ * - blocks are apart, by a blank line: a separator never makes the line above a heading, and a
+ *   list always starts its own block;
+ * - paragraph lines lose their leading indent (4 spaces would make code), and a line of "=" or
+ *   "-" alone keeps its first one escaped (it would underline the line above as a heading);
+ * - code keeps its lines, in a ``` fence; tables are written again, cell by cell.
+ * Left as differences: HTML (shown as typed here, rendered elsewhere), emphasis inside a word
+ * ("5*3*2"), and a run of blank lines, which CommonMark makes one.
+ */
+export function portableMarkdown(text: string, { shiftHeadings = false }: IPortableOptions = {}): string {
+  const out: Lines = [];
+  let apart = true;
+  for (const block of parseBlocks(text)) {
+    if (block.kind === 'gap') {
+      out.push('');
+      apart = true;
+      continue;
+    }
+    if (!apart) out.push('');
+    out.push(...portableBlock(block, shiftHeadings));
+    apart = false;
+  }
+  return out.join('\n');
+}
+
+function portableBlock(block: Exclude<Block, { kind: 'gap' }>, shiftHeadings: boolean): Lines {
+  switch (block.kind) {
+    case 'heading': return [`${'#'.repeat(Math.min(block.level - (shiftHeadings ? 1 : 2), 6))} ${block.text.trim()}`];
+    case 'rule': return ['---'];
+    case 'code': {
+      // Longer than any run of backticks starting one of its lines (a ```` fence may hold ```).
+      const longest = Math.max(2, ...block.lines.map((line) => /^ {0,3}(`*)/.exec(line)?.[1]?.length ?? 0));
+      const fence = '`'.repeat(longest + 1);
+      return [fence, ...block.lines, fence];
+    }
+    case 'table': return portableTable(block);
+    case 'quote': return hardBreaks(block.lines.map((line) => unblock(line.trim()))).map((line) => (line ? `> ${line}` : '>'));
+    case 'list': return block.items.flatMap(({ marker, lines }) => {
+      const indent = ' '.repeat(marker.length + 1);
+      return hardBreaks(lines.map((line, index) => (index === 0 ? line : unblock(line))))
+        .map((line, index) => (index === 0 ? `${marker} ${line}` : `${indent}${line}`));
+    });
+    default: return hardBreaks(block.lines.map((line) => unblock(line.trim())));
+  }
+}
+
+// A trailing "\" on every line followed by another one: a hard line break in CommonMark (none
+// next to a blank line, where the text breaks anyway).
+function hardBreaks(lines: Lines): Lines {
+  return lines.map((line, index) => {
+    const next = lines[index + 1];
+    return line.trim() && next?.trim() ? `${line.trimEnd()}\\` : line.trimEnd();
+  });
+}
+
+// A line that CommonMark would read as a block mark inside a paragraph or a list item's text
+// (a "=" or "-" underline, a "- " or "# " in a continued item), escaped to stay text.
+function unblock(line: string): string {
+  if (!/^(?:=+|-+)[ \t]*$/.test(line) && !startsBlock(line)) return line;
+  // "1." is escaped at its dot: a backslash before a digit stays as typed.
+  return /^\d/.test(line) ? line.replace(/^(\d+)([.)])/, '$1\\$2') : `\\${line}`;
+}
+
+function portableTable({ align, header, rows }: Extract<Block, { kind: 'table' }>): Lines {
+  const row = (cells: Lines): string => `| ${cells.map((cell) => cell.replace(/\|/g, '\\|')).join(' | ')} |`;
+  const dashes = align.map((side) => ({ left: ':--', center: ':-:', right: '--:', none: '---' })[side]);
+  return [row(header), `| ${dashes.join(' | ')} |`, ...rows.map(row)];
+}
+
+/**
+ * Plain text (a note's name, a to-do) made to read as typed in a Markdown file: its marks
+ * escaped (`*cheap*` stays as typed), and a line's start that would open a block ("# ", "- ",
+ * "1. ", "> ") too.
+ */
+export function escapeMarkdown(text: string): string {
+  return text.split('\n').map((line) => line
+    .replace(/[\\`*_[\]<>~|]/g, '\\$&')
+    .replace(/^(\s*)([#+=-])/, '$1\\$2')
+    .replace(/^(\s*\d+)([.)])/, '$1\\$2')).join('\n');
+}

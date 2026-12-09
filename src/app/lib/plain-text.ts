@@ -1,11 +1,13 @@
 import { isChecklist } from '../services/scope-store/scope-items.js';
-import { stripMarkdown } from './markdown.js';
+import { escapeMarkdown, portableMarkdown, stripMarkdown } from './markdown.js';
 
-// Notes and to-dos as text, for the clipboard (and, later, files: see
-// ../notelet-docs/Next_Features/DOWNLOAD.md). To-dos are written as Markdown bullets ("- "), so
-// they paste as real lists into Docs, Notion, Obsidian, GitHub, Slack, and a Notelet note. A
-// line of an item that holds several is indented under its bullet. Nothing here is translated:
-// it's the user's text.
+// Notes and to-dos as text, for the clipboard and for .txt and .md files. To-dos are written as
+// Markdown bullets ("- "), so they paste as real lists into Docs, Notion, Obsidian, GitHub, Slack,
+// and a Notelet note. A line of an item that holds several is indented under its bullet. Nothing
+// here is translated: it's the user's text.
+
+// A downloaded file's format: plain text, or Markdown.
+export type TextFormat = 'txt' | 'md';
 
 export interface INoteTextOptions {
   // Notes without their Markdown marks (the "Copy notes as plain text" setting), else as typed.
@@ -45,10 +47,61 @@ export function todosText(todos: ITodo[]): string {
   ]).join('\n');
 }
 
+/**
+ * Notes as a file's text, in the order given, ending with a newline. `.txt`: each without its
+ * Markdown marks (whatever "Copy notes as plain text" says), a blank line between them. `.md`: a
+ * named one's name as a "# " heading, its text as standard Markdown (see portableMarkdown), and a
+ * "---" separator between them, so unnamed ones don't run together.
+ */
+export function notesFileText(notes: Pick<INote, 'name' | 'text'>[], format: TextFormat): string {
+  if (format === 'txt') return fileEnd(notesText(notes, { plainText: true }));
+  const parts = notes.map((note) => {
+    const name = note.name?.trim();
+    const text = portableMarkdown(note.text, { shiftHeadings: !!name });
+    return name ? (text ? `${heading(name)}\n\n${text}` : heading(name)) : text;
+  }).filter(Boolean);
+  return fileEnd(parts.join('\n\n---\n\n'));
+}
+
+/**
+ * To-dos as a file's text, ending with a newline. `.txt`: as copied. `.md`: GitHub's task lists
+ * ("- [ ] ", "- [x] "), their text escaped (to-dos aren't Markdown); a single checklist's name as
+ * a "# " heading above its items, several to-dos as one nested list.
+ */
+export function todosFileText(todos: ITodo[], format: TextFormat): string {
+  if (format === 'txt') return fileEnd(todos.length === 1 ? todoText(todos[0] as ITodo) : todosText(todos));
+  const only = todos.length === 1 ? todos[0] as ITodo : null;
+  if (only && isChecklist(only)) {
+    return fileEnd([heading(only.text), '', ...only.items.flatMap((item) => task(item.text, item.done, ''))].join('\n'));
+  }
+  return fileEnd(todos.flatMap((todo) => [
+    ...task(todo.text, todo.done, ''),
+    ...(isChecklist(todo) ? todo.items.flatMap((item) => task(item.text, item.done, '  ')) : []),
+  ]).join('\n'));
+}
+
 // A bullet's lines: "- " before the first, the next ones indented to sit under it (blank ones kept empty).
 function bullet(text: string, indent: string): string[] {
   const [first = '', ...rest] = trimmed(text).split('\n');
   return [`${indent}- ${first.trimStart()}`, ...rest.map((line) => (line.trim() ? `${indent}  ${line.trimEnd()}` : ''))];
+}
+
+// A task-list item for .md: its box, then its text escaped, each line but the last ending in a
+// hard break ("\"), as CommonMark would join them.
+function task(text: string, done: boolean, indent: string): string[] {
+  const lines = bullet(escapeMarkdown(trimmed(text)), indent);
+  lines[0] = lines[0]?.replace(/^(\s*)- /, `$1- [${done ? 'x' : ' '}] `) ?? '';
+  return lines.map((line, index) => (line && lines[index + 1] ? `${line}\\` : line));
+}
+
+// A "# " heading: one line (a name's lines joined), its Markdown marks escaped.
+function heading(text: string): string {
+  return `# ${escapeMarkdown(trimmed(text).split('\n').map((line) => line.trim()).filter(Boolean).join(' '))}`;
+}
+
+// A file's text ends with a newline, unless it's empty.
+function fileEnd(text: string): string {
+  return text ? `${text}\n` : '';
 }
 
 // Without the blank lines and spaces around it (a line's own indent, as in code, is kept).

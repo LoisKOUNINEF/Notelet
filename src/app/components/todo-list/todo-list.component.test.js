@@ -4,7 +4,9 @@ import { TodoListComponent } from '#root/dist/src/app/components/todo-list/todo-
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
+import { localDate } from '#root/dist/src/app/lib/file-names.js';
 import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
+import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
 import { keydown, KEYS, layOut as layOutItems, pointer, settle, resetAnnouncer, spoken, startPanel, typeInto } from '../../testing/panel.js';
 import { todo } from '../../testing/fixtures.js';
 
@@ -682,6 +684,9 @@ describe('TodoListComponent - selecting', () => {
   const storedTexts = async (scope) => (await stored(scope)).map((t) => t.text);
   const box = (id) => $(`[data-todo-id="${id}"] .todo-item__select-box`);
   const byText = (text) => todos.find((t) => t.text === text).id;
+  // An action of the selection bar's "⋯" menu, and whether it's shown unavailable.
+  const action = (name) => document.getElementById('selection-menu').querySelector(`[data-action="${name}"]`);
+  const blocked = (name) => action(name).getAttribute('aria-disabled') === 'true';
 
   beforeEach(async () => {
     panel = await startPanel();
@@ -744,27 +749,40 @@ describe('TodoListComponent - selecting', () => {
     $('.todo-list__select').click();
     box(byText('Done C')).click();
     expect($('.selection-bar__delete').disabled).toBe(false);
-    expect($('.selection-bar__move').disabled).toBe(true);
+    expect(blocked('move')).toBe(true);
+    expect(action('move').getAttribute('aria-describedby')).toBe('selection-bar-hint');
     expect($('.selection-bar__hint').hidden).toBe(false);
     expect($('.selection-bar__hint').textContent).toBe('Done to-dos can\'t be moved.');
 
     box(byText('Done C')).click();
     box(byText('Open A')).click();
-    expect($('.selection-bar__move').disabled).toBe(false);
+    expect(blocked('move')).toBe(false);
     expect($('.selection-bar__hint').hidden).toBe(true);
   });
 
-  it('offers Copy after Move, and copies open and done ones in the order shown, still selecting', async () => {
+  it('does nothing when a blocked action is picked', async () => {
+    $('.todo-list__select').click();
+    box(byText('Done C')).click();
+    action('move').click();
+    await settle();
+    expect(await storedTexts('site')).toEqual([]);
+    expect($('.selection-bar__count').textContent).toBe('1 to-do selected');
+  });
+
+  it('offers Delete, "⋯" and Cancel, the menu holding the items\' actions, and copies open and done ones in the order shown, still selecting', async () => {
     const clipboard = installFakeClipboard();
     try {
       $('.todo-list__select').click();
-      expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['Delete', 'Mark as done', 'Move to this site', 'Copy', 'Cancel']);
-      expect($('.selection-bar__copy').disabled).toBe(true);
+      expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['Delete', '⋯', 'Cancel']);
+      expect($('.selection-bar__more').getAttribute('aria-label')).toBe('More actions for the selected to-dos');
+      expect([...document.getElementById('selection-menu').querySelectorAll('[role="menuitem"]')].map((m) => m.textContent))
+        .toEqual(['Copy', 'Download as .txt', 'Download as .md', 'Mark as done', 'Move to this site']);
+      expect($('.selection-bar__more').disabled).toBe(true);
       box(byText('Done C')).click();
       box(byText('Open B')).click();
       box(byText('Open A')).click();
-      expect($('.selection-bar__copy').disabled).toBe(false);
-      $('.selection-bar__copy').click();
+      expect($('.selection-bar__more').disabled).toBe(false);
+      action('copy').click();
       await settle();
 
       expect(clipboard.texts).toEqual(['- Open A\n- Open B\n- Done C']);
@@ -786,12 +804,41 @@ describe('TodoListComponent - selecting', () => {
       $('.todo-list__select').click();
       box(groceries.id).click();
       box(byText('Open A')).click();
-      $('.selection-bar__copy').click();
+      action('copy').click();
       await settle();
 
       expect(clipboard.text).toBe('- Open A\n- Groceries\n  - Milk\n  - Bread');
     } finally {
       uninstallFakeClipboard();
+    }
+  });
+
+  it('downloads open and done ones as one file, in the order shown, checklists nested, done ones checked in .md', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      const groceries = await scopeStoreService.addTodo('page', KEYS.page, 'Groceries', [
+        { id: 'm', text: 'Milk', done: true },
+        { id: 'b', text: 'Bread', done: false },
+      ]);
+      list.update(await stored());
+      $('.todo-list__select').click();
+      box(byText('Done C')).click();
+      box(groceries.id).click();
+      box(byText('Open A')).click();
+      action('download-md').click();
+      await settle();
+      action('download-txt').click();
+      await settle();
+
+      const name = `notelet-todos-${localDate(new Date())}`;
+      expect(await downloads.files()).toEqual([
+        { name: `${name}.md`, type: 'text/markdown;charset=utf-8', text: '- [ ] Open A\n- [ ] Groceries\n  - [x] Milk\n  - [ ] Bread\n- [x] Done C\n' },
+        { name: `${name}.txt`, type: 'text/plain;charset=utf-8', text: '- Open A\n- Groceries\n  - Milk\n  - Bread\n- Done C\n' },
+      ]);
+      expect(panel.toasts.at(-1)).toEqual({ message: `Downloading 3 to-dos as “${name}.txt”.`, type: 'success' });
+      expect($('.selection-bar__count').textContent).toBe('3 to-dos selected');
+    } finally {
+      uninstallFakeDownloads();
     }
   });
 
@@ -816,7 +863,7 @@ describe('TodoListComponent - selecting', () => {
     $('.todo-list__select').click();
     box(byText('Open B')).click();
     box(byText('Open A')).click();
-    $('.selection-bar__move').click();
+    action('move').click();
     await settle();
 
     expect(await storedTexts('site')).toEqual(['Open A', 'Open B', 'On the site']);
@@ -831,19 +878,18 @@ describe('TodoListComponent - selecting', () => {
 
   it('offers "Mark as done", only while an open to-do is selected', () => {
     $('.todo-list__select').click();
-    expect($('.selection-bar__done').textContent).toBe('Mark as done');
-    expect($('.selection-bar__done').disabled).toBe(true);
+    expect(action('mark-done').textContent).toBe('Mark as done');
     box(byText('Done C')).click();
-    expect($('.selection-bar__done').disabled).toBe(true);
+    expect(blocked('mark-done')).toBe(true);
     box(byText('Open A')).click();
-    expect($('.selection-bar__done').disabled).toBe(false);
+    expect(blocked('mark-done')).toBe(false);
   });
 
   it('marks the open selected ones as done, skipping done ones, with an undo', async () => {
     $('.todo-list__select').click();
     box(byText('Open A')).click();
     box(byText('Done C')).click();
-    $('.selection-bar__done').click();
+    action('mark-done').click();
     await settle();
 
     const done = async () => (await stored()).filter((t) => t.done).map((t) => t.text).sort();
@@ -867,7 +913,7 @@ describe('TodoListComponent - selecting', () => {
     mount(todos);
     $('.todo-list__select').click();
     box(byText('Trip')).click();
-    $('.selection-bar__done').click();
+    action('mark-done').click();
     await settle();
 
     const trip = async () => (await stored()).find((t) => t.text === 'Trip');
@@ -907,13 +953,14 @@ describe('TodoListComponent - selecting', () => {
     const set = spyOn(panel.fake.storage.local, 'set').andCallFake(async (items) => {
       if (Object.keys(items).some((key) => key.includes('todos'))) throw new Error('Nope.');
     });
-    $('.selection-bar__done').click();
+    action('mark-done').click();
     await settle();
     set.restore();
 
     expect(panel.toasts.at(-1).message).toBe('Couldn\'t mark the to-dos as done. Nope.');
     expect(box(byText('Open A')).checked).toBe(true);
     expect($('.selection-bar__count').textContent).toBe('1 to-do selected');
+    expect(document.activeElement).toBe($('.selection-bar__more'));
     expect((await stored()).filter((t) => t.done).map((t) => t.text)).toEqual(['Done C']);
   });
 
