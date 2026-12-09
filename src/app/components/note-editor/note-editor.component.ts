@@ -7,6 +7,7 @@ import {
 import { announce } from 'a11y-elements/core';
 import { formKeys, isPlainEnter, lineField, requireElement, requireText } from '../../lib/dom.js';
 import { keepDraftsOf, setEditDraft } from '../../lib/drafts.js';
+import { translate } from '../../lib/i18n.js';
 import { submitShortcut } from '../../lib/platform.js';
 
 // What an edit in progress holds, kept as a draft if the editor goes away unsaved.
@@ -94,7 +95,7 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
     );
     if (this._restored && !this._announced) {
       this._announced = true;
-      announce('Unsaved changes restored.');
+      announce(translate('editor_restored'));
     }
   }
 

@@ -1,6 +1,6 @@
 <a11y-textarea class="checklist-field__field line-field">
-  <a11y-label><span class="a11y-visually-hidden">Item ${number}</span></a11y-label>
-  <textarea class="checklist-field__input" rows="1" autocomplete="off" placeholder="Write an item…" data-event="keydown:_onKeydown:@event">${item.text}</textarea>
+  <a11y-label><span class="a11y-visually-hidden">${translate('checklist_field_label', number)}</span></a11y-label>
+  <textarea class="checklist-field__input" rows="1" autocomplete="off" placeholder="${translate('checklist_field_placeholder')}" data-event="keydown:_onKeydown:@event">${item.text}</textarea>
 </a11y-textarea>
-${nutinIf(canTakeOut, () => html`<button class="button button--small checklist-field__take-out" type="button" tabindex="0" aria-label="Take out item ${number}" data-event="click:_takeOut">Take out</button>`)}
-<button class="button button--small checklist-field__remove" type="button" tabindex="0" aria-label="Remove item ${number}" data-event="click:_remove">Remove</button>
+${nutinIf(canTakeOut, () => html`<button class="button button--small checklist-field__take-out" type="button" tabindex="0" aria-label="${translate('checklist_field_take_out_label', number)}" data-event="click:_takeOut">${translate('checklist_field_take_out')}</button>`)}
+<button class="button button--small checklist-field__remove" type="button" tabindex="0" aria-label="${translate('checklist_field_remove_label', number)}" data-event="click:_remove">${translate('checklist_field_remove')}</button>

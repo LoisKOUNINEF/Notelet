@@ -10,7 +10,8 @@ import { runAction } from '../../lib/actions.js';
 import { editOnClick } from '../../lib/card-click.js';
 import { overflowsOneLine, requireElement } from '../../lib/dom.js';
 import { getEditDraft } from '../../lib/drafts.js';
-import { firstLine, noteRef, sentence } from '../../lib/labels.js';
+import { translate } from '../../lib/i18n.js';
+import { firstLine, noteMessage } from '../../lib/labels.js';
 import { byData } from '../../lib/focus.js';
 import {
   // @ts-ignore : function used in HTML template
@@ -132,7 +133,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
       factory: (el) => new ItemMenuComponent(el, {
         id: `note-${this._note.id}`,
         name: this.config.name,
-        actions: [{ value: 'move', label: `Move to this ${this._note.scope === 'page' ? 'site' : 'page'}` }],
+        actions: [{ value: 'move', label: translate(this._note.scope === 'page' ? 'action_move_to_site' : 'action_move_to_page') }],
         onAction: () => void this.move(),
       }),
     }];
@@ -202,7 +203,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     this.config = { ...this.config, collapsed };
     this.render();
     this.element.querySelector<HTMLElement>('.note-item__toggle')?.focus();
-    await runAction(`Couldn't update ${noteRef(this._note)}.`, () => scopeStoreService.setCollapsed('notes', this._note, collapsed), {
+    await runAction(noteMessage('error_update', this._note), () => scopeStoreService.setCollapsed('notes', this._note, collapsed), {
       focus: [this.own('.note-item__toggle')],
       onError: () => {
         this.config = { ...this.config, collapsed: !collapsed };
@@ -218,7 +219,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     this.config = { ...this.config, nameCollapsed };
     this.render();
     this.element.querySelector<HTMLElement>('.note-item__name-toggle')?.focus();
-    await runAction(`Couldn't update ${noteRef(this._note)}.`, () => scopeStoreService.setNameCollapsed(this._note, nameCollapsed), {
+    await runAction(noteMessage('error_update', this._note), () => scopeStoreService.setNameCollapsed(this._note, nameCollapsed), {
       focus: [this.own('.note-item__name-toggle')],
       onError: () => {
         this.config = { ...this.config, nameCollapsed: !nameCollapsed };
@@ -237,7 +238,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     // this one goes away with no draft to keep.
     this._editor?.close();
     // No name: none stored (storage drops `undefined`).
-    await runAction(`Couldn't save ${noteRef(this._note)}.`, () => scopeStoreService.update('notes', this._note, { text, name: name || undefined }), {
+    await runAction(noteMessage('error_save', this._note), () => scopeStoreService.update('notes', this._note, { text, name: name || undefined }), {
       focus: [this.own('.note-item__edit')],
       onError: () => this._editor?.reopen(),
     });
@@ -245,23 +246,22 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
 
   private async move(): Promise<void> {
     const note = this._note;
-    const target = note.scope === 'page' ? 'site' : 'page';
-    const moved = await runAction(`Couldn't move ${noteRef(note)}.`, () => scopeStoreService.move('notes', note, this._options.keys), {
+    const moved = await runAction(noteMessage('error_move', note), () => scopeStoreService.move('notes', note, this._options.keys), {
       focus: this.focusAfterLeaving(),
     });
     if (moved) {
-      notifierService.undoable(`${sentence(noteRef(note))} moved to this ${target}.`, () => scopeStoreService.moveBack('notes', moved, note), `Couldn't move ${noteRef(note)} back.`, 'success');
+      notifierService.undoable(noteMessage(note.scope === 'page' ? 'toast_moved_to_site' : 'toast_moved_to_page', note), () => scopeStoreService.moveBack('notes', moved, note), noteMessage('error_move_back', note), 'success');
     }
   }
 
   // @ts-ignore : function used in HTML template
   private async _delete(): Promise<void> {
     const note = this._note;
-    const deleted = await runAction(`Couldn't delete ${noteRef(note)}.`, async () => {
+    const deleted = await runAction(noteMessage('error_delete', note), async () => {
       await scopeStoreService.remove('notes', note);
       return true;
     }, { focus: this.focusAfterLeaving() });
-    if (deleted) notifierService.undoable(`${sentence(noteRef(note))} deleted.`, () => scopeStoreService.restore('notes', note), `Couldn't restore ${noteRef(note)}.`);
+    if (deleted) notifierService.undoable(noteMessage('toast_deleted', note), () => scopeStoreService.restore('notes', note), noteMessage('error_restore', note));
   }
 
   // One of this note's controls, found again once the list has re-rendered it.
@@ -294,6 +294,6 @@ const LABEL_LENGTH = 60;
  * and while it's moved: its name if it has one, else its text's first line, cut to a readable length.
  */
 export function noteLabel(note: INote): string {
-  const label = note.name || firstLine(note.text ?? '') || 'Note';
+  const label = note.name || firstLine(note.text ?? '') || translate('note_label_fallback');
   return label.length > LABEL_LENGTH ? `${label.slice(0, LABEL_LENGTH - 1).trimEnd()}…` : label;
 }

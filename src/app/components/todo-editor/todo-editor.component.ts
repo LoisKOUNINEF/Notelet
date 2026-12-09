@@ -7,6 +7,7 @@ import {
 import { announce } from 'a11y-elements/core';
 import { formKeys, lineField, requireElement, requireText } from '../../lib/dom.js';
 import { keepDraftsOf, setEditDraft } from '../../lib/drafts.js';
+import { translate } from '../../lib/i18n.js';
 import { submitShortcut } from '../../lib/platform.js';
 import { ChecklistFieldsComponent } from '../checklist-fields/checklist-fields.component.js';
 
@@ -121,7 +122,7 @@ export class TodoEditorComponent extends Component<HTMLElement, ITodoEditorView>
     );
     if (this._restored && !this._announced) {
       this._announced = true;
-      announce('Unsaved changes restored.');
+      announce(translate('editor_restored'));
     }
   }
 
@@ -130,7 +131,7 @@ export class TodoEditorComponent extends Component<HTMLElement, ITodoEditorView>
       selector: 'checklist-fields',
       factory: (el) => (this._checklist = new ChecklistFieldsComponent(el, {
         items: this._fields,
-        label: 'Items',
+        label: translate('todo_editor_items'),
         caption: true,
         className: 'todo-editor__items',
         onEscape: () => this._cancel(),

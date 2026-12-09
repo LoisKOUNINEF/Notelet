@@ -1,7 +1,9 @@
+import { translate } from '../../lib/i18n.js';
+
 // Until the settings are read, which area holds the notes is unknown.
 export class SettingsNotLoadedError extends Error {
   constructor() {
-    super('Your settings couldn\'t be read. Close and reopen the panel.');
+    super(translate('error_settings_not_loaded'));
     this.name = 'SettingsNotLoadedError';
   }
 }

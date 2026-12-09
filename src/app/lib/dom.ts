@@ -1,4 +1,5 @@
 import type { TextareaElement } from 'a11y-elements/components/textarea/element';
+import { translate } from './i18n.js';
 
 /**
  * The element `selector` matches in `root`, for one its template always renders. Throws, naming
@@ -131,8 +132,6 @@ export function fitHeight(textarea: HTMLTextAreaElement): void {
   textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`;
 }
 
-// What a blank field says, spaces only included: as the browsers' own `required` message.
-const BLANK_MESSAGE = 'Please fill out this field.';
 
 /**
  * Makes `textarea` invalid while its text is blank, spaces only included (`required` alone lets
@@ -144,7 +143,8 @@ export function requireText(textarea: HTMLTextAreaElement): void {
   if (!host) throw new Error('requireText: the textarea is not in an <a11y-textarea>.');
   // Upgraded first: set on an element not upgraded yet, the property would hide its setter.
   customElements.upgrade(host);
-  host.validators = [(value) => (value.trim() ? null : BLANK_MESSAGE)];
+  // What a blank field says, spaces only included: as the browsers' own `required` message.
+  host.validators = [(value) => (value.trim() ? null : translate('error_field_blank'))];
 }
 
 /**

@@ -1,11 +1,13 @@
 import { ChecklistFieldComponent } from '#root/dist/src/app/components/checklist-field/checklist-field.component.js';
 import { keydown } from '../../testing/panel.js';
+import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
 
 describe('ChecklistFieldComponent', () => {
   let field;
   let calls;
 
   beforeEach(() => {
+    installFakeChrome();
     calls = [];
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
     field = new ChecklistFieldComponent(placeholder, { id: 'a', text: 'Milk', done: false, index: 2 }, {
@@ -19,6 +21,7 @@ describe('ChecklistFieldComponent', () => {
   afterEach(() => {
     field.destroy();
     document.getElementById('app').innerHTML = '';
+    uninstallFakeChrome();
   });
 
   it('shows the item\'s text in a field numbered by its place', () => {

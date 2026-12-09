@@ -1,5 +1,5 @@
 <p class="scope-panel__location" title="${location.full}">
-  <span class="a11y-visually-hidden">Current ${scope}: </span><span class="scope-panel__location-text">${location.text}</span>
+  <span class="a11y-visually-hidden">${translate(scope === 'page' ? 'scope_location_page' : 'scope_location_site')}${' '}</span><span class="scope-panel__location-text">${location.text}</span>
 </p>
 <div class="scope-panel__tabs">
   <div data-component="scope-tabs"></div>

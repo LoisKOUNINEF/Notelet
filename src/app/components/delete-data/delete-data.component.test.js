@@ -1,7 +1,8 @@
-import { DeleteDataComponent, countText } from '#root/dist/src/app/components/delete-data/delete-data.component.js';
+import { DeleteDataComponent } from '#root/dist/src/app/components/delete-data/delete-data.component.js';
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { KEYS, settle, startPanel } from '../../testing/panel.js';
+import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -237,10 +238,3 @@ describe('DeleteDataComponent', () => {
   });
 });
 
-describe('countText', () => {
-  it('names only the kinds there are, singular or plural', () => {
-    expect(countText({ notes: 1, todos: 0 })).toBe('1 note');
-    expect(countText({ notes: 0, todos: 3 })).toBe('3 to-dos');
-    expect(countText({ notes: 2, todos: 1 })).toBe('2 notes and 1 to-do');
-  });
-});

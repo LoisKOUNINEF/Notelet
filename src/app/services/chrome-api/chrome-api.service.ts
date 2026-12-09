@@ -19,6 +19,11 @@ export class ChromeApiService extends Service<ChromeApiService> {
     super();
   }
 
+  // A message of public/_locales/, in the browser's UI language (or en): '' when it has no such message.
+  public getMessage(key: string, substitutions: string[] = []): string {
+    return chrome.i18n.getMessage(key, substitutions);
+  }
+
   // Firefox's extension pages are served from moz-extension:// URLs.
   public browser(): BrowserName {
     return chrome.runtime?.getURL?.('').startsWith('moz-extension:') ? 'firefox' : 'chrome';

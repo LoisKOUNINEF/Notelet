@@ -1,4 +1,5 @@
 import { ItemMenuComponent } from '#root/dist/src/app/components/item-menu/item-menu.component.js';
+import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
 
 describe('ItemMenuComponent', () => {
   let menu;
@@ -16,6 +17,7 @@ describe('ItemMenuComponent', () => {
   };
 
   beforeEach(() => {
+    installFakeChrome();
     picked = [];
     mount();
   });
@@ -23,6 +25,7 @@ describe('ItemMenuComponent', () => {
   afterEach(() => {
     menu?.destroy();
     document.getElementById('app').innerHTML = '';
+    uninstallFakeChrome();
   });
 
   it('names its trigger after the item, and anchors the menu to it', () => {

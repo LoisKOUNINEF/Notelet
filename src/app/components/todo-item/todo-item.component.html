@@ -1,28 +1,28 @@
 ${nutinIf(editing, () => html`<div data-component="todo-editor"></div>`).nutinElse(() => html`
 ${nutinIf(selecting, () => html`
 <a11y-checkbox class="todo-item__select">
-  <input class="todo-item__select-box" type="checkbox" tabindex="0" aria-label="Select: ${todo.text}" data-select ${selected ? raw('checked') : ''} data-event="change:_select:@checked">
+  <input class="todo-item__select-box" type="checkbox" tabindex="0" aria-label="${translate('item_select_label', todo.text)}" data-select ${selected ? raw('checked') : ''} data-event="change:_select:@checked">
 </a11y-checkbox>`)}
 ${nutinIf(reorderable && !selecting, () => html`
 <button class="todo-item__handle" tabindex="0" data-reorder-handle>
   <span class="todo-item__grip" aria-hidden="true"></span><span class="a11y-visually-hidden" data-reorder-label>${todo.text}</span>
 </button>`)}
 ${nutinIf(items.length > 0, () => html`
-<button class="todo-item__toggle" type="button" tabindex="0" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="todo-${todo.id}-items" aria-label="Details: ${todo.text}" data-event="click:_toggleCollapsed">
+<button class="todo-item__toggle" type="button" tabindex="0" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="todo-${todo.id}-items" aria-label="${translate('item_details_label', todo.text)}" data-event="click:_toggleCollapsed">
   <span class="todo-item__chevron" aria-hidden="true"></span>
 </button>
-<span class="todo-item__title${collapsed ? ' todo-item__title--folded' : ''}" id="todo-${todo.id}-text"><span class="todo-item__name">${todo.text}</span><span class="todo-item__progress">${' · '}${doneCount} of ${items.length} done</span></span>`).nutinElse(() => html`
+<span class="todo-item__title${collapsed ? ' todo-item__title--folded' : ''}" id="todo-${todo.id}-text"><span class="todo-item__name">${todo.text}</span><span class="todo-item__progress">${' · '}${plural('checklist_progress', doneCount, items.length)}</span></span>`).nutinElse(() => html`
 ${nutinIf(!selecting, () => html`<a11y-checkbox class="todo-item__check">
   <input class="todo-item__checkbox" type="checkbox" tabindex="0" aria-labelledby="todo-${todo.id}-text" ${todo.done ? raw('checked') : ''} data-event="change:_toggle:@checked">
 </a11y-checkbox>`)}
-<button class="todo-item__toggle" type="button" tabindex="0" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="todo-${todo.id}-text" aria-label="Details: ${todo.text}" data-event="click:_toggleCollapsed" hidden>
+<button class="todo-item__toggle" type="button" tabindex="0" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="todo-${todo.id}-text" aria-label="${translate('item_details_label', todo.text)}" data-event="click:_toggleCollapsed" hidden>
   <span class="todo-item__chevron" aria-hidden="true"></span>
 </button>
 <span class="todo-item__text${collapsed ? ' todo-item__text--folded' : ''}" id="todo-${todo.id}-text">${todo.text}</span>`)}
 ${nutinIf(!selecting, () => html`<div class="todo-item__actions">
-  ${nutinIf(!todo.done, () => html`<button class="button button--small todo-item__edit" type="button" tabindex="0" aria-describedby="todo-${todo.id}-text" data-event="click:_edit">Edit</button>`)}
-  ${nutinIf(todo.done, () => html`<button class="button button--small todo-item__undone" type="button" tabindex="0" aria-describedby="todo-${todo.id}-text" data-event="click:_markUndone">${items.length > 0 ? 'Mark all as undone' : 'Mark as undone'}</button>`)}
-  <button class="button button--small button--danger todo-item__delete" type="button" tabindex="0" aria-describedby="todo-${todo.id}-text" data-event="click:_delete">Delete</button>
+  ${nutinIf(!todo.done, () => html`<button class="button button--small todo-item__edit" type="button" tabindex="0" aria-describedby="todo-${todo.id}-text" data-event="click:_edit">${translate('button_edit')}</button>`)}
+  ${nutinIf(todo.done, () => html`<button class="button button--small todo-item__undone" type="button" tabindex="0" aria-describedby="todo-${todo.id}-text" data-event="click:_markUndone">${translate(items.length > 0 ? 'button_mark_all_undone' : 'button_mark_undone')}</button>`)}
+  <button class="button button--small button--danger todo-item__delete" type="button" tabindex="0" aria-describedby="todo-${todo.id}-text" data-event="click:_delete">${translate('button_delete')}</button>
   ${nutinIf(!todo.done, () => html`<span data-component="item-menu"></span>`)}
 </div>`)}
 ${nutinIf(items.length > 0 && !collapsed, () => html`<ul class="todo-item__checklist" id="todo-${todo.id}-items" data-catalog="checklist" aria-label="${todo.text}"></ul>`)}

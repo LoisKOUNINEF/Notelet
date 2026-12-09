@@ -3,8 +3,53 @@
 //
 //   beforeEach(() => { fake = installFakeChrome({ url: 'https://example.com/a' }); });
 //   afterEach(() => uninstallFakeChrome());
+//
+// Its chrome.i18n reads the real public/_locales/<locale>/messages.json (default `en`), so tests
+// assert the text users see. `messages: {...}` puts ad-hoc messages in front of the file's.
+import fs from 'fs';
+import path from 'path';
 
 const BROWSER = 'chrome'; // BROWSER = 'firefox' to make the extension's URLs moz-extension:// ones
+const DEFAULT_LOCALE = 'en';
+
+// Each locale's messages, keyed by lowercased name (Chrome compares names case-insensitively).
+const localeFiles = new Map();
+
+function readLocale(locale) {
+  if (!localeFiles.has(locale)) {
+    const file = path.resolve('public', '_locales', locale, 'messages.json');
+    const messages = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf-8')) : {};
+    localeFiles.set(locale, lowercaseKeys(messages));
+  }
+  return localeFiles.get(locale);
+}
+
+const lowercaseKeys = (messages) => new Map(Object.entries(messages).map(([name, entry]) => [name.toLowerCase(), entry]));
+
+// chrome.i18n's substitution rules: $NAME$ is a placeholder (case-insensitive) whose content's $1-$9
+// are the substitutions, $$ is a literal $. Unknown names give ''.
+function createI18n(locale, overrides) {
+  const sources = [lowercaseKeys(overrides), readLocale(locale), readLocale(DEFAULT_LOCALE)];
+  const predefined = { '@@ui_locale': locale, '@@bidi_dir': 'ltr', '@@extension_id': 'test' };
+
+  return {
+    getUILanguage: () => locale.replace('_', '-'),
+    getMessage(name, substitutions = []) {
+      const key = String(name).toLowerCase();
+      if (key in predefined) return predefined[key];
+      const entry = sources.map((messages) => messages.get(key)).find(Boolean);
+      if (!entry) return '';
+      const values = [].concat(substitutions).map(String);
+      const placeholders = lowercaseKeys(entry.placeholders ?? {});
+      const fill = (content) => content.replace(/\$(\d)/g, (_, n) => values[Number(n) - 1] ?? '');
+      return entry.message.replace(/\$\$|\$(\w+)\$/g, (_match, placeholder) => {
+        if (!placeholder) return '$';
+        const declared = placeholders.get(placeholder.toLowerCase());
+        return declared ? fill(declared.content) : '';
+      });
+    },
+  };
+}
 
 function createEvent() {
   const listeners = new Set();
@@ -59,11 +104,12 @@ function createStorageArea(name, onChanged, quota = {}) {
   };
 }
 
-export function createFakeChrome({ url = 'https://example.com/', browser = BROWSER } = {}) {
+export function createFakeChrome({ url = 'https://example.com/', browser = BROWSER, locale = DEFAULT_LOCALE, messages = {} } = {}) {
   const onChanged = createEvent();
   const activeTab = { id: 1, windowId: 1, active: true, url };
 
   const fake = {
+    i18n: createI18n(locale, messages),
     runtime: {
       getURL: (path) => `${browser === 'firefox' ? 'moz-extension' : 'chrome-extension'}://test/${path}`,
     },

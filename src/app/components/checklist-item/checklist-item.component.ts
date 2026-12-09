@@ -8,7 +8,8 @@ import { runAction } from '../../lib/actions.js';
 import { onWidthChange, overflowsOneLine } from '../../lib/dom.js';
 import { revealDoneGroup } from '../../lib/done-group.js';
 import { byData } from '../../lib/focus.js';
-import { quoted, sentence, todoRef } from '../../lib/labels.js';
+import { translate } from '../../lib/i18n.js';
+import { itemLabel, todoMessage } from '../../lib/labels.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
@@ -92,7 +93,7 @@ export class ChecklistItemComponent extends Component<HTMLElement, IChecklistIte
     this.config = { ...this.config, collapsed };
     this.render();
     this.element.querySelector<HTMLElement>('.checklist-item__toggle')?.focus();
-    await runAction(`Couldn't update ${quoted(this._item.text)}.`, () => scopeStoreService.setItemCollapsed(this._todo, this._item.id, collapsed), {
+    await runAction(translate('error_update_item', itemLabel(this._item.text)), () => scopeStoreService.setItemCollapsed(this._todo, this._item.id, collapsed), {
       focus: [toggle],
       onError: () => {
         this.config = { ...this.config, collapsed: !collapsed };
@@ -107,18 +108,18 @@ export class ChecklistItemComponent extends Component<HTMLElement, IChecklistIte
     const id = this._item.id;
     // Checking the last open item moves the checklist to "Done": it unfolds first, to show it there.
     if (done && (this._todo.items ?? []).every((item) => item.done || item.id === id)) await revealDoneGroup();
-    const updated = await runAction(`Couldn't update ${quoted(this._item.text)}.`, () => scopeStoreService.updateWith('todos', this._todo, checking(id, done)), {
+    const updated = await runAction(translate('error_update_item', itemLabel(this._item.text)), () => scopeStoreService.updateWith('todos', this._todo, checking(id, done)), {
       // If "Done" couldn't be unfolded, the checklist leaves the view: the focus goes to the group's toggle.
       focus: [`${byData('todo-id', this._todo.id)} ${byData('item-id', id)} .checklist-item__checkbox`, DONE_TOGGLE],
       // The checkbox shows what's stored again.
       onError: () => this.render(),
     });
     if (updated?.done && !this._todo.done && !settingsService.doneExpanded) {
-      notifierService.undoable(`${sentence(todoRef(updated))} done.`, () => scopeStoreService.updateWith('todos', updated, checking(id, false)), `Couldn't update ${todoRef(updated)}.`, 'success');
+      notifierService.undoable(translate('toast_checklist_done', itemLabel(updated.text)), () => scopeStoreService.updateWith('todos', updated, checking(id, false)), todoMessage('error_update', updated), 'success');
     }
     // Unchecking an item of a done checklist moves it back among the open ones: Undo checks it again.
     if (updated && !updated.done && this._todo.done) {
-      notifierService.undoable(`${sentence(todoRef(updated))} marked as undone.`, () => scopeStoreService.updateWith('todos', updated, checking(id, true)), `Couldn't update ${todoRef(updated)}.`, 'success');
+      notifierService.undoable(todoMessage('toast_marked_undone', updated), () => scopeStoreService.updateWith('todos', updated, checking(id, true)), todoMessage('error_update', updated), 'success');
     }
   }
 }

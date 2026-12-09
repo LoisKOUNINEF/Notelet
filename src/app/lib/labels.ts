@@ -1,4 +1,5 @@
 import { isChecklist } from '../services/scope-store/scope-items.js';
+import { translate } from './i18n.js';
 
 // How long an item's label gets in a message: enough to recognize it, short enough to scan.
 const SHORT_LENGTH = 20;
@@ -44,25 +45,29 @@ export function shortPath(path: string, max: number = 30): string {
   return `${start}…${path.slice(path.length - (max - start.length - 1))}`;
 }
 
-// “Its short label”, in curly quotes.
-export function quoted(text: string): string {
-  return `“${shortLabel(text)}”`;
+// An item's short label for a message (which holds the quotes), “untitled” when it has no text.
+export function itemLabel(text: string): string {
+  return shortLabel(text) || translate('label_untitled');
 }
 
-// How a message names a note: `note “Its name or first line”` (just `note` if it has neither).
-export function noteRef(note: Pick<INote, 'name' | 'text'>): string {
-  const label = shortLabel(note.name || note.text || '');
-  return label ? `note “${label}”` : 'note';
+// What a message does to a note, with `_note` at the end of its key: `toast_deleted` → `toast_deleted_note`.
+type NoteAction = 'error_add' | 'error_update' | 'error_save' | 'error_delete' | 'error_restore' | 'error_move'
+  | 'error_move_back' | 'toast_deleted' | 'toast_moved_to_site' | 'toast_moved_to_page';
+
+// The same for a to-do, with `_todo` or `_checklist` at the end of its key.
+type TodoAction = NoteAction | 'toast_marked_done' | 'toast_marked_undone';
+
+/**
+ * A message naming a note by its name or first line: `Note “Ideas” deleted.` Each action is one
+ * message per kind, so the words around the label can agree with it in every language.
+ */
+export function noteMessage(action: NoteAction, note: Pick<INote, 'name' | 'text'>): string {
+  return translate(`${action}_note`, itemLabel(note.name || note.text || ''));
 }
 
-// How a message names a to-do: `to-do “Its text”`, or `checklist “Its name”` when it has items.
-export function todoRef(todo: Pick<ITodo, 'text' | 'items'>): string {
-  const kind = isChecklist(todo as ITodo) ? 'checklist' : 'to-do';
-  const label = shortLabel(todo.text || '');
-  return label ? `${kind} “${label}”` : kind;
+// A message naming a to-do by its text: `To-do “Call back” deleted.`, or `Checklist “Groceries” deleted.`
+export function todoMessage(action: TodoAction, todo: Pick<ITodo, 'text' | 'items'>): string {
+  const label = itemLabel(todo.text || '');
+  return isChecklist(todo as ITodo) ? translate(`${action}_checklist`, label) : translate(`${action}_todo`, label);
 }
 
-// A message starting with a ref: its first letter capitalized ("Note “Ideas” deleted.").
-export function sentence(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}

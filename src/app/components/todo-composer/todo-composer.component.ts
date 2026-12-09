@@ -7,7 +7,12 @@ import {
 import { runAction } from '../../lib/actions.js';
 import { blockForm, fitHeight, formKeys, lineField, requireElement, requireText } from '../../lib/dom.js';
 import { getDraft, getJsonDraft, keepDraftsOf, setDraft, setJsonDraft } from '../../lib/drafts.js';
-import { todoRef } from '../../lib/labels.js';
+import {
+  translate,
+  // @ts-ignore : function used in HTML template
+  translateHtml,
+} from '../../lib/i18n.js';
+import { todoMessage } from '../../lib/labels.js';
 import { submitShortcut } from '../../lib/platform.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 import { ChecklistFieldsComponent } from '../checklist-fields/checklist-fields.component.js';
@@ -32,8 +37,6 @@ const templateFn = ({ scope, draft, checklistMode, blocked }: ITodoComposerView)
 // Where the focus goes once a to-do leaves the list.
 export const TODO_COMPOSER_INPUT = '.todo-composer__input';
 
-// What the hint says while the list is selecting.
-const BLOCKED_HINT = 'Finish or cancel the selection to add a to-do';
 
 /**
  * The quick add, on top of the to-dos. A single to-do: one line, Enter adds it.
@@ -68,7 +71,7 @@ export class TodoComposerComponent extends Component<HTMLElement, ITodoComposerV
       selector: 'checklist-fields',
       factory: (el) => (this._checklist = new ChecklistFieldsComponent(el, {
         items: this._items,
-        label: 'Checklist items',
+        label: translate('todo_composer_items'),
         className: 'todo-composer__items',
         onEscape: () => this.input.focus(),
         onLastRemoved: () => {
@@ -104,7 +107,7 @@ export class TodoComposerComponent extends Component<HTMLElement, ITodoComposerV
   public setSelecting(selecting: boolean): void {
     if (this.isDestroyed || selecting === this.config.blocked) return;
     this.config = { ...this.config, blocked: selecting };
-    blockForm(this.element, '.todo-composer__fieldset', '.todo-composer__hint', selecting ? BLOCKED_HINT : addHint(this.config.checklistMode), selecting);
+    blockForm(this.element, '.todo-composer__fieldset', '.todo-composer__hint', hint(this.config.checklistMode, selecting), selecting);
   }
 
   // @ts-ignore : function used in HTML template
@@ -133,7 +136,7 @@ export class TodoComposerComponent extends Component<HTMLElement, ITodoComposerV
     setDraft(draftId(this._scope, this._key), '');
     checklist.reset([]);
     this.setChecklistMode(false);
-    await runAction(`Couldn't add ${todoRef({ text, items })}.`, () => scopeStoreService.addTodo(this._scope, this._key, text, items), {
+    await runAction(todoMessage('error_add', { text, items }), () => scopeStoreService.addTodo(this._scope, this._key, text, items), {
       focus: [TODO_COMPOSER_INPUT],
       onError: () => {
         setDraft(draftId(this._scope, this._key), text);
@@ -164,9 +167,11 @@ export class TodoComposerComponent extends Component<HTMLElement, ITodoComposerV
   }
 }
 
-// "Enter to add", or Ctrl/Cmd+Enter for a checklist (Enter adds the next item there).
-function addHint(checklistMode: boolean): string {
-  return `${checklistMode ? submitShortcut() : 'Enter'} to add`;
+// "Enter to add", or Ctrl/Cmd+Enter for a checklist (Enter adds the next item there); while the
+// list is selecting, why nothing can be added.
+function hint(checklistMode: boolean, blocked: boolean): string {
+  if (blocked) return translate('todo_composer_blocked');
+  return translate('hint_add', checklistMode ? submitShortcut() : translate('key_enter'));
 }
 
 function draftId(scope: NoteScope, key: string): string {

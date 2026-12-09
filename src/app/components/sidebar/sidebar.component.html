@@ -1,12 +1,12 @@
 <div class="sidebar">
   <header class="sidebar__header">
-    <h1 class="sidebar__title">Notelet</h1>
+    <h1 class="sidebar__title">${translate('ext_name')}</h1>
     <button
       class="button button--small button--icon sidebar__settings-toggle"
       id="sidebar-settings-toggle"
       type="button"
       tabindex="0"
-      aria-label="${settingsPage ? 'Back to notes' : 'Settings'}"
+      aria-label="${translate(settingsPage ? 'button_back_to_notes' : 'button_settings')}"
       aria-expanded="${settingsPage ? 'true' : 'false'}"
       aria-controls="sidebar-settings"
       data-event="click:_toggleSettings">${nutinIf(settingsPage !== null, () => html`
@@ -19,7 +19,7 @@
       </svg>`)}</button>
   </header>
   <div class="sidebar__overlays">
-    <a11y-tooltip anchor="sidebar-settings-toggle" placement="bottom-end">${settingsPage ? 'Back to notes' : 'Settings'}</a11y-tooltip>
+    <a11y-tooltip anchor="sidebar-settings-toggle" placement="bottom-end">${translate(settingsPage ? 'button_back_to_notes' : 'button_settings')}</a11y-tooltip>
   </div>
 
   ${nutinIf(settingsPage !== null, () => html`

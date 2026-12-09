@@ -2,7 +2,8 @@ import { announce } from 'a11y-elements/core';
 import type { ReorderDetail, ReorderEndDetail } from 'a11y-elements/components/reorder';
 import { runAction } from '../../lib/actions.js';
 import { applyRequestedFocus, byData, requestFocus } from '../../lib/focus.js';
-import { plural } from '../../lib/plural.js';
+import { plural, translate } from '../../lib/i18n.js';
+import type { MessageKey, PluralBase } from '../../lib/message-keys.js';
 import { keepUnchanged } from '../../lib/unchanged.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
@@ -24,16 +25,49 @@ export interface IReorderableListSettings {
   listSelector: string;
   handleSelector: string;
   idAttribute: string;
-  failure: string;
   // Where "Move to this site/page" sends selected items.
   keys: IScopeKeys;
-  // How an item is named in messages: "note", "to-do".
-  noun: string;
   // Where the focus goes once the list has no items left: its composer's input.
   composerInput: string;
   // Why "Move" is unavailable, shown while selectionMovable() says so.
   moveBlockedHint?: string;
 }
+
+// The messages about several items at once, for each kind: whole sentences, as each language
+// agrees their words with the count and the kind.
+interface IListMessages {
+  reorderFailed: MessageKey;
+  deleteFailed: MessageKey;
+  deleted: PluralBase;
+  restoreFailed: MessageKey;
+  moveFailed: MessageKey;
+  movedToSite: PluralBase;
+  movedToPage: PluralBase;
+  moveBackFailed: MessageKey;
+}
+
+const LIST_MESSAGES: Record<ScopeContentKind, IListMessages> = {
+  notes: {
+    reorderFailed: 'error_reorder_notes',
+    deleteFailed: 'error_delete_notes',
+    deleted: 'toast_notes_deleted',
+    restoreFailed: 'error_restore_notes',
+    moveFailed: 'error_move_notes',
+    movedToSite: 'toast_notes_moved_to_site',
+    movedToPage: 'toast_notes_moved_to_page',
+    moveBackFailed: 'error_move_notes_back',
+  },
+  todos: {
+    reorderFailed: 'error_reorder_todos',
+    deleteFailed: 'error_delete_todos',
+    deleted: 'toast_todos_deleted',
+    restoreFailed: 'error_restore_todos',
+    moveFailed: 'error_move_todos',
+    movedToSite: 'toast_todos_moved_to_site',
+    movedToPage: 'toast_todos_moved_to_page',
+    moveBackFailed: 'error_move_todos_back',
+  },
+};
 
 /**
  * One options object per combination, reused across renders: a catalog keeps an item only while
@@ -141,7 +175,7 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
     if (checked) this.selection.add(id);
     else this.selection.delete(id);
     this.syncSelectionBar();
-    announce(countText(this.selection.size, this._settings.noun));
+    announce(countText(this.selection.size, this._settings.kind));
   };
 
   // Whether the selected items can be moved (Move is disabled otherwise, with moveBlockedHint).
@@ -159,12 +193,12 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
 
   // The bar shown in the footer while selecting.
   protected selectionBarChild(): Nutin.ComponentConfig {
-    const { noun, moveBlockedHint, scope } = this._settings;
+    const { kind, moveBlockedHint, scope } = this._settings;
     const markDone = this.markSelectedDone;
     return {
       selector: 'selection-bar',
       factory: (el) => (this._selectionBar = new SelectionBarComponent(el, {
-        noun,
+        kind,
         target: scope === 'page' ? 'site' : 'page',
         moveBlockedHint: moveBlockedHint ?? '',
         onDelete: () => void this.deleteSelected(),
@@ -212,12 +246,13 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
   }
 
   private async deleteSelected(): Promise<void> {
-    const { kind, noun, composerInput } = this._settings;
+    const { kind, composerInput } = this._settings;
+    const messages = LIST_MESSAGES[kind];
     const picked = this.selectedItems();
     if (picked.length === 0) return;
     const ids = new Set(picked.map((item) => item.id));
     this.stopSelecting();
-    const deleted = await runAction(`Couldn't delete the ${noun}s.`, async () => {
+    const deleted = await runAction(translate(messages.deleteFailed), async () => {
       await scopeStoreService.removeMany(kind, picked);
       return true;
     }, {
@@ -225,26 +260,26 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
       onError: () => this.resumeSelecting(ids, '[data-focus="selection-delete"]'),
     });
     if (deleted) {
-      notifierService.undoable(`${plural(picked.length, noun)} deleted.`, () => scopeStoreService.restoreMany(kind, picked), `Couldn't restore the ${noun}s.`);
+      notifierService.undoable(plural(messages.deleted, picked.length), () => scopeStoreService.restoreMany(kind, picked), translate(messages.restoreFailed));
     }
   }
 
   private async moveSelected(): Promise<void> {
-    const { kind, noun, keys, scope, composerInput } = this._settings;
+    const { kind, keys, scope, composerInput } = this._settings;
+    const messages = LIST_MESSAGES[kind];
     const picked = this.selectedItems();
     if (picked.length === 0 || !this.selectionMovable(picked)) return;
     const ids = new Set(picked.map((item) => item.id));
-    const target = scope === 'page' ? 'site' : 'page';
     this.stopSelecting();
-    const moved = await runAction(`Couldn't move the ${noun}s.`, () => scopeStoreService.moveMany(kind, picked, keys), {
+    const moved = await runAction(translate(messages.moveFailed), () => scopeStoreService.moveMany(kind, picked, keys), {
       focus: [SELECT_BUTTON, composerInput],
       onError: () => this.resumeSelecting(ids, '[data-focus="selection-move"]'),
     });
     if (moved && moved.length > 0) {
       notifierService.undoable(
-        `Moved ${plural(moved.length, noun)} to this ${target}.`,
+        plural(scope === 'page' ? messages.movedToSite : messages.movedToPage, moved.length),
         () => scopeStoreService.moveManyBack(kind, moved, picked),
-        `Couldn't move the ${noun}s back.`,
+        translate(messages.moveBackFailed),
         'success'
       );
     }
@@ -307,9 +342,9 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
   // Shown right away in the new order (the stored list then comes back the same), focus on the
   // moved item's handle; put back if the save fails.
   private async saveOrder(order: string[], movedId: string): Promise<boolean> {
-    const { kind, scope, key, idAttribute, handleSelector, failure } = this._settings;
+    const { kind, scope, key, idAttribute, handleSelector } = this._settings;
     const previous = this.items;
-    const saved = await runAction(failure, async () => {
+    const saved = await runAction(translate(LIST_MESSAGES[kind].reorderFailed), async () => {
       this.items = this.reordered(previous, order);
       this.refresh();
       await scopeStoreService.reorder(kind, scope, key, order);

@@ -2,15 +2,15 @@
 <fieldset class="todo-composer__fieldset" ${blocked ? raw('disabled') : ''}>
   <div class="todo-composer__row">
     <a11y-textarea class="todo-composer__field line-field">
-      <a11y-label>${checklistMode ? `New checklist for this ${scope}` : `New to-do for this ${scope}`}</a11y-label>
-      <textarea class="todo-composer__input" name="text" rows="1" required autocomplete="off" placeholder="${checklistMode ? 'Checklist name…' : 'Write a to-do…'}">${draft}</textarea>
+      <a11y-label>${translate(checklistMode ? (scope === 'page' ? 'todo_composer_label_checklist_page' : 'todo_composer_label_checklist_site') : (scope === 'page' ? 'todo_composer_label_todo_page' : 'todo_composer_label_todo_site'))}</a11y-label>
+      <textarea class="todo-composer__input" name="text" rows="1" required autocomplete="off" placeholder="${translate(checklistMode ? 'todo_composer_placeholder_checklist' : 'todo_composer_placeholder_todo')}">${draft}</textarea>
     </a11y-textarea>
   </div>
   <div data-component="checklist-fields"></div>
   <div class="todo-composer__actions">
-    <button class="button button--small todo-composer__checklist" type="button" tabindex="0" data-event="click:_addChecklistItem">${checklistMode ? 'Add item' : 'Checklist'}</button>
-    <span class="todo-composer__hint" ${blocked ? '' : raw('aria-hidden="true"')}>${blocked ? BLOCKED_HINT : addHint(checklistMode)}</span>
-    <button class="button button--primary todo-composer__submit" type="submit" tabindex="0">Add<span class="a11y-visually-hidden">${checklistMode ? ' checklist' : ' to-do'}</span></button>
+    <button class="button button--small todo-composer__checklist" type="button" tabindex="0" data-event="click:_addChecklistItem">${translate(checklistMode ? 'button_add_item' : 'button_checklist')}</button>
+    <span class="todo-composer__hint" ${blocked ? '' : raw('aria-hidden="true"')}>${hint(checklistMode, blocked)}</span>
+    <button class="button button--primary todo-composer__submit" type="submit" tabindex="0">${translateHtml(checklistMode ? 'button_add_checklist' : 'button_add_todo')}</button>
   </div>
 </fieldset>
 </form>

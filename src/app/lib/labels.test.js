@@ -1,6 +1,10 @@
-import { firstLine, noteRef, quoted, sentence, shortLabel, shortPath, todoRef } from '#root/dist/src/app/lib/labels.js';
+import { firstLine, itemLabel, noteMessage, shortLabel, shortPath, todoMessage } from '#root/dist/src/app/lib/labels.js';
+import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
 describe('labels', () => {
+  beforeEach(() => installFakeChrome());
+  afterEach(() => uninstallFakeChrome());
+
   it('reads the first non-empty line, trimmed, its spaces made single', () => {
     expect(firstLine('\n  \n  Buy   milk\tnow \nand eggs')).toBe('Buy milk now');
     expect(firstLine('   ')).toBe('');
@@ -36,21 +40,20 @@ describe('labels', () => {
     expect(shortPath(`/${'a'.repeat(20)}${'b'.repeat(20)}`)).toBe(`/${'a'.repeat(14)}…${'b'.repeat(14)}`);
   });
 
-  it('names a note by its name, else its first line', () => {
-    expect(noteRef({ name: 'Ideas', text: 'Something else' })).toBe('note “Ideas”');
-    expect(noteRef({ text: '\nFirst line\nSecond' })).toBe('note “First line”');
-    expect(noteRef({ text: '  ' })).toBe('note');
+  it('names a note by its name, else its first line, else "untitled"', () => {
+    expect(noteMessage('toast_deleted', { name: 'Ideas', text: 'Something else' })).toBe('Note “Ideas” deleted.');
+    expect(noteMessage('error_save', { text: '\nFirst line\nSecond' })).toBe('Couldn\'t save note “First line”.');
+    expect(noteMessage('error_move_back', { text: '  ' })).toBe('Couldn\'t move note “untitled” back.');
   });
 
   it('names a to-do as a to-do, or as a checklist when it has items', () => {
-    expect(todoRef({ text: 'Call back' })).toBe('to-do “Call back”');
-    expect(todoRef({ text: 'Call back', items: [] })).toBe('to-do “Call back”');
-    expect(todoRef({ text: 'Groceries', items: [{ id: 'a', text: 'Milk', done: false }] })).toBe('checklist “Groceries”');
+    expect(todoMessage('toast_marked_done', { text: 'Call back' })).toBe('To-do “Call back” marked as done.');
+    expect(todoMessage('error_update', { text: 'Call back', items: [] })).toBe('Couldn\'t update to-do “Call back”.');
+    expect(todoMessage('toast_moved_to_site', { text: 'Groceries', items: [{ id: 'a', text: 'Milk', done: false }] })).toBe('Checklist “Groceries” moved to this site.');
   });
 
-  it('quotes a short label, and starts a sentence with a capital', () => {
-    expect(quoted('Meeting with Paul about the budget')).toBe('“Meeting with Paul…”');
-    expect(sentence('note “Ideas” deleted.')).toBe('Note “Ideas” deleted.');
-    expect(sentence('“Ideas” moved.')).toBe('“Ideas” moved.');
+  it('labels an item shortly, "untitled" when blank', () => {
+    expect(itemLabel('Meeting with Paul about the budget')).toBe('Meeting with Paul…');
+    expect(itemLabel(' \n ')).toBe('untitled');
   });
 });

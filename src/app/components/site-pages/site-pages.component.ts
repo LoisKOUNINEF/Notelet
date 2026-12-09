@@ -7,7 +7,7 @@ import {
   raw,
 } from '../../../core/index.js';
 import { applyRequestedFocus, byData, renderKeepingFocus, requestFocus } from '../../lib/focus.js';
-import { plural } from '../../lib/plural.js';
+import { plural, translate } from '../../lib/i18n.js';
 import { SITE_PAGE_TOGGLE, SitePageRowComponent, type ISitePageEntry, type ISitePageRowOptions } from '../site-page-row/site-page-row.component.js';
 
 export interface ISitePagesConfig {
@@ -61,7 +61,7 @@ export class SitePagesComponent extends Component<HTMLElement, ISitePagesView> {
     return {
       loading: this._pages === null,
       count: this._entries.length,
-      listLabel: `Pages of this site with ${this._kind === 'notes' ? 'notes' : 'to-dos'}`,
+      listLabel: translate(this._kind === 'notes' ? 'site_pages_list_notes' : 'site_pages_list_todos'),
       expanded: this._expanded,
     };
   }
@@ -130,6 +130,6 @@ function entriesOf(pages: ISitePage[], currentPage: string, kind: ScopeContentKi
 
 // Its notes; or its open to-dos, like the scope tabs count them, or its done ones if that's all.
 function countText(kind: ScopeContentKind, notes: number, todos: number, openTodos: number): string {
-  if (kind === 'notes') return plural(notes, 'note');
-  return openTodos > 0 ? plural(openTodos, 'to-do') : `${plural(todos, 'to-do')} done`;
+  if (kind === 'notes') return plural('count_notes', notes);
+  return openTodos > 0 ? plural('count_todos', openTodos) : plural('count_todos_done', todos);
 }

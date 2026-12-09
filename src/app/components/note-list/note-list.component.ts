@@ -4,7 +4,8 @@ import {
   nutinIf,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
-import { plural } from '../../lib/plural.js';
+import { plural, translate } from '../../lib/i18n.js';
+import type { MessageKey } from '../../lib/message-keys.js';
 import { inOrder } from '../../lib/unchanged.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
@@ -32,9 +33,9 @@ interface INoteListView {
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ notes, reorderable, selecting, label, emptyText }: INoteListView) => html`__TEMPLATE_PLACEHOLDER__`;
 
-const EMPTY_TEXT: Record<NoteScope, string> = {
-  page: 'No notes for this page yet.',
-  site: 'No notes for this site yet.',
+const EMPTY_TEXT: Record<NoteScope, MessageKey> = {
+  page: 'notes_empty_page',
+  site: 'notes_empty_site',
 };
 
 /**
@@ -56,9 +57,7 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
       listSelector: '[data-catalog="notes"]',
       handleSelector: '.note-item__handle',
       idAttribute: 'note-id',
-      failure: 'Couldn\'t reorder the notes.',
       keys,
-      noun: 'note',
       composerInput: NOTE_COMPOSER_INPUT,
     });
     this._scope = scope;
@@ -84,8 +83,8 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
       // Not while selecting: the checkboxes take the handles' place.
       reorderable: notes.length > 1 && !selecting,
       selecting,
-      label: scope === 'page' ? 'Notes for this page' : 'Notes for this site',
-      emptyText: EMPTY_TEXT[scope],
+      label: translate(scope === 'page' ? 'notes_list_page' : 'notes_list_site'),
+      emptyText: translate(EMPTY_TEXT[scope]),
     };
   }
 
@@ -116,17 +115,17 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
   // @ts-ignore : function used in HTML template
   private async _deleteAll(): Promise<void> {
     const confirmed = await confirmService.ask({
-      title: `Delete all notes for this ${this._scope}?`,
-      message: `${plural(this.items.length, 'note')}. You can undo this right after.`,
-      confirmLabel: 'Delete all',
+      title: translate(this._scope === 'page' ? 'confirm_delete_all_notes_page' : 'confirm_delete_all_notes_site'),
+      message: plural('confirm_delete_all_notes', this.items.length),
+      confirmLabel: translate('button_delete_all'),
     });
     if (!confirmed) return;
 
-    const removed = await runAction('Couldn\'t delete the notes.', () => scopeStoreService.removeAll('notes', this._scope, this._key), {
+    const removed = await runAction(translate('error_delete_notes'), () => scopeStoreService.removeAll('notes', this._scope, this._key), {
       focus: [NOTE_COMPOSER_INPUT],
     });
     if (removed) {
-      notifierService.undoable(`${plural(removed.length, 'note')} deleted.`, () => scopeStoreService.restoreMany('notes', removed), 'Couldn\'t restore the notes.');
+      notifierService.undoable(plural('toast_notes_deleted', removed.length), () => scopeStoreService.restoreMany('notes', removed), translate('error_restore_notes'));
     }
   }
 }

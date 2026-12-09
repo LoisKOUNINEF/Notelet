@@ -8,6 +8,8 @@ import {
 import { runAction } from '../../lib/actions.js';
 import { failureMessage } from '../../lib/errors.js';
 import { applyRequestedFocus, renderKeepingFocus } from '../../lib/focus.js';
+import { translate } from '../../lib/i18n.js';
+import type { MessageKey } from '../../lib/message-keys.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
@@ -33,11 +35,11 @@ const templateFn = ({ loading, empty, orders }: ISiteManagerView) => html`__TEMP
 export const SITE_MANAGER_TITLE = '#site-manager-title';
 const ORDER_SELECT = '.site-manager__select';
 
-const ORDERS: { value: SitesOrder; label: string }[] = [
-  { value: 'recent', label: 'Recent → old' },
-  { value: 'oldest', label: 'Old → recent' },
-  { value: 'az', label: 'A → Z' },
-  { value: 'za', label: 'Z → A' },
+const ORDERS: { value: SitesOrder; label: MessageKey }[] = [
+  { value: 'recent', label: 'site_order_recent' },
+  { value: 'oldest', label: 'site_order_oldest' },
+  { value: 'az', label: 'site_order_az' },
+  { value: 'za', label: 'site_order_za' },
 ];
 
 const COMPARE: Record<SitesOrder, (a: ISiteSummary, b: ISiteSummary) => number> = {
@@ -104,7 +106,7 @@ export class SiteManagerComponent extends AppComponent<HTMLElement, ISiteManager
       sites = await scopeStoreService.listSites();
     } catch (error) {
       if (loadId !== this._loadId) return;
-      notifierService.error(failureMessage('Couldn\'t list your sites.', error));
+      notifierService.error(failureMessage(translate('error_list_sites'), error));
       // What was shown stays, or an empty list rather than a spinner left turning.
       sites = this._sites ?? [];
     }
@@ -119,7 +121,7 @@ export class SiteManagerComponent extends AppComponent<HTMLElement, ISiteManager
     if (!order || order === this._order) return;
     this._order = order;
     this.refresh();
-    await runAction('Couldn\'t save that setting.', () => settingsService.setSitesOrder(order));
+    await runAction(translate('error_save_setting'), () => settingsService.setSitesOrder(order));
   }
 
   // @ts-ignore : function used in HTML template
@@ -131,7 +133,7 @@ export class SiteManagerComponent extends AppComponent<HTMLElement, ISiteManager
     return {
       loading: this._sites === null,
       empty: this._sites?.length === 0,
-      orders: ORDERS.map(({ value, label }) => ({ value, label, selected: value === this._order })),
+      orders: ORDERS.map(({ value, label }) => ({ value, label: translate(label), selected: value === this._order })),
     };
   }
 

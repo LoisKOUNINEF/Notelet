@@ -1,23 +1,27 @@
+import type { MessageKey } from './message-keys.js';
+
 // The ages offered by "Delete all older than" (Settings): weeks, then calendar months.
 export type Age = '1w' | '2w' | '3w' | '1m' | '2m' | '3m' | '6m' | '12m';
 
 export interface IAgeOption {
   value: Age;
   // As shown in the dropdown, e.g. "2 weeks".
-  label: string;
-  // As read in a sentence: "not edited in the last <since>", e.g. "2 weeks", "month".
-  since: string;
+  label: MessageKey;
+  // As read in a sentence: "not edited in the last <since>", e.g. "2 weeks", "month". Its own
+  // message for each age: word order and agreement vary between languages.
+  since: MessageKey;
 }
 
+// Message keys: read with translate() when shown.
 export const AGES: IAgeOption[] = [
-  { value: '1w', label: '1 week', since: 'week' },
-  { value: '2w', label: '2 weeks', since: '2 weeks' },
-  { value: '3w', label: '3 weeks', since: '3 weeks' },
-  { value: '1m', label: '1 month', since: 'month' },
-  { value: '2m', label: '2 months', since: '2 months' },
-  { value: '3m', label: '3 months', since: '3 months' },
-  { value: '6m', label: '6 months', since: '6 months' },
-  { value: '12m', label: '12 months', since: '12 months' },
+  { value: '1w', label: 'age_1w', since: 'age_since_1w' },
+  { value: '2w', label: 'age_2w', since: 'age_since_2w' },
+  { value: '3w', label: 'age_3w', since: 'age_since_3w' },
+  { value: '1m', label: 'age_1m', since: 'age_since_1m' },
+  { value: '2m', label: 'age_2m', since: 'age_since_2m' },
+  { value: '3m', label: 'age_3m', since: 'age_since_3m' },
+  { value: '6m', label: 'age_6m', since: 'age_since_6m' },
+  { value: '12m', label: 'age_12m', since: 'age_since_12m' },
 ];
 
 export const DEFAULT_AGE: Age = '1m';

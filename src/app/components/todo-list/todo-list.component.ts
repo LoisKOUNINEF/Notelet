@@ -7,7 +7,7 @@ import {
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { revealDoneGroup } from '../../lib/done-group.js';
-import { plural } from '../../lib/plural.js';
+import { plural, translate } from '../../lib/i18n.js';
 import { inOrder } from '../../lib/unchanged.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
@@ -31,11 +31,12 @@ interface ITodoListView {
   expanded: boolean;
   selecting: boolean;
   label: string;
+  doneLabel: string;
   emptyText: string;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ open, done, expanded, selecting, label, emptyText }: ITodoListView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ open, done, expanded, selecting, label, doneLabel, emptyText }: ITodoListView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
  * One scope's to-dos: its quick add on top, the open ones, then the done ones in a "Done (n)" group.
@@ -60,11 +61,9 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
       listSelector: todoCatalog('open'),
       handleSelector: '.todo-item__handle',
       idAttribute: 'todo-id',
-      failure: 'Couldn\'t reorder the to-dos.',
       keys,
-      noun: 'to-do',
       composerInput: TODO_COMPOSER_INPUT,
-      moveBlockedHint: 'Done to-dos can\'t be moved.',
+      moveBlockedHint: translate('todos_move_blocked'),
     });
     this._scope = scope;
     this._key = keys[scope];
@@ -84,8 +83,9 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
       // Shown while selecting (done ones can be deleted too), without changing the setting.
       expanded: settingsService.doneExpanded || selecting,
       selecting,
-      label: scope === 'page' ? 'To-dos for this page' : 'To-dos for this site',
-      emptyText: scope === 'page' ? 'No to-dos for this page yet.' : 'No to-dos for this site yet.',
+      label: translate(scope === 'page' ? 'todos_list_page' : 'todos_list_site'),
+      doneLabel: translate(scope === 'page' ? 'todos_done_list_page' : 'todos_done_list_site'),
+      emptyText: translate(scope === 'page' ? 'todos_empty_page' : 'todos_empty_site'),
     };
   }
 
@@ -151,7 +151,7 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
     await revealDoneGroup();
     if (this.isDestroyed) return;
     this.stopSelecting();
-    const updated = await runAction('Couldn\'t mark the to-dos as done.', () => scopeStoreService.updateManyWith(
+    const updated = await runAction(translate('error_mark_todos_done'), () => scopeStoreService.updateManyWith(
       'todos', open, (current) => (isChecklist(current) ? settingItems(() => true)(current) : { done: true })
     ), {
       focus: [SELECT_BUTTON, TODO_COMPOSER_INPUT],
@@ -159,11 +159,11 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
     });
     if (updated && updated.length > 0) {
       notifierService.undoable(
-        `${plural(updated.length, 'to-do')} marked as done.`,
+        plural('toast_todos_marked_done', updated.length),
         () => scopeStoreService.updateManyWith('todos', updated, (current) => (isChecklist(current)
           ? settingItems((item) => (unchecked.has(item.id) ? false : item.done))(current)
           : { done: false })),
-        'Couldn\'t update the to-dos.',
+        translate('error_update_todos'),
         'success'
       );
     }
@@ -186,7 +186,7 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
   // @ts-ignore : function used in HTML template
   private async _toggleDone(): Promise<void> {
     // Re-rendered by `settings-changed`, as in every other window.
-    await runAction('Couldn\'t save that setting.', () => settingsService.setDoneExpanded(!settingsService.doneExpanded), {
+    await runAction(translate('error_save_setting'), () => settingsService.setDoneExpanded(!settingsService.doneExpanded), {
       focus: [DONE_TOGGLE],
     });
   }
@@ -196,29 +196,29 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
   private async _deleteDone(): Promise<void> {
     const done = this.config.done;
     // The group goes away with its last to-do.
-    const deleted = await runAction('Couldn\'t delete the done to-dos.', async () => {
+    const deleted = await runAction(translate('error_delete_done_todos'), async () => {
       await scopeStoreService.removeMany('todos', done);
       return true;
     }, { focus: [TODO_COMPOSER_INPUT] });
     if (deleted) {
-      notifierService.undoable(`${plural(done.length, 'done to-do')} deleted.`, () => scopeStoreService.restoreMany('todos', done), 'Couldn\'t restore the to-dos.');
+      notifierService.undoable(plural('toast_done_todos_deleted', done.length), () => scopeStoreService.restoreMany('todos', done), translate('error_restore_todos'));
     }
   }
 
   // @ts-ignore : function used in HTML template
   private async _deleteAll(): Promise<void> {
     const confirmed = await confirmService.ask({
-      title: `Delete all to-dos for this ${this._scope}?`,
-      message: `${plural(this.items.length, 'to-do')}, done ones included.`,
-      confirmLabel: 'Delete all',
+      title: translate(this._scope === 'page' ? 'confirm_delete_all_todos_page' : 'confirm_delete_all_todos_site'),
+      message: plural('confirm_delete_all_todos', this.items.length),
+      confirmLabel: translate('button_delete_all'),
     });
     if (!confirmed) return;
 
-    const removed = await runAction('Couldn\'t delete the to-dos.', () => scopeStoreService.removeAll('todos', this._scope, this._key), {
+    const removed = await runAction(translate('error_delete_todos'), () => scopeStoreService.removeAll('todos', this._scope, this._key), {
       focus: [TODO_COMPOSER_INPUT],
     });
     if (removed) {
-      notifierService.undoable(`${plural(removed.length, 'to-do')} deleted.`, () => scopeStoreService.restoreMany('todos', removed), 'Couldn\'t restore the to-dos.');
+      notifierService.undoable(plural('toast_todos_deleted', removed.length), () => scopeStoreService.restoreMany('todos', removed), translate('error_restore_todos'));
     }
   }
 }

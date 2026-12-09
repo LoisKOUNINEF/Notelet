@@ -6,19 +6,27 @@
     "#root/*.js": "./*.js"
   },
   "scripts": {
+    "prebuild": "node tools/extension/check-locales.js --write",
     "build": "node tools/builder/builder.js",
     "build:prod": "node tools/builder/builder.js --prod",
+    "pretypecheck": "node tools/extension/check-locales.js --write",
     "typecheck": "node tools/builder/builder.js --typecheck",
     "package:extension": "node tools/builder/builder.js --prod && node tools/extension/package-extension.js",
     "package:extension:chrome": "node tools/builder/builder.js --prod && node tools/extension/package-extension.js --browser chrome",
     "package:extension:firefox": "node tools/builder/builder.js --prod && node tools/extension/package-extension.js --browser firefox",
     "validate:extension": "node tools/extension/validate-extension.js",
     "lint:extension": "web-ext lint --source-dir dist/firefox",
+    "check:locales": "node tools/extension/check-locales.js",
+    "test:locales": "node --test tools/extension/check-locales.node-test.js",
     "generate": "node tools/generator/generator.js",
+    "pretestin-nutin": "node tools/extension/check-locales.js --write",
     "testin-nutin": "node tools/builder/builder.js && node tools/testin-nutin/runner.js",
     "testin-nutin:only": "node tools/testin-nutin/runner.js",
+    "pretestin-nutin:watch": "node tools/extension/check-locales.js --write",
     "testin-nutin:watch": "node tools/builder/builder.js && node tools/testin-nutin/watch-tests.js",
+    "pretestin-nutin:coverage": "node tools/extension/check-locales.js --write",
     "testin-nutin:coverage": "node tools/builder/builder.js && node tools/testin-nutin/runner.js --coverage",
+    "pretestin-nutin:verbose": "node tools/extension/check-locales.js --write",
     "testin-nutin:verbose": "node tools/builder/builder.js && node tools/testin-nutin/runner.js --verbose"
   },
   "devDependencies": {

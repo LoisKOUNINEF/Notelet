@@ -2,6 +2,7 @@ import { TodoEditorComponent } from '#root/dist/src/app/components/todo-editor/t
 import { clearDrafts, getEditDraft, setEditDraft } from '#root/dist/src/app/lib/drafts.js';
 import { keydown, resetAnnouncer, spoken } from '../../testing/panel.js';
 import { refusesBlank } from '../../testing/fields.js';
+import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
 
 // On its own, with recording callbacks: the to-do item's tests cover it in the panel.
 describe('TodoEditorComponent', () => {
@@ -37,6 +38,7 @@ describe('TodoEditorComponent', () => {
   const submit = () => $('.todo-editor__form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
 
   beforeEach(() => {
+    installFakeChrome();
     calls = [];
     clearDrafts();
     resetAnnouncer();
@@ -48,6 +50,7 @@ describe('TodoEditorComponent', () => {
     useRealTimers();
     document.getElementById('app').innerHTML = '';
     clearDrafts();
+    uninstallFakeChrome();
   });
 
   it('shows a single to-do by its name, with no items', () => {

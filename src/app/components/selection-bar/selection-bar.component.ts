@@ -4,11 +4,15 @@ import {
   // @ts-ignore : function used in HTML template
   nutinIf,
 } from '../../../core/index.js';
-import { plural } from '../../lib/plural.js';
+import {
+  plural,
+  // @ts-ignore : function used in HTML template
+  translate,
+} from '../../lib/i18n.js';
 
 export interface ISelectionBarConfig {
-  // "note" or "to-do": names what's selected ("2 notes selected").
-  noun: string;
+  // What's selected: names it in the count ("2 notes selected").
+  kind: ScopeContentKind;
   // Where Move sends the items: "site" or "page".
   target: NoteScope;
   // Shown under the actions while Move is unavailable, e.g. "Done to-dos can't be moved."
@@ -44,7 +48,7 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
       templateFn,
       mountTarget,
       props: { className: 'selection-bar' },
-      config: { target: bar.target, count: countText(0, bar.noun), moveBlockedHint: bar.moveBlockedHint, markable: !!bar.onDone },
+      config: { target: bar.target, count: countText(0, bar.kind), moveBlockedHint: bar.moveBlockedHint, markable: !!bar.onDone },
     });
     this._bar = bar;
   }
@@ -53,7 +57,7 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
   // doneBlocked: none of the selected ones is still open.
   public update(count: number, moveBlocked: boolean, doneBlocked = false): void {
     const countEl = this.element.querySelector('.selection-bar__count');
-    if (countEl) countEl.textContent = countText(count, this._bar.noun);
+    if (countEl) countEl.textContent = countText(count, this._bar.kind);
     this.element.querySelector('.selection-bar__delete')?.toggleAttribute('disabled', count === 0);
     this.element.querySelector('.selection-bar__done')?.toggleAttribute('disabled', count === 0 || doneBlocked);
     this.element.querySelector('.selection-bar__move')?.toggleAttribute('disabled', count === 0 || moveBlocked);
@@ -82,6 +86,6 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
   }
 }
 
-export function countText(count: number, noun: string): string {
-  return `${plural(count, noun)} selected`;
+export function countText(count: number, kind: ScopeContentKind): string {
+  return plural(kind === 'notes' ? 'selection_count_notes' : 'selection_count_todos', count);
 }

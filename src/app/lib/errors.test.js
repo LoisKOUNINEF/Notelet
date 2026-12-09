@@ -1,8 +1,12 @@
 import { errorMessage, failureMessage } from '#root/dist/src/app/lib/errors.js';
 import { QuotaExceededError } from '#root/dist/src/app/services/scope-store/sync-quota.js';
 import { SettingsNotLoadedError } from '#root/dist/src/app/services/scope-store/store-errors.js';
+import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
 describe('errorMessage', () => {
+  beforeEach(() => installFakeChrome());
+  afterEach(() => uninstallFakeChrome());
+
   it('gives an Error\'s message', () => {
     expect(errorMessage(new Error('Quota exceeded.'))).toBe('Quota exceeded.');
   });
@@ -35,6 +39,9 @@ describe('errorMessage', () => {
 });
 
 describe('failureMessage', () => {
+  beforeEach(() => installFakeChrome());
+  afterEach(() => uninstallFakeChrome());
+
   it('follows the failure with the reason', () => {
     expect(failureMessage('Couldn\'t delete the note.', new Error('Nope.'))).toBe('Couldn\'t delete the note. Nope.');
   });

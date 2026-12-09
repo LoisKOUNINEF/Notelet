@@ -7,6 +7,7 @@ import {
 import { runAction } from '../../lib/actions.js';
 import { failureMessage } from '../../lib/errors.js';
 import { applyRequestedFocus, renderKeepingFocus, requestFocus } from '../../lib/focus.js';
+import { translate } from '../../lib/i18n.js';
 import { removeOverlays } from '../../lib/overlays.js';
 import { isSitePageKey, storageKey } from '../../lib/scope-keys.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';
@@ -157,7 +158,7 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
     this._kind = kind;
     requestFocus(`#kind-tab-${kind}`);
     this.refresh();
-    await runAction('Couldn\'t save that setting.', () => settingsService.setContentKind(kind));
+    await runAction(translate('error_save_setting'), () => settingsService.setContentKind(kind));
   }
 
   // Something changed (here, in another window, or the storage area).
@@ -200,7 +201,7 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
     } catch (error) {
       if (loadId !== this._loadId) return;
       // What was shown stays (or empty lists), rather than a panel stuck loading.
-      notifierService.error(failureMessage('Couldn\'t load your notes.', error));
+      notifierService.error(failureMessage(translate('error_load_notes'), error));
       content = this._content ?? EMPTY_CONTENT;
     }
     if (loadId !== this._loadId || this.isDestroyed) return;
@@ -220,7 +221,7 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
       pages = await scopeStoreService.listSitePages(keys.site);
     } catch (error) {
       if (loadId !== this._sitePagesLoadId) return;
-      notifierService.error(failureMessage('Couldn\'t list this site\'s pages.', error));
+      notifierService.error(failureMessage(translate('error_list_site_pages'), error));
       pages = this._sitePages ?? [];
     }
     if (loadId !== this._sitePagesLoadId) return;

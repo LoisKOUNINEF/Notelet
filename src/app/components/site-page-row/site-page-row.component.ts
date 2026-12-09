@@ -8,8 +8,8 @@ import { announce } from 'a11y-elements/core';
 import { runAction } from '../../lib/actions.js';
 import { onWidthChange, overflowsOneLine } from '../../lib/dom.js';
 import { byData } from '../../lib/focus.js';
-import { sentence, shortPath } from '../../lib/labels.js';
-import { plural } from '../../lib/plural.js';
+import { plural, translate } from '../../lib/i18n.js';
+import { shortPath } from '../../lib/labels.js';
 import { chromeApiService } from '../../services/chrome-api/chrome-api.service.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
@@ -132,38 +132,38 @@ export class SitePageRowComponent extends Component<HTMLElement, ISitePageRowVie
   // The current page is already open: no "Open in a new tab" for it.
   private menuActions(): IMenuAction<RowMenuAction>[] {
     return [
-      ...(this._page.current ? [] : [{ value: 'open-tab' as const, label: 'Open in a new tab' }]),
-      { value: 'move', label: `Move all ${word(this._options.kind)}s to this site` },
+      ...(this._page.current ? [] : [{ value: 'open-tab' as const, label: translate('menu_open_new_tab') }]),
+      { value: 'move', label: translate(this._options.kind === 'notes' ? 'site_page_menu_move_notes' : 'site_page_menu_move_todos') },
     ];
   }
 
   // Behind the current tab: nothing else shows it opened, so screen readers are told.
   private async openInNewTab(): Promise<void> {
     const { key, label } = this._page;
-    const opened = await runAction('Couldn\'t open the page.', async () => {
+    const opened = await runAction(translate('error_open_page'), async () => {
       await chromeApiService.openInBackgroundTab(key);
       return true;
     });
-    if (opened) announce(`${shortPath(label)} opened in a new tab.`);
+    if (opened) announce(translate('announce_opened_new_tab', shortPath(label)));
   }
 
   // @ts-ignore : function used in HTML template
   private async _open(url: string): Promise<void> {
-    await runAction('Couldn\'t open the page.', () => chromeApiService.openInActiveTab(url));
+    await runAction(translate('error_open_page'), () => chromeApiService.openInActiveTab(url));
   }
 
   private async moveAll(): Promise<void> {
     const { kind, keys } = this._options;
-    const what = this.what();
-    const result = await runAction(`Couldn't move ${what} to this site.`, () => scopeStoreService.moveAll(kind, this._page.key, keys), {
+    const notes = kind === 'notes';
+    const result = await runAction(plural(notes ? 'error_move_page_notes' : 'error_move_page_todos', this._page.count), () => scopeStoreService.moveAll(kind, this._page.key, keys), {
       focus: this.focusAfterLeaving(),
     });
     if (!result || result.moved.length === 0) return;
     const { moved, originals } = result;
     notifierService.undoable(
-      `${sentence(plural(moved.length, word(kind)))} moved to this site from ${shortPath(this._page.label)}.`,
+      plural(notes ? 'toast_page_notes_moved' : 'toast_page_todos_moved', moved.length, shortPath(this._page.label)),
       () => scopeStoreService.moveManyBack(kind, moved, originals),
-      'Couldn\'t move them back.',
+      translate('error_move_them_back'),
       'success',
     );
   }
@@ -171,28 +171,24 @@ export class SitePageRowComponent extends Component<HTMLElement, ISitePageRowVie
   // @ts-ignore : function used in HTML template
   private async _delete(): Promise<void> {
     const { kind } = this._options;
-    const what = this.what();
+    const notes = kind === 'notes';
+    const { count, key, label } = this._page;
     const confirmed = await confirmService.ask({
-      title: `Delete ${what} on ${shortPath(this._page.label)}?`,
-      message: kind === 'todos' ? `Every to-do on ${this._page.key}, done ones included.` : `Every note on ${this._page.key}.`,
-      confirmLabel: 'Delete',
+      title: plural(notes ? 'confirm_delete_page_notes' : 'confirm_delete_page_todos', count, shortPath(label)),
+      message: translate(notes ? 'confirm_delete_page_notes_message' : 'confirm_delete_page_todos_message', key),
+      confirmLabel: translate('button_delete'),
     });
     if (!confirmed) return;
 
-    const removed = await runAction(`Couldn't delete ${what}.`, () => scopeStoreService.removeAll(kind, 'page', this._page.key), {
+    const removed = await runAction(plural(notes ? 'error_delete_page_notes' : 'error_delete_page_todos', count), () => scopeStoreService.removeAll(kind, 'page', this._page.key), {
       focus: this.focusAfterLeaving(),
     });
     if (!removed || removed.length === 0) return;
     notifierService.undoable(
-      `${shortPath(this._page.label)}: ${plural(removed.length, word(kind))} deleted.`,
+      plural(notes ? 'toast_page_notes_deleted' : 'toast_page_todos_deleted', removed.length, shortPath(label)),
       () => scopeStoreService.restoreMany(kind, removed),
-      'Couldn\'t restore them.',
+      translate('error_restore_them'),
     );
-  }
-
-  // "3 notes", "1 to-do": all of them, done ones included.
-  private what(): string {
-    return plural(this._page.count, word(this._options.kind));
   }
 
   // Once this row leaves the list, the next one takes its place (else the previous one, else what
@@ -207,6 +203,3 @@ export class SitePageRowComponent extends Component<HTMLElement, ISitePageRowVie
   }
 }
 
-function word(kind: ScopeContentKind): string {
-  return kind === 'notes' ? 'note' : 'to-do';
-}

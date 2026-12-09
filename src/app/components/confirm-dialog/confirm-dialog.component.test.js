@@ -1,5 +1,6 @@
 import { ConfirmDialogComponent } from '#root/dist/src/app/components/confirm-dialog/confirm-dialog.component.js';
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
+import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
 
 // jsdom doesn't upgrade <a11y-modal> (nor move it to <body>): its `open` is a plain property
 // here, and closing it from outside (Escape, the backdrop, ×) is simulated with its close event.
@@ -15,6 +16,7 @@ describe('ConfirmDialogComponent', () => {
   };
 
   beforeEach(() => {
+    installFakeChrome();
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
     dialog = new ConfirmDialogComponent(placeholder);
     dialog.render();
@@ -23,6 +25,7 @@ describe('ConfirmDialogComponent', () => {
   afterEach(() => {
     dialog.destroy();
     document.getElementById('app').innerHTML = '';
+    uninstallFakeChrome();
   });
 
   it('is closed until asked', () => {
@@ -118,6 +121,7 @@ describe('ConfirmDialogComponent - choose()', () => {
   };
 
   beforeEach(() => {
+    installFakeChrome();
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
     dialog = new ConfirmDialogComponent(placeholder);
     dialog.render();
@@ -126,6 +130,7 @@ describe('ConfirmDialogComponent - choose()', () => {
   afterEach(() => {
     dialog.destroy();
     document.getElementById('app').innerHTML = '';
+    uninstallFakeChrome();
   });
 
   const choices = [{ value: 'a', label: 'Groceries · 1 of 2 done' }, { value: 'b', label: 'Trip · 0 of 3 done' }];

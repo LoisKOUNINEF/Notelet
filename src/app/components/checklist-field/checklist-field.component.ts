@@ -5,6 +5,11 @@ import {
   nutinIf,
 } from '../../../core/index.js';
 import { isPlainEnter, lineField, requireElement } from '../../lib/dom.js';
+import {
+  // @ts-ignore : function used in HTML template
+  translate,
+} from '../../lib/i18n.js';
+
 
 // What the field list passes to each field (see createCatalogComponents).
 export interface IChecklistFieldOptions {

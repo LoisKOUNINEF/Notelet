@@ -7,7 +7,8 @@ import {
 import { announce } from 'a11y-elements/core';
 import { runAction } from '../../lib/actions.js';
 import { editOnClick } from '../../lib/card-click.js';
-import { countList, plural } from '../../lib/plural.js';
+import { countsText, countsTotal, type ICounts } from '../../lib/counts.js';
+import { plural, translate } from '../../lib/i18n.js';
 import {
   // @ts-ignore : function used in HTML template
   formatDateTime,
@@ -62,7 +63,7 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
       templateFn,
       mountTarget,
       props: { className: 'site-row' },
-      config: { site, counts: countText(site), current, url: homeOf(site.site) },
+      config: { site, counts: countsText(site), current, url: homeOf(site.site) },
     });
     this._site = site;
     this._lastFocus = options.lastFocus;
@@ -97,11 +98,11 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
     const { notes, todos } = this._site;
     const all = notes + todos;
     return [
-      { value: 'open-tab', label: 'Open in a new tab', disabled: this.config.current },
-      { value: 'move-site', label: `Move all to this site (${all})`, disabled: !this._canMove },
-      { value: 'move-page', label: `Move all to this page (${all})`, disabled: !this._canMove },
-      { value: 'delete-notes', label: `Delete all notes (${notes})`, disabled: notes === 0 },
-      { value: 'delete-todos', label: `Delete all to-dos (${todos})`, disabled: todos === 0 },
+      { value: 'open-tab', label: translate('menu_open_new_tab'), disabled: this.config.current },
+      { value: 'move-site', label: translate('site_menu_move_to_site', all), disabled: !this._canMove },
+      { value: 'move-page', label: translate('site_menu_move_to_page', all), disabled: !this._canMove },
+      { value: 'delete-notes', label: translate('site_menu_delete_notes', notes), disabled: notes === 0 },
+      { value: 'delete-todos', label: translate('site_menu_delete_todos', todos), disabled: todos === 0 },
     ];
   }
 
@@ -117,16 +118,16 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
 
   // @ts-ignore : function used in HTML template
   private async _open(): Promise<void> {
-    await runAction('Couldn\'t open the site.', () => chromeApiService.openInActiveTab(this.config.url));
+    await runAction(translate('error_open_site'), () => chromeApiService.openInActiveTab(this.config.url));
   }
 
   // Behind the current tab: nothing else shows it opened, so screen readers are told.
   private async openInNewTab(): Promise<void> {
-    const opened = await runAction('Couldn\'t open the site.', async () => {
+    const opened = await runAction(translate('error_open_site'), async () => {
       await chromeApiService.openInBackgroundTab(this.config.url);
       return true;
     });
-    if (opened) announce(`${this._site.site} opened in a new tab.`);
+    if (opened) announce(translate('announce_opened_new_tab', this._site.site));
   }
 
   // Everything on the site, its pages' included, to the active tab's site or page. Read when picked:
@@ -135,16 +136,16 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
     const keys = activeTabService.keys;
     if (!keys || keys.site === this._site.site) return;
     const { site } = this._site;
-    const moved = await runAction('Couldn\'t move this site\'s notes.', () => scopeStoreService.moveSite(site, scope, keys[scope]), {
+    const moved = await runAction(translate('error_move_site'), () => scopeStoreService.moveSite(site, scope, keys[scope]), {
       focus: this.focusAfterLeaving(),
     });
     if (!moved) return;
-    const counts = movedCount(moved);
-    if (!counts) return;
+    const counts = movedCounts(moved);
+    if (countsTotal(counts) === 0) return;
     notifierService.undoable(
-      `${site}: ${counts} moved to this ${scope}.`,
+      plural(scope === 'site' ? 'toast_site_moved_to_site' : 'toast_site_moved_to_page', countsTotal(counts), site, countsText(counts)),
       () => scopeStoreService.moveSiteBack(moved),
-      'Couldn\'t move them back.',
+      translate('error_move_them_back'),
       'success',
     );
   }
@@ -152,39 +153,39 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
   // @ts-ignore : function used in HTML template
   private async _delete(): Promise<void> {
     const { site } = this._site;
-    const counts = countText(this._site);
+    const counts = countsText(this._site);
+    const total = countsTotal(this._site);
     const confirmed = await confirmService.ask({
-      title: `Delete everything on ${site}?`,
-      message: `${counts}, on the site and its pages.`,
-      confirmLabel: 'Delete',
+      title: translate('confirm_delete_site_title', site),
+      message: plural('confirm_delete_site', total, counts),
+      confirmLabel: translate('button_delete'),
     });
     if (!confirmed) return;
 
-    const removed = await runAction('Couldn\'t delete this site\'s notes.', () => scopeStoreService.removeSite(site), {
+    const removed = await runAction(translate('error_delete_site'), () => scopeStoreService.removeSite(site), {
       focus: this.focusAfterLeaving(),
     });
-    if (removed) notifierService.undoable(`${site}: ${counts} deleted.`, () => scopeStoreService.restoreRemoved(removed), 'Couldn\'t restore them.');
+    if (removed) notifierService.undoable(plural('toast_site_deleted', total, site, counts), () => scopeStoreService.restoreRemoved(removed), translate('error_restore_them'));
   }
 
   // "Delete all notes (n)" / "Delete all to-dos (n)": that kind only, the site's and its pages'.
   private async deleteKind(kind: ScopeContentKind): Promise<void> {
     const { site } = this._site;
-    const word = kind === 'notes' ? 'note' : 'to-do';
-    const what = plural(this._site[kind], word);
+    const notes = kind === 'notes';
     const confirmed = await confirmService.ask({
-      title: `Delete all ${word}s on ${site}?`,
-      message: `${what}, on the site and its pages.`,
-      confirmLabel: 'Delete',
+      title: translate(notes ? 'confirm_delete_site_notes_title' : 'confirm_delete_site_todos_title', site),
+      message: plural(notes ? 'confirm_delete_site_notes' : 'confirm_delete_site_todos', this._site[kind]),
+      confirmLabel: translate('button_delete'),
     });
     if (!confirmed) return;
 
     // The other kind left, the row stays (rebuilt with its new counts): back on its "⋯".
-    const others = this._site[kind === 'notes' ? 'todos' : 'notes'] > 0;
-    const removed = await runAction(`Couldn't delete this site's ${word}s.`, () => scopeStoreService.removeSiteKind(site, kind), {
+    const others = this._site[notes ? 'todos' : 'notes'] > 0;
+    const removed = await runAction(translate(notes ? 'error_delete_site_notes' : 'error_delete_site_todos'), () => scopeStoreService.removeSiteKind(site, kind), {
       focus: others ? [`[id="site-row-${site}-more"]`, ...this.focusAfterLeaving()] : this.focusAfterLeaving(),
     });
     if (removed) {
-      notifierService.undoable(`${site}: ${plural(removedCount(removed), word)} deleted.`, () => scopeStoreService.restoreRemoved(removed), 'Couldn\'t restore them.');
+      notifierService.undoable(plural(notes ? 'toast_site_notes_deleted' : 'toast_site_todos_deleted', removedCount(removed), site), () => scopeStoreService.restoreRemoved(removed), translate('error_restore_them'));
     }
   }
 
@@ -195,18 +196,14 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
   }
 }
 
-function countText({ notes, todos }: ISiteSummary): string {
-  return countList([[notes, 'note'], [todos, 'to-do']]);
-}
 
 // A site key is a host without "www." or port: its home page, over https (sites redirect from there).
 function homeOf(site: string): string {
   return `https://${site}/`;
 }
 
-// "2 notes and 1 to-do"; '' when nothing moved.
-function movedCount({ notes, todos }: IMovedSite): string {
-  return countList([[notes.moved.length, 'note'], [todos.moved.length, 'to-do']]);
+function movedCounts({ notes, todos }: IMovedSite): ICounts {
+  return { notes: notes.moved.length, todos: todos.moved.length };
 }
 
 function removedCount(removed: RemovedItems): number {
