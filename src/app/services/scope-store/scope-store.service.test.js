@@ -383,6 +383,26 @@ describe('ScopeStoreService', () => {
     expect([site.notes, site.todos]).toEqual([2, 0]);
   });
 
+  it('lists a site\'s non-empty lists, its own first, then its pages\' by key, read only', async () => {
+    await scopeStoreService.addNote('page', 'https://example.com/b', 'Page B note');
+    await scopeStoreService.addNote('page', 'https://example.com/a', 'Page A note');
+    await scopeStoreService.addTodo('site', 'example.com', 'Site to-do');
+    await scopeStoreService.addNote('site', 'example.com', 'Site note');
+    await scopeStoreService.addNote('page', 'https://blog.example.com/x', 'Subdomain left out');
+    await fake.storage.local.set({ 'todos:page:https://example.com/empty': [] });
+    const set = spyOn(fake.storage.local, 'set');
+
+    const lists = await scopeStoreService.listSiteLists('example.com');
+    expect(set.callCount).toBe(0);
+    set.restore();
+    expect(lists.map(({ kind, scope, key, items }) => [kind, scope, key, items.map((item) => item.text)])).toEqual([
+      ['notes', 'site', 'example.com', ['Site note']],
+      ['todos', 'site', 'example.com', ['Site to-do']],
+      ['notes', 'page', 'https://example.com/a', ['Page A note']],
+      ['notes', 'page', 'https://example.com/b', ['Page B note']],
+    ]);
+  });
+
   it('runs writes one at a time, so concurrent adds are all kept', async () => {
     await Promise.all(['a', 'b', 'c'].map((text) => scopeStoreService.addNote('page', keys.page, text)));
     expect((await scopeStoreService.load(keys)).page.notes.length).toBe(3);

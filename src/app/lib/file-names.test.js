@@ -1,8 +1,9 @@
-import { fileName, localDate, notesFile, todosFile } from '#root/dist/src/app/lib/file-names.js';
+import { fileName, localDate, notesFile, notesZip, siteZip, todosFile, todosZip, uniqueNames } from '#root/dist/src/app/lib/file-names.js';
+import { readZip } from '../testing/unzip.js';
 import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
 const todo = (text, items) => ({ id: text, scope: 'page', key: 'k', text, done: false, doneAt: null, createdAt: 1, updatedAt: 1, ...(items ? { items } : {}) });
-const note = (text, name) => ({ id: text, scope: 'page', key: 'k', text, createdAt: 1, updatedAt: 1, ...(name ? { name } : {}) });
+const note = (text, name, updatedAt = 1) => ({ id: text, scope: 'page', key: 'k', text, createdAt: 1, updatedAt, ...(name ? { name } : {}) });
 const DAY = new Date(2026, 11, 7, 23, 59);
 
 describe('file-names', () => {
@@ -47,19 +48,66 @@ describe('file-names', () => {
   });
 
   it('names a single note after its name, else its first line without Markdown', () => {
-    expect(notesFile([note('text', 'Groceries')], 'md', DAY)).toEqual({ name: 'Groceries.md', text: '# Groceries\n\ntext\n', type: 'text/markdown;charset=utf-8' });
+    expect(notesFile([note('text', 'Groceries')], 'md', DAY)).toEqual({ name: 'Groceries.md', data: '# Groceries\n\ntext\n', type: 'text/markdown;charset=utf-8' });
     expect(notesFile([note('\n- **Buy** milk\nmore')], 'txt', DAY).name).toBe('Buy milk.txt');
     expect(notesFile([note('```\n```')], 'txt', DAY).name).toBe('notelet-note-2026-12-07.txt');
   });
 
   it('names several notes after the day', () => {
-    expect(notesFile([note('A'), note('B')], 'txt', DAY)).toEqual({ name: 'notelet-notes-2026-12-07.txt', text: 'A\n\nB\n', type: 'text/plain;charset=utf-8' });
+    expect(notesFile([note('A'), note('B')], 'txt', DAY)).toEqual({ name: 'notelet-notes-2026-12-07.txt', data: 'A\n\nB\n', type: 'text/plain;charset=utf-8' });
   });
 
   it('names a single to-do after its first line, several after the day', () => {
     expect(todosFile([todo('Call back\nabout it')], 'txt', DAY).name).toBe('Call back.txt');
     expect(todosFile([todo('Groceries', [{ id: 'a', text: 'Milk', done: false }])], 'md', DAY).name).toBe('Groceries.md');
     expect(todosFile([todo('???')], 'md', DAY).name).toBe('notelet-todo-2026-12-07.md');
-    expect(todosFile([todo('A'), todo('B')], 'md', DAY)).toEqual({ name: 'notelet-todos-2026-12-07.md', text: '- [ ] A\n- [ ] B\n', type: 'text/markdown;charset=utf-8' });
+    expect(todosFile([todo('A'), todo('B')], 'md', DAY)).toEqual({ name: 'notelet-todos-2026-12-07.md', data: '- [ ] A\n- [ ] B\n', type: 'text/markdown;charset=utf-8' });
+  });
+
+  it('numbers a repeated name as browsers do, ignoring case and Unicode normalization', () => {
+    expect(uniqueNames(['Groceries.md', 'groceries.md', 'Groceries.md', 'Plan.md'])).toEqual(['Groceries.md', 'groceries (2).md', 'Groceries (3).md', 'Plan.md']);
+    expect(uniqueNames(['Groceries (2).md', 'Groceries.md', 'Groceries.md'])).toEqual(['Groceries (2).md', 'Groceries.md', 'Groceries (3).md']);
+    expect(uniqueNames(['Café.md', 'Café.md'])).toEqual(['Café.md', 'Café (2).md']);
+    expect(uniqueNames(['.md', '.md'])).toEqual(['.md', '.md (2)']);
+  });
+
+  it('gives notes as a ZIP of one file each, in order, named and dated as their own downloads', () => {
+    const edited = new Date(2026, 10, 3, 9, 30).getTime();
+    const file = notesZip([note('text', 'Groceries', edited), note('Ideas\nmore'), note('other', 'Groceries')], 'md', DAY);
+    expect(file.name).toBe('notelet-notes-2026-12-07.zip');
+    expect(file.type).toBe('application/zip');
+    const entries = readZip(file.data);
+    expect(entries.map((entry) => entry.name)).toEqual(['Groceries.md', 'Ideas.md', 'Groceries (2).md']);
+    expect(entries.map((entry) => entry.text)).toEqual(['# Groceries\n\ntext\n', 'Ideas\\\nmore\n', '# Groceries\n\nother\n']);
+    expect(entries[0].date).toBe(((2026 - 1980) << 9) | (11 << 5) | 3);
+  });
+
+  it('gives to-dos as a ZIP of one file each, as .txt when asked', () => {
+    const file = todosZip([todo('Call back'), todo('Groceries', [{ id: 'a', text: 'Milk', done: true }])], 'txt', DAY);
+    expect(file.name).toBe('notelet-todos-2026-12-07.zip');
+    expect(readZip(file.data).map(({ name, text }) => ({ name, text }))).toEqual([
+      { name: 'Call back.txt', text: '- Call back\n' },
+      { name: 'Groceries.txt', text: 'Groceries\n- Milk\n' },
+    ]);
+  });
+
+  it('keeps a folder\'s dots out of the numbering, and numbers folders whole when asked', () => {
+    expect(uniqueNames(['notes/v1.2/Plan', 'notes/v1.2/Plan'])).toEqual(['notes/v1.2/Plan', 'notes/v1.2/Plan (2)']);
+    expect(uniqueNames(['docs.v2', 'docs.v2'], false)).toEqual(['docs.v2', 'docs.v2 (2)']);
+  });
+
+  it('names a site\'s page folders after their path, the home page "home", the same for notes and to-dos', () => {
+    const lists = [
+      { kind: 'notes', scope: 'site', key: 'example.com', items: [note('Site')] },
+      { kind: 'notes', scope: 'page', key: 'https://example.com/', items: [note('Home')] },
+      { kind: 'notes', scope: 'page', key: 'https://example.com/a/b:c', items: [note('Deep')] },
+      { kind: 'notes', scope: 'page', key: 'https://example.com/home', items: [note('Other home')] },
+      { kind: 'todos', scope: 'page', key: 'https://example.com/a/b:c', items: [todo('Do')] },
+    ];
+    const file = siteZip('example.com', lists, 'txt', DAY);
+    expect(file.name).toBe('notelet-example.com-2026-12-07.zip');
+    expect(readZip(file.data).map((entry) => entry.name)).toEqual([
+      'notes/Site.txt', 'notes/home/Home.txt', 'notes/a-b c/Deep.txt', 'notes/home (2)/Other home.txt', 'todos/a-b c/Do.txt',
+    ]);
   });
 });

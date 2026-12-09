@@ -315,6 +315,10 @@
     "message": "Download as .md",
     "description": "Menu item: downloads a note or to-do (or the selected ones) as a Markdown file. Keep \".md\" as is."
   },
+  "action_download_zip": {
+    "message": "Download as separate files (.zip)",
+    "description": "Selection-bar menu item: downloads the selected notes or to-dos as a ZIP archive holding one file per item. Keep \".zip\" as is."
+  },
   "selection_count_notes_one": {
     "message": "$COUNT$ note selected",
     "description": "How many notes are selected (shown and announced).",
@@ -1143,7 +1147,7 @@
   },
   "error_save_setting": {
     "message": "Couldn't save that setting.",
-    "description": "Failed to save a setting: whether the done to-dos are folded, or \"Copy notes as plain text\"."
+    "description": "Failed to save a setting: whether the done to-dos are folded, \"Copy notes as plain text\", or the format of the files in a ZIP download."
   },
   "toast_todos_deleted_one": {
     "message": "$COUNT$ to-do deleted.",
@@ -2091,6 +2095,16 @@
       }
     }
   },
+  "site_menu_download_zip": {
+    "message": "Download all as .zip ($COUNT$)",
+    "description": "Menu item of a site: downloads its notes and to-dos (its pages' too) as a ZIP holding one file each. COUNT is how many. Keep \".zip\" as is.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
   "site_menu_delete_notes": {
     "message": "Delete all notes ($COUNT$)",
     "description": "Menu item of a site: deletes its notes (its pages' too). COUNT is how many.",
@@ -2148,6 +2162,50 @@
       "counts": {
         "content": "$3",
         "example": "2 notes and 1 to-do"
+      }
+    }
+  },
+  "toast_site_downloading_one": {
+    "message": "Downloading $COUNTS$ from $SITE$ as “$NAME$”.",
+    "description": "Toast when a site's content is downloaded as a ZIP, shown on the click (before any \"Save as\" dialog). COUNTS is a single count (\"1 note\"), NAME the file name.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      },
+      "counts": {
+        "content": "$3",
+        "example": "1 note"
+      },
+      "name": {
+        "content": "$4",
+        "example": "notelet-example.com-2026-12-09.zip"
+      }
+    }
+  },
+  "toast_site_downloading_other": {
+    "message": "Downloading $COUNTS$ from $SITE$ as “$NAME$”.",
+    "description": "Toast when a site's content is downloaded as a ZIP, shown on the click (before any \"Save as\" dialog). COUNTS lists them (\"2 notes and 1 to-do\"), NAME the file name.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      },
+      "counts": {
+        "content": "$3",
+        "example": "2 notes and 1 to-do"
+      },
+      "name": {
+        "content": "$4",
+        "example": "notelet-example.com-2026-12-09.zip"
       }
     }
   },
@@ -2800,8 +2858,8 @@
     "description": "Settings section: export and import."
   },
   "settings_copy_title": {
-    "message": "Copy",
-    "description": "Title of a Settings section: options for copying notes and to-dos as text."
+    "message": "Copy and download",
+    "description": "Title of a Settings section: options for copying notes and to-dos as text, and for downloading them as files."
   },
   "settings_copy_plain_text": {
     "message": "Copy notes as plain text",
@@ -2810,6 +2868,22 @@
   "settings_copy_plain_text_hint": {
     "message": "Leaves out the formatting marks (**, #, >…). Unchecked, notes are copied as you typed them, which apps that understand Markdown paste formatted. To-dos are always copied as a list.",
     "description": "Hint under settings_copy_plain_text."
+  },
+  "settings_zip_format": {
+    "message": "Files in a ZIP download",
+    "description": "Label of a Settings radio group: the format of the files in \"Download as separate files (.zip)\" (action_download_zip)."
+  },
+  "settings_zip_format_md": {
+    "message": "Markdown (.md)",
+    "description": "Option of settings_zip_format. Keep \".md\" as is."
+  },
+  "settings_zip_format_txt": {
+    "message": "Plain text (.txt)",
+    "description": "Option of settings_zip_format. Keep \".txt\" as is."
+  },
+  "settings_zip_format_hint": {
+    "message": "\"Download as separate files (.zip)\", in Select mode's \"⋯\" menu, saves one file per note or to-do, in this format.",
+    "description": "Hint under settings_zip_format. The quoted name is action_download_zip."
   },
   "settings_appearance_title": {
     "message": "Appearance",
@@ -2938,12 +3012,12 @@
     "description": "Help paragraph. The quoted names are action_move_to_site and action_move_to_page."
   },
   "help_basics_copy": {
-    "message": "\"Copy\", in a note's or to-do's \"⋯\" menu, puts it on the clipboard. To copy several, press \"Select\", check them, then pick \"Copy\" in the \"⋯\" menu beside \"Delete\". To-dos are copied as a list, a \"- \" before each one and a checklist's items under its name, which most apps paste as a real list. Notes are copied as you typed them, Markdown included, unless \"Copy notes as plain text\" is checked in Settings (\"Copy\").",
+    "message": "\"Copy\", in a note's or to-do's \"⋯\" menu, puts it on the clipboard. To copy several, press \"Select\", check them, then pick \"Copy\" in the \"⋯\" menu beside \"Delete\". To-dos are copied as a list, a \"- \" before each one and a checklist's items under its name, which most apps paste as a real list. Notes are copied as you typed them, Markdown included, unless \"Copy notes as plain text\" is checked in Settings (\"Copy and download\").",
     "description": "Help paragraph. The quoted names are action_copy, button_select, settings_copy_plain_text and settings_copy_title. Keep \"- \" as is."
   },
   "help_basics_download": {
-    "message": "\"Download as .txt\" and \"Download as .md\", in the same menu, save it as a file. To download several as one file, select them, then pick a format in the \"⋯\" menu beside \"Delete\". A .txt file holds plain text, without Markdown marks. A .md file keeps them, for apps that read Markdown, and shows done to-dos checked (\"- [x] \").",
-    "description": "Help paragraph. The quoted names are action_download_txt and action_download_md. Keep \".txt\", \".md\" and \"- [x] \" as is."
+    "message": "\"Download as .txt\" and \"Download as .md\", in the same menu, save it as a file. To download several as one file, select them, then pick a format in the \"⋯\" menu beside \"Delete\". \"Download as separate files (.zip)\", in that menu, saves one file per item, together in a ZIP: .md files, or .txt files if picked in Settings (\"Copy and download\"). A .txt file holds plain text, without Markdown marks. A .md file keeps them, for apps that read Markdown, and shows done to-dos checked (\"- [x] \").",
+    "description": "Help paragraph. The quoted names are action_download_txt, action_download_md, action_download_zip and settings_copy_title. Keep \".txt\", \".md\", \"ZIP\" and \"- [x] \" as is."
   },
   "markdown_table_label": {
     "message": "Table: $COLUMNS$",
@@ -3008,8 +3082,8 @@
     "description": "Help paragraph. The quoted names are scope_tab_site, site_pages_toggle and label_current."
   },
   "help_find_sites": {
-    "message": "For every site at once, \"Manage by site\" here in Settings lists each site with notes or to-dos.",
-    "description": "Help paragraph. \"Manage by site\" is button_manage_sites."
+    "message": "For every site at once, \"Manage by site\" here in Settings lists each site with notes or to-dos. Its \"⋯\" menu can also download everything a site holds as a ZIP: one file per note or to-do, in a \"notes\" and a \"todos\" folder, with a folder for each page.",
+    "description": "Help paragraph. \"Manage by site\" is button_manage_sites. Keep \"ZIP\", \"notes\" and \"todos\" as is (they are folder names)."
   },
   "help_undo": {
     "message": "Deleted something by mistake?",

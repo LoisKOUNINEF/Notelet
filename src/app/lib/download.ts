@@ -3,10 +3,10 @@ import { runAction } from './actions.js';
 import type { ITextFile } from './file-names.js';
 import { translate } from './i18n.js';
 
-// Saves `text` as a file the browser downloads (to its downloads folder, or where the user picks):
+// Saves `data` (text, or bytes) as a file the browser downloads (to its downloads folder, or where the user picks):
 // a link to it, clicked. Needs no `downloads` permission.
-export function downloadFile(name: string, text: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+export function downloadFile(name: string, data: BlobPart, type: string): void {
+  const url = URL.createObjectURL(new Blob([data], { type }));
   const link = document.createElement('a');
   link.href = url;
   link.download = name;
@@ -28,7 +28,7 @@ export function downloadFile(name: string, text: string, type: string): void {
  */
 export async function downloadWithToast(file: ITextFile, downloading: string = translate('toast_downloading', file.name)): Promise<boolean> {
   const done = await runAction(translate('error_download'), async () => {
-    downloadFile(file.name, file.text, file.type);
+    downloadFile(file.name, file.data as BlobPart, file.type);
     return true;
   });
   if (done) notifierService.success(downloading);

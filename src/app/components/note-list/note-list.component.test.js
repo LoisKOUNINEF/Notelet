@@ -6,6 +6,8 @@ import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope
 import { localDate } from '#root/dist/src/app/lib/file-names.js';
 import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
+import { readZip } from '../../testing/unzip.js';
+import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
 import { busListenerCounts, deferred, keydown, KEYS, layOut as layOutItems, pointer, settle, resetAnnouncer, spoken, startPanel } from '../../testing/panel.js';
 
 // Isolated (nutin.config.js): <a11y-reorder> (every list's root) is defined in this file's own
@@ -325,12 +327,12 @@ describe('NoteListComponent - selecting', () => {
     expect($('.selection-bar__delete').disabled).toBe(true);
     expect($('.selection-bar__more').disabled).toBe(true);
     // Always Delete, "⋯" and Cancel: the other actions are in the menu, in the items' menu order.
-    expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['Delete', '⋯', 'Cancel']);
+    expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['⋯', 'Delete', 'Cancel']);
     expect($('.selection-bar__more').getAttribute('aria-label')).toBe('More actions for the selected notes');
     expect(document.getElementById('selection-menu').getAttribute('anchor')).toBe($('.selection-bar__more').id);
     // Notes can't be done.
     expect([...document.getElementById('selection-menu').querySelectorAll('[role="menuitem"]')].map((m) => m.textContent))
-      .toEqual(['Copy', 'Download as .txt', 'Download as .md', 'Move to this site']);
+      .toEqual(['Copy', 'Download as .txt', 'Download as .md', 'Download as separate files (.zip)', 'Move to this site']);
   });
 
   it('counts the selected notes in place, without re-rendering them', async () => {
@@ -411,6 +413,40 @@ describe('NoteListComponent - selecting', () => {
       expect(panel.toasts.at(-1)).toEqual({ message: `Downloading 2 notes as “notelet-notes-${localDate(new Date())}.md”.`, type: 'success' });
       expect(count()).toBe('2 notes selected');
       expect(await storedTexts()).toEqual(['C', 'B', 'A']);
+    } finally {
+      uninstallFakeDownloads();
+    }
+  });
+
+  it('downloads the selected notes as a ZIP of one .md file each, in the order shown, still selecting', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      $('.note-list__select').click();
+      box(notes[2]).click();
+      box(notes[0]).click();
+      action('download-zip').click();
+      await settle();
+
+      const name = `notelet-notes-${localDate(new Date())}.zip`;
+      expect((await downloads.files()).map(({ name, type }) => ({ name, type }))).toEqual([{ name, type: 'application/zip' }]);
+      expect(readZip((await downloads.bytes())[0]).map(({ name, text }) => ({ name, text }))).toEqual([{ name: 'C.md', text: 'C\n' }, { name: 'A.md', text: 'A\n' }]);
+      expect(panel.toasts.at(-1)).toEqual({ message: `Downloading 2 notes as “${name}”.`, type: 'success' });
+      expect(count()).toBe('2 notes selected');
+    } finally {
+      uninstallFakeDownloads();
+    }
+  });
+
+  it('puts .txt files in the ZIP when Settings say so', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      await settingsService.setZipFormat('txt');
+      $('.note-list__select').click();
+      box(notes[1]).click();
+      action('download-zip').click();
+      await settle();
+
+      expect(readZip((await downloads.bytes())[0]).map((entry) => entry.name)).toEqual(['B.txt']);
     } finally {
       uninstallFakeDownloads();
     }

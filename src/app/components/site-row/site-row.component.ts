@@ -6,6 +6,8 @@ import {
 } from '../../../core/index.js';
 import { announce } from 'a11y-elements/core';
 import { runAction } from '../../lib/actions.js';
+import { downloadWithToast } from '../../lib/download.js';
+import { siteZip } from '../../lib/file-names.js';
 import { editOnClick } from '../../lib/card-click.js';
 import { countsText, countsTotal, type ICounts } from '../../lib/counts.js';
 import { plural, translate } from '../../lib/i18n.js';
@@ -19,6 +21,7 @@ import { chromeApiService } from '../../services/chrome-api/chrome-api.service.j
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService, type IMovedSite, type RemovedItems } from '../../services/scope-store/scope-store.service.js';
+import { settingsService } from '../../services/settings/settings.service.js';
 import { ItemMenuComponent, type IMenuAction } from '../item-menu/item-menu.component.js';
 
 // What the site manager passes to each row, besides the site (see createCatalogComponents).
@@ -37,7 +40,7 @@ interface ISiteRowView {
   url: string;
 }
 
-type SiteMenuAction = 'open-tab' | 'move-site' | 'move-page' | 'delete-notes' | 'delete-todos';
+type SiteMenuAction = 'open-tab' | 'move-site' | 'move-page' | 'download-zip' | 'delete-notes' | 'delete-todos';
 
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ site, counts, current, url }: ISiteRowView) => html`__TEMPLATE_PLACEHOLDER__`;
@@ -45,7 +48,7 @@ const templateFn = ({ site, counts, current, url }: ISiteRowView) => html`__TEMP
 /**
  * One site in "Manage by site": its domain, how many notes and to-dos it holds (its pages'
  * included), when they were last edited, a "⋯" menu ("Open in a new tab", "Move all to this
- * site (n)", "Move all to this page (n)", "Delete all notes (n)", "Delete all to-dos (n)", each disabled
+ * site (n)", "Move all to this page (n)", "Download all as .zip (n)", "Delete all notes (n)", "Delete all to-dos (n)", each disabled
  * when there's nothing to do) and a "Delete all" for everything. Moves go to the active tab's
  * site or page, and are undoable; deletes are asked first and undoable. Another site's card opens its home page in
  * the active tab, like a page in "Pages on this site".
@@ -101,6 +104,7 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
       { value: 'open-tab', label: translate('menu_open_new_tab'), disabled: this.config.current },
       { value: 'move-site', label: translate('site_menu_move_to_site', all), disabled: !this._canMove },
       { value: 'move-page', label: translate('site_menu_move_to_page', all), disabled: !this._canMove },
+      { value: 'download-zip', label: translate('site_menu_download_zip', all) },
       { value: 'delete-notes', label: translate('site_menu_delete_notes', notes), disabled: notes === 0 },
       { value: 'delete-todos', label: translate('site_menu_delete_todos', todos), disabled: todos === 0 },
     ];
@@ -111,6 +115,7 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
       case 'open-tab': void this.openInNewTab(); break;
       case 'move-site': void this.moveTo('site'); break;
       case 'move-page': void this.moveTo('page'); break;
+      case 'download-zip': void this.downloadAll(); break;
       case 'delete-notes': void this.deleteKind('notes'); break;
       case 'delete-todos': void this.deleteKind('todos'); break;
     }
@@ -148,6 +153,18 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
       translate('error_move_them_back'),
       'success',
     );
+  }
+
+  // "Download all as .zip": everything on the site, its pages' included, one file each (see siteZip).
+  // Read when picked, as moveTo(): the counts in the toast are what the file holds.
+  private async downloadAll(): Promise<void> {
+    const { site } = this._site;
+    const lists = await runAction(translate('error_download'), () => scopeStoreService.listSiteLists(site));
+    if (!lists || lists.length === 0) return;
+    const counts = { notes: 0, todos: 0 };
+    for (const list of lists) counts[list.kind] += list.items.length;
+    const file = siteZip(site, lists, settingsService.zipFormat);
+    await downloadWithToast(file, plural('toast_site_downloading', countsTotal(counts), site, countsText(counts), file.name));
   }
 
   // @ts-ignore : function used in HTML template

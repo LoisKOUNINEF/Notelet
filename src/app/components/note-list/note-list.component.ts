@@ -6,7 +6,7 @@ import {
 import { runAction } from '../../lib/actions.js';
 import { plural, translate } from '../../lib/i18n.js';
 import type { MessageKey } from '../../lib/message-keys.js';
-import { notesFile, type ITextFile } from '../../lib/file-names.js';
+import { notesFile, notesZip, type ITextFile } from '../../lib/file-names.js';
 import { notesText, type TextFormat } from '../../lib/plain-text.js';
 import { inOrder } from '../../lib/unchanged.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
@@ -121,6 +121,10 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
 
   protected textFile(notes: INote[], format: TextFormat): ITextFile {
     return notesFile(notes, format);
+  }
+
+  protected zipFile(notes: INote[]): ITextFile {
+    return notesZip(notes, settingsService.zipFormat);
   }
 
   // @ts-ignore : function used in HTML template

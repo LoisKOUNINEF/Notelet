@@ -1,4 +1,5 @@
 import { AppEventBus, Service } from '../../../core/index.js';
+import type { TextFormat } from '../../lib/plain-text.js';
 import { chromeApiService } from '../chrome-api/chrome-api.service.js';
 
 interface ISettings {
@@ -13,6 +14,8 @@ interface ISettings {
   theme: ThemeName;
   // "Copy notes as plain text": Copy leaves out their Markdown marks (see lib/plain-text.ts).
   copyPlainText: boolean;
+  // "Files in a ZIP download": the format of each file in "Download as separate files (.zip)".
+  zipFormat: TextFormat;
 }
 
 type SettingName = keyof ISettings;
@@ -21,7 +24,7 @@ type SettingName = keyof ISettings;
 const SETTINGS_AREA: StorageAreaName = 'local';
 // Each setting is its own storage item (`settings:storageArea`...)
 const KEY_PREFIX = 'settings:';
-const DEFAULTS: ISettings = { storageArea: 'local', doneExpanded: false, contentKind: 'notes', sitesOrder: 'recent', theme: 'system', copyPlainText: false };
+const DEFAULTS: ISettings = { storageArea: 'local', doneExpanded: false, contentKind: 'notes', sitesOrder: 'recent', theme: 'system', copyPlainText: false, zipFormat: 'md' };
 const NAMES = Object.keys(DEFAULTS) as SettingName[];
 
 // What each setting may hold: anything else stored (a hand edit, an older version) is ignored.
@@ -32,6 +35,7 @@ const VALID: { [N in SettingName]: (value: unknown) => value is ISettings[N] } =
   sitesOrder: (value): value is SitesOrder => value === 'recent' || value === 'oldest' || value === 'az' || value === 'za',
   theme: (value): value is ThemeName => value === 'system' || value === 'light' || value === 'dark',
   copyPlainText: (value): value is boolean => typeof value === 'boolean',
+  zipFormat: (value): value is TextFormat => value === 'md' || value === 'txt',
 };
 
 export class SettingsService extends Service<SettingsService> {
@@ -70,6 +74,10 @@ export class SettingsService extends Service<SettingsService> {
 
   public get copyPlainText(): boolean {
     return this._settings.copyPlainText;
+  }
+
+  public get zipFormat(): TextFormat {
+    return this._settings.zipFormat;
   }
 
   public async init(): Promise<void> {
@@ -118,6 +126,10 @@ export class SettingsService extends Service<SettingsService> {
 
   public setCopyPlainText(copyPlainText: boolean): Promise<void> {
     return this.save('copyPlainText', copyPlainText);
+  }
+
+  public setZipFormat(zipFormat: TextFormat): Promise<void> {
+    return this.save('zipFormat', zipFormat);
   }
 
   private save<N extends SettingName>(name: N, value: ISettings[N]): Promise<void> {

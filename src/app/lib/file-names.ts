@@ -1,11 +1,14 @@
 import { isChecklist } from '../services/scope-store/scope-items.js';
+import type { ISiteList } from '../services/scope-store/scope-store.service.js';
 import { firstLine, noteLine } from './labels.js';
 import { notesFileText, todosFileText, type TextFormat } from './plain-text.js';
+import { pageLabelOf } from './scope-keys.js';
+import { zip } from './zip.js';
 
-// A file to download: its name, its text and its MIME type (see lib/download.ts).
+// A file to download: its name, its content (text, or a ZIP's bytes) and its MIME type (see lib/download.ts).
 export interface ITextFile {
   name: string;
-  text: string;
+  data: string | Uint8Array;
   type: string;
 }
 
@@ -30,9 +33,13 @@ const RESERVED = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$/i;
  * Neither is translated: file names are identifiers, as the backup's `notelet-` prefix.
  */
 export function fileName(base: string, extension: TextFormat | 'json', fallback: string): string {
-  let name = cut(base.replace(FORBIDDEN, ' ').replace(/\s+/g, ' ').trim(), NAME_LENGTH).replace(/^[\s.]+|[\s.]+$/g, '');
-  if (RESERVED.test(name.split('.')[0] ?? '')) name = `${name}_`;
-  return `${name || fallback}.${extension}`;
+  return `${cleanName(base) || fallback}.${extension}`;
+}
+
+// `base` as a file or folder name, without its extension (see fileName): '' when nothing is left.
+function cleanName(base: string): string {
+  const name = cut(base.replace(FORBIDDEN, ' ').replace(/\s+/g, ' ').trim(), NAME_LENGTH).replace(/^[\s.]+|[\s.]+$/g, '');
+  return name && RESERVED.test(name.split('.')[0] ?? '') ? `${name}_` : name;
 }
 
 // A day as YYYY-MM-DD, in the user's time zone.
@@ -50,7 +57,7 @@ export function notesFile(notes: INote[], format: TextFormat, now: Date = new Da
   const base = only ? only.name?.trim() || noteLine(only.text) : '';
   return {
     name: fileName(base, format, `notelet-${only ? 'note' : 'notes'}-${localDate(now)}`),
-    text: notesFileText(notes, format),
+    data: notesFileText(notes, format),
     type: TYPES[format],
   };
 }
@@ -61,9 +68,79 @@ export function todosFile(todos: ITodo[], format: TextFormat, now: Date = new Da
   const kind = only ? (isChecklist(only) ? 'checklist' : 'todo') : 'todos';
   return {
     name: fileName(only ? firstLine(only.text) : '', format, `notelet-${kind}-${localDate(now)}`),
-    text: todosFileText(todos, format),
+    data: todosFileText(todos, format),
     type: TYPES[format],
   };
+}
+
+/**
+ * Notes as a ZIP of one file each, in the order given: each the file its own download gives (see
+ * notesFile), dated by its last edit, names made unique (uniqueNames). `notelet-notes-YYYY-MM-DD.zip`.
+ */
+export function notesZip(notes: INote[], format: TextFormat, now: Date = new Date()): ITextFile {
+  return archive(`notelet-notes-${localDate(now)}.zip`, notes.map((note) => ({ folder: '', file: notesFile([note], format, now), modified: note.updatedAt })));
+}
+
+// To-dos as a ZIP of one file each (a checklist with its items), as notesZip.
+export function todosZip(todos: ITodo[], format: TextFormat, now: Date = new Date()): ITextFile {
+  return archive(`notelet-todos-${localDate(now)}.zip`, todos.map((todo) => ({ folder: '', file: todosFile([todo], format, now), modified: todo.updatedAt })));
+}
+
+/**
+ * Everything a site holds, its pages' included ("Download all as .zip" in Manage by site), as a
+ * ZIP of one file each: `notes/` then `todos/`, the site's own at the top of each, then a folder
+ * per page, named after its path (`docs-install`, `home` for the home page), the same in both.
+ * `lists` as listSiteLists() gives them. `notelet-<site>-YYYY-MM-DD.zip`.
+ */
+export function siteZip(site: string, lists: ISiteList[], format: TextFormat, now: Date = new Date()): ITextFile {
+  const pageKeys = [...new Set(lists.filter((list) => list.scope === 'page').map((list) => list.key))];
+  const folderNames = uniqueNames(pageKeys.map(pageFolder), false);
+  const folders = new Map(pageKeys.map((key, index) => [key, folderNames[index] as string]));
+  const entries = (['notes', 'todos'] as const).flatMap((kind) => lists.filter((list) => list.kind === kind).flatMap((list) => {
+    const folder = `${kind}/${list.scope === 'page' ? `${folders.get(list.key)}/` : ''}`;
+    return list.kind === 'notes'
+      ? list.items.map((note) => ({ folder, file: notesFile([note], format, now), modified: note.updatedAt }))
+      : list.items.map((todo) => ({ folder, file: todosFile([todo], format, now), modified: todo.updatedAt }));
+  }));
+  return archive(`notelet-${cleanName(site) || 'site'}-${localDate(now)}.zip`, entries);
+}
+
+// A page's folder in a site's ZIP: its path, "/" made "-" ("/docs/install" → "docs-install").
+function pageFolder(key: string): string {
+  return cleanName(pageLabelOf(key).replace(/^\//, '').replace(/\//g, '-')) || 'home';
+}
+
+// Paths made unique (uniqueNames), each entry in its folder ('' or "notes/docs/").
+function archive(name: string, items: { folder: string; file: ITextFile; modified: number }[]): ITextFile {
+  const paths = uniqueNames(items.map(({ folder, file }) => `${folder}${file.name}`));
+  const encoder = new TextEncoder();
+  return {
+    name,
+    data: zip(items.map(({ file, modified }, index) => ({
+      name: paths[index] as string,
+      data: typeof file.data === 'string' ? encoder.encode(file.data) : file.data,
+      modified: new Date(modified),
+    }))),
+    type: 'application/zip',
+  };
+}
+
+/**
+ * The same names, a repeated one numbered as browsers do ("Groceries.md", "Groceries (2).md"),
+ * compared as Windows and macOS do: case and Unicode normalization ignored.
+ */
+export function uniqueNames(names: string[], extensions = true): string[] {
+  const taken = new Set<string>();
+  const key = (name: string) => name.normalize('NFC').toLowerCase();
+  return names.map((name) => {
+    // The number goes before the extension, never into a folder ("notes/v1.2/Plan.md").
+    const dot = extensions ? name.lastIndexOf('.') : -1;
+    const [stem, extension] = dot > name.lastIndexOf('/') + 1 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
+    let unique = name;
+    for (let n = 2; taken.has(key(unique)); n++) unique = `${stem} (${n})${extension}`;
+    taken.add(key(unique));
+    return unique;
+  });
 }
 
 // The text's first `max` characters (not UTF-16 units: an emoji stays whole), at the last word

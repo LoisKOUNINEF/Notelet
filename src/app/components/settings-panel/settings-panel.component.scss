@@ -57,6 +57,11 @@
   font-weight: var(--a11y-select-label-font-weight, 600);
 }
 
+.settings-panel__color-text-font-regular {
+  color: var(--a11y-select-color-text);
+  font-size: 1rem;
+}
+
 .settings-panel__section {
   display: grid;
   gap: var(--space-2);

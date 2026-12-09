@@ -7,6 +7,7 @@ import { settingsService } from '#root/dist/src/app/services/settings/settings.s
 import { localDate } from '#root/dist/src/app/lib/file-names.js';
 import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
+import { readZip } from '../../testing/unzip.js';
 import { keydown, KEYS, layOut as layOutItems, pointer, settle, resetAnnouncer, spoken, startPanel, typeInto } from '../../testing/panel.js';
 import { todo } from '../../testing/fixtures.js';
 
@@ -773,10 +774,10 @@ describe('TodoListComponent - selecting', () => {
     const clipboard = installFakeClipboard();
     try {
       $('.todo-list__select').click();
-      expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['Delete', '⋯', 'Cancel']);
+      expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['⋯', 'Delete', 'Cancel']);
       expect($('.selection-bar__more').getAttribute('aria-label')).toBe('More actions for the selected to-dos');
       expect([...document.getElementById('selection-menu').querySelectorAll('[role="menuitem"]')].map((m) => m.textContent))
-        .toEqual(['Copy', 'Download as .txt', 'Download as .md', 'Mark as done', 'Move to this site']);
+        .toEqual(['Copy', 'Download as .txt', 'Download as .md', 'Download as separate files (.zip)', 'Mark as done', 'Move to this site']);
       expect($('.selection-bar__more').disabled).toBe(true);
       box(byText('Done C')).click();
       box(byText('Open B')).click();
@@ -837,6 +838,24 @@ describe('TodoListComponent - selecting', () => {
       ]);
       expect(panel.toasts.at(-1)).toEqual({ message: `Downloading 3 to-dos as “${name}.txt”.`, type: 'success' });
       expect($('.selection-bar__count').textContent).toBe('3 to-dos selected');
+    } finally {
+      uninstallFakeDownloads();
+    }
+  });
+
+  it('downloads open and done ones as a ZIP of one task-list file each, in the order shown', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      $('.todo-list__select').click();
+      box(byText('Done C')).click();
+      box(byText('Open A')).click();
+      action('download-zip').click();
+      await settle();
+
+      expect((await downloads.files())[0].name).toBe(`notelet-todos-${localDate(new Date())}.zip`);
+      expect(readZip((await downloads.bytes())[0]).map(({ name, text }) => ({ name, text })))
+        .toEqual([{ name: 'Open A.md', text: '- [ ] Open A\n' }, { name: 'Done C.md', text: '- [x] Done C\n' }]);
+      expect($('.selection-bar__count').textContent).toBe('2 to-dos selected');
     } finally {
       uninstallFakeDownloads();
     }

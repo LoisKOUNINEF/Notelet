@@ -152,6 +152,8 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
   protected abstract clipboardText(items: T[]): string;
   // The file the selection bar's "Download" saves for these items (see lib/file-names.ts).
   protected abstract textFile(items: T[], format: TextFormat): ITextFile;
+  // The ZIP its "Download as separate files (.zip)" saves: one file per item (see lib/file-names.ts).
+  protected abstract zipFile(items: T[]): ITextFile;
 
   // An item is being picked up and moved, or dragged: updates wait.
   protected get reordering(): boolean {
@@ -220,6 +222,7 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
         onMove: () => void this.moveSelected(),
         onCopy: () => void this.copySelected(),
         onDownload: (format) => void this.downloadSelected(format),
+        onDownloadZip: () => void this.downloadSelected('zip'),
         onCancel: () => this.stopSelecting([SELECT_BUTTON]),
       })),
       keep: `selection-${this._selectionRound}`,
@@ -310,10 +313,11 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
   }
 
   // One file, in the order shown, as for Copy. Selecting goes on, focus back on "⋯", as for Copy.
-  private async downloadSelected(format: TextFormat): Promise<void> {
+  // "zip": one file per item, in a ZIP.
+  private async downloadSelected(format: TextFormat | 'zip'): Promise<void> {
     const picked = this.selectedItems();
     if (picked.length === 0) return;
-    const file = this.textFile(picked, format);
+    const file = format === 'zip' ? this.zipFile(picked) : this.textFile(picked, format);
     await downloadWithToast(file, plural(LIST_MESSAGES[this._settings.kind].downloading, picked.length, file.name));
   }
 

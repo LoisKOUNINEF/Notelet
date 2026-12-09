@@ -5,7 +5,8 @@
 //   beforeEach(() => { downloads = installFakeDownloads(); });
 //   afterEach(() => uninstallFakeDownloads());
 //
-// `await downloads.files()` gives each file downloaded so far, `{ name, type, text }`, in order.
+// `await downloads.files()` gives each file downloaded so far, `{ name, type, text }`, in order,
+// and `await downloads.bytes()` their bytes (for a ZIP).
 // Set `downloads.failNext = new Error(...)` to have the next one throw, as `createObjectURL` can.
 //
 // App code reads the global `URL`, which in the test runner is Node's own (jsdom's is
@@ -23,6 +24,10 @@ export function installFakeDownloads() {
     revoked: [],
     async files() {
       return Promise.all(saved.map(async ({ name, blob }) => ({ name, type: blob.type, text: await blob.text() })));
+    },
+    // Each file's bytes, for a ZIP.
+    async bytes() {
+      return Promise.all(saved.map(async ({ blob }) => new Uint8Array(await blob.arrayBuffer())));
     },
   };
   const originals = urls().map((URL) => [URL, URL.createObjectURL, URL.revokeObjectURL]);

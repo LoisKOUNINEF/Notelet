@@ -76,6 +76,15 @@
         </a11y-checkbox>
         <p class="settings-panel__option-hint" id="settings-copy-plain-text-hint">${translate('settings_copy_plain_text_hint')}</p>
       </div>
+      <p class="settings-panel__color-text-font-regular" id="settings-zip-format-label">${translate('settings_zip_format')}</p>
+      <a11y-radio-group class="settings-panel__group" aria-labelledby="settings-zip-format-label" aria-describedby="settings-zip-format-hint">
+        ${nutinFor(zipFormats, (format) => html`
+        <label class="settings-panel__option">
+          <input type="radio" tabindex="0" name="zip-format" value="${format.value}" ${format.checked ? raw('checked') : ''} data-event="change:_setZipFormat:@value">
+          <span class="settings-panel__option-label">${format.label}</span>
+        </label>`)}
+      </a11y-radio-group>
+      <p class="settings-panel__option-hint" id="settings-zip-format-hint">${translate('settings_zip_format_hint')}</p>
     </div>
   </div>
 

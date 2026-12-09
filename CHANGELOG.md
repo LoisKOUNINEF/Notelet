@@ -14,7 +14,7 @@
 
 - Copy notes and to-dos to the clipboard: "Copy" is the first item of each note's and to-do's "⋯" menu, and "Copy" in the selection bar's "⋯" menu copies everything selected at once.
   - To-dos are copied as a Markdown list (`- Buy milk`), which most apps paste as a real list. A checklist is its name followed by its items, done ones included; in a selection, its items are nested under its name.
-  - Notes are copied as typed, Markdown included, with their name and a blank line first. Settings → "Copy" → "Copy notes as plain text" leaves out the Markdown marks instead.
+  - Notes are copied as typed, Markdown included, with their name and a blank line first. Settings → "Copy and download" → "Copy notes as plain text" leaves out the Markdown marks instead.
   - The selected items are copied in the order shown (open to-dos, then done ones). Copying doesn't end Select mode, so Copy then Delete works as a cut.
   - Done to-dos now have a "⋯" menu too, with only "Copy".
   - Uses `navigator.clipboard` from the click itself, so no new permission is needed. A refusal (e.g. the panel isn't focused) shows "Couldn't copy to the clipboard."
@@ -24,6 +24,9 @@
   - `.md` reads the same in other Markdown apps as in Notelet.
   - A single item's file is named after its name or first line, cleaned up for every system (no `/ : * ? " < > |`, no dot at the end, not a name Windows reserves such as `CON`, at most 50 characters). Several items, or a name left empty, give `notelet-notes-YYYY-MM-DD.md` (or `note`, `todo`, `checklist`, `todos`).
   - The selected items are downloaded in the order shown, and Select mode stays on, as with Copy. No new permission: the file is a Blob link, as for the backup.
+  - "Download as separate files (.zip)", in the selection bar's "⋯" menu, saves one file per selected note or to-do, in a single ZIP named `notelet-notes-YYYY-MM-DD.zip` (or `todos`). One archive avoids the browser's "multiple downloads" prompt. Its files are `.md`, or `.txt` with Settings → "Copy and download" → "Files in a ZIP download".
+  - Written in-house (`lib/zip.ts`, files stored without compression, UTF-8 names): no new dependency.
+  - Settings → "Manage by site": each site's "⋯" menu has "Download all as .zip (n)". It saves everything the site holds, its pages' included, one file each: a `notes` and a `todos` folder, the site's own items at their top, and a folder per page, named after its path. The archive is `notelet-<site>-YYYY-MM-DD.zip`, and its files follow the same "Files in a ZIP download" setting.
 
 ### Changes
 
@@ -33,9 +36,7 @@
   - Sync storage sizes are written with the language's decimal separator.
   - Message keys are typed, so a missing or misspelled key fails `tsc`.
 
-- Select mode's bar always shows three buttons: "Delete", a "⋯" menu and "Cancel". The menu holds the other actions in the same order as each item's "⋯" menu.
-
-- The Settings section "Copy and download" is now "Copy": downloading has no setting.
+- Select mode's bar always shows three buttons: a "⋯" menu, "Delete" and "Cancel", in the order of a site's in "Manage by site". The menu holds the other actions in the same order as each item's "⋯" menu.
 
 - Reordering notes and to-dos uses a11y-elements' `<a11y-reorder>` instead of Notelet's own code, and every step is announced through a11y-elements' `announce()`.
 

@@ -334,14 +334,14 @@ describe('SettingsPanelComponent', () => {
 
   it('copy: offers "Copy notes as plain text", unchecked, described by its hint', () => {
     const box = copyBox();
-    expect(section('Copy').contains(box)).toBe(true);
+    expect(section('Copy and download').contains(box)).toBe(true);
     expect(box.closest('a11y-checkbox').getAttribute('label')).toBe('Copy notes as plain text');
     expect(box.checked).toBe(false);
     expect(document.getElementById(box.getAttribute('aria-describedby')).textContent).toContain('formatting marks');
   });
 
   it('copy: saves "Copy notes as plain text" right away, keeping the focus on it', async () => {
-    toggle('Copy').click();
+    toggle('Copy and download').click();
     copyBox().focus();
     await checkCopy(true);
 
@@ -363,6 +363,44 @@ describe('SettingsPanelComponent', () => {
     expect(settingsService.copyPlainText).toBe(false);
     expect(copyBox().checked).toBe(false);
     expect(panel.toasts.at(-1).type).toBe('error');
+    expect(panel.toasts.at(-1).message).toContain('Couldn\'t save that setting.');
+  });
+
+  const zipRadio = (value) => $(`input[name="zip-format"][value="${value}"]`);
+  const pickZip = async (value) => {
+    zipRadio(value).checked = true;
+    zipRadio(value).dispatchEvent(new window.Event('change', { bubbles: true }));
+    await settle();
+  };
+
+  it('zip: offers the format of the files in a ZIP download, .md by default, in a labelled group', () => {
+    const group = zipRadio('md').closest('a11y-radio-group');
+    expect(section('Copy and download').contains(group)).toBe(true);
+    expect(document.getElementById(group.getAttribute('aria-labelledby')).textContent).toBe('Files in a ZIP download');
+    expect($$('input[name="zip-format"]').map((input) => input.closest('label').textContent.trim())).toEqual(['Markdown (.md)', 'Plain text (.txt)']);
+    expect(zipRadio('md').checked).toBe(true);
+  });
+
+  it('zip: saves the format right away, keeping the focus on it', async () => {
+    toggle('Copy and download').click();
+    zipRadio('txt').focus();
+    await pickZip('txt');
+    expect(settingsService.zipFormat).toBe('txt');
+    expect(panel.fake.storage.local.data.get('settings:zipFormat')).toBe('txt');
+    expect(document.activeElement).toBe(zipRadio('txt'));
+  });
+
+  it('zip: follows the format changed in another window', async () => {
+    await panel.fake.storage.local.set({ 'settings:zipFormat': 'txt' });
+    expect(zipRadio('txt').checked).toBe(true);
+    expect(zipRadio('md').checked).toBe(false);
+  });
+
+  it('zip: says when the format couldn\'t be saved, and puts the choice back', async () => {
+    panel.fake.storage.local.failNextSet = new Error('Quota exceeded');
+    await silenceConsole('error', () => pickZip('txt'));
+    expect(settingsService.zipFormat).toBe('md');
+    expect(zipRadio('md').checked).toBe(true);
     expect(panel.toasts.at(-1).message).toContain('Couldn\'t save that setting.');
   });
 

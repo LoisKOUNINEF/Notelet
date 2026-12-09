@@ -1,6 +1,8 @@
 import {
   html,
   // @ts-ignore : function used in HTML template
+  nutinFor,
+  // @ts-ignore : function used in HTML template
   nutinIf,
   // @ts-ignore : function used in HTML template
   raw,
@@ -18,6 +20,7 @@ import {
   markdownCheatSheet,
 } from '../../lib/markdown-help.js';
 import type { MessageKey } from '../../lib/message-keys.js';
+import type { TextFormat } from '../../lib/plain-text.js';
 import {
   // @ts-ignore : function used in HTML template
   altModifierKey,
@@ -55,6 +58,8 @@ interface ISettingsPanelView {
   themes: IThemeOption[];
   // "Copy notes as plain text" (see lib/plain-text.ts).
   copyPlainText: boolean;
+  // "Files in a ZIP download": .md or .txt (see lib/file-names.ts).
+  zipFormats: IZipFormatOption[];
   busy: boolean;
   // The option picked but not applied yet.
   pending: StorageAreaName | null;
@@ -64,7 +69,7 @@ interface ISettingsPanelView {
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ open, areas, themes, copyPlainText, busy, pending, browser, syncConfirm }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ open, areas, themes, copyPlainText, zipFormats, busy, pending, browser, syncConfirm }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Where the focus goes when the settings open, and back from "Manage by site".
 export const SETTINGS_TITLE = '#settings-title';
@@ -95,6 +100,17 @@ const THEME_OPTIONS: { value: ThemeName; label: MessageKey }[] = [
   { value: 'system', label: 'theme_system' },
   { value: 'light', label: 'theme_light' },
   { value: 'dark', label: 'theme_dark' },
+];
+
+interface IZipFormatOption {
+  value: TextFormat;
+  label: string;
+  checked: boolean;
+}
+
+const ZIP_FORMAT_OPTIONS: { value: TextFormat; label: MessageKey }[] = [
+  { value: 'md', label: 'settings_zip_format_md' },
+  { value: 'txt', label: 'settings_zip_format_txt' },
 ];
 
 function areaOptions(browser: BrowserName): Omit<IAreaOption, 'checked'>[] {
@@ -134,6 +150,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
     this.listen('settings-changed', () => {
       this.showTheme(settingsService.theme);
       this.showCopyPlainText(settingsService.copyPlainText);
+      this.showZipFormat(settingsService.zipFormat);
     });
   }
 
@@ -163,6 +180,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
       areas: areaOptions(browser).map((area) => ({ ...area, checked: area.value === selected })),
       themes: THEME_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.theme })),
       copyPlainText: settingsService.copyPlainText,
+      zipFormats: ZIP_FORMAT_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.zipFormat })),
     };
   }
 
@@ -211,6 +229,21 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
   private showCopyPlainText(checked: boolean): void {
     const input = this.element.querySelector<HTMLInputElement>('input[name="copy-plain-text"]');
     if (input) input.checked = checked;
+  }
+
+  // @ts-ignore : function used in HTML template
+  private async _setZipFormat(value: string): Promise<void> {
+    const format = ZIP_FORMAT_OPTIONS.find((option) => option.value === value)?.value;
+    if (!format) return;
+    await runAction(translate('error_save_setting'), () => settingsService.setZipFormat(format), {
+      onError: () => { if (!this.isDestroyed) this.showZipFormat(settingsService.zipFormat); },
+    });
+  }
+
+  private showZipFormat(format: TextFormat): void {
+    for (const input of this.element.querySelectorAll<HTMLInputElement>('input[name="zip-format"]')) {
+      input.checked = input.value === format;
+    }
   }
 
   // @ts-ignore : function used in HTML template
