@@ -18,6 +18,13 @@
   flex: 1;
 }
 
+.note-editor__hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
 .note-editor__hint {
   color: var(--color-text-muted);
   font-size: 0.75rem;

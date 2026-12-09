@@ -27,6 +27,25 @@ export function overflowsOneLine(element: HTMLElement): boolean {
 }
 
 /**
+ * Makes each `selector` element in `root` that scrolls sideways (a wide table) reachable by
+ * keyboard, to scroll it with the arrow keys: a region named by `label`, in the Tab order. Only
+ * while it overflows: one that fits adds no Tab stop. Call again when the width changes.
+ */
+export function fitScrollers(root: ParentNode, selector: string, label: (element: HTMLElement) => string): void {
+  root.querySelectorAll<HTMLElement>(selector).forEach((element) => {
+    if (element.scrollWidth > element.clientWidth) {
+      element.tabIndex = 0;
+      element.setAttribute('role', 'region');
+      element.setAttribute('aria-label', label(element));
+    } else {
+      element.removeAttribute('tabindex');
+      element.removeAttribute('role');
+      element.removeAttribute('aria-label');
+    }
+  });
+}
+
+/**
  * Calls `measure` each time `element`'s width changes, until the returned function is called.
  * Its height doesn't count: what a measure shows or moves (an arrow, a row of actions) changes
  * only that, so it can't set the measure off again. Without ResizeObserver (jsdom), never.

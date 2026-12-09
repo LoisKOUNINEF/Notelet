@@ -2701,6 +2701,46 @@
     "message": "Help",
     "description": "Settings section: how Notelet works."
   },
+  "markdown_toggle": {
+    "message": "Formatting",
+    "description": "Small button beside the keyboard hint of the note composer and editor: shows or hides the cheat sheet of the formatting (Markdown) notes understand."
+  },
+  "markdown_example_bold": {
+    "message": "Bold",
+    "description": "Markdown cheat sheet: example word, shown as typed between ** and shown in bold."
+  },
+  "markdown_example_italic": {
+    "message": "Italic",
+    "description": "Markdown cheat sheet: example word, shown as typed between * and shown in italics."
+  },
+  "markdown_example_code": {
+    "message": "Code",
+    "description": "Markdown cheat sheet: example word, shown as typed between backticks and shown as code."
+  },
+  "markdown_example_link": {
+    "message": "Link",
+    "description": "Markdown cheat sheet: example word, shown as typed as [Link](https://example.com) and shown as a link."
+  },
+  "markdown_example_heading": {
+    "message": "Heading",
+    "description": "Markdown cheat sheet: example word, shown as typed after \"# \" and shown as a heading."
+  },
+  "markdown_example_bullet": {
+    "message": "List item",
+    "description": "Markdown cheat sheet: example text, shown as typed after \"- \" and shown as a bulleted list."
+  },
+  "markdown_example_numbered": {
+    "message": "Numbered item",
+    "description": "Markdown cheat sheet: example text, shown as typed after \"1. \" and shown as a numbered list."
+  },
+  "markdown_example_quote": {
+    "message": "Quote",
+    "description": "Markdown cheat sheet: example word, shown as typed after \"> \" and shown as a quote."
+  },
+  "markdown_example_escaped": {
+    "message": "Not italic",
+    "description": "Markdown cheat sheet: example text, shown as typed between \\* (a backslash keeps a mark as typed) and shown with its asterisks, not in italics."
+  },
   "help_basics": {
     "message": "Page or site? Notes or to-dos?",
     "description": "Title of a Help fold-out."
@@ -2720,6 +2760,24 @@
   "help_basics_scope": {
     "message": "Page notes and to-dos show on that page only. Site notes show on every page of the site (note: a subdomain is a site of its own). \"Move to this site\" or \"Move to this page\", in a note's or to-do's \"⋯\" menu, switches it between the two.",
     "description": "Help paragraph. The quoted names are action_move_to_site and action_move_to_page."
+  },
+  "markdown_table_label": {
+    "message": "Table: $COLUMNS$",
+    "description": "Accessible name of a table in a note that is too wide for the panel, reached with Tab to scroll it with the arrow keys. COLUMNS lists its column names.",
+    "placeholders": {
+      "columns": {
+        "content": "$1",
+        "example": "Option, Size, Fit"
+      }
+    }
+  },
+  "help_markdown": {
+    "message": "Formatting notes",
+    "description": "Title of a Help fold-out."
+  },
+  "help_markdown_text": {
+    "message": "Notes understand a little Markdown: type the marks below and the note shows the formatting once saved. Line breaks and blank lines stay as you typed them, links open in a new tab, and a backslash before a mark keeps it as typed. Tables work too: a row of column names, then a line such as | --- | --- |, then one row per line. To-dos and checklists stay plain text.",
+    "description": "Help paragraph, followed by the Markdown cheat sheet."
   },
   "help_checklists": {
     "message": "Checklists",

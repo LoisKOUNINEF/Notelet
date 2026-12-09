@@ -9,6 +9,11 @@ import { blockForm, formKeys, requireElement, requireText } from '../../lib/dom.
 import { getDraft, setDraft } from '../../lib/drafts.js';
 import { translate } from '../../lib/i18n.js';
 import { noteMessage } from '../../lib/labels.js';
+import {
+  // @ts-ignore : function used in HTML template
+  markdownCheatSheet,
+  toggleCheatSheet,
+} from '../../lib/markdown-help.js';
 import { submitShortcut } from '../../lib/platform.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 
@@ -19,13 +24,15 @@ export interface INoteComposerConfig {
 
 interface INoteComposerView {
   label: string;
+  // The Markdown cheat sheet's id: one composer per scope.
+  helpId: string;
   draft: string;
   // The note list is selecting notes: nothing can be added meanwhile (see setSelecting).
   blocked: boolean;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ label, draft, blocked }: INoteComposerView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ label, helpId, draft, blocked }: INoteComposerView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Its text field: where the focus goes once a note leaves the list.
 export const NOTE_COMPOSER_INPUT = '.note-composer__input';
@@ -49,6 +56,7 @@ export class NoteComposerComponent extends Component<HTMLElement, INoteComposerV
       mountTarget,
       config: {
         label: translate(scope === 'page' ? 'note_composer_label_page' : 'note_composer_label_site'),
+        helpId: `note-composer-${scope}-markdown-help`,
         draft: getDraft(draftId(scope, key)),
         blocked: false,
       },
@@ -77,6 +85,11 @@ export class NoteComposerComponent extends Component<HTMLElement, INoteComposerV
     if (this.isDestroyed || selecting === this.config.blocked) return;
     this.config = { ...this.config, blocked: selecting };
     blockForm(this.element, '.note-composer__fieldset', '.note-composer__hint', hint(selecting), selecting);
+  }
+
+  // @ts-ignore : function used in HTML template
+  private _toggleMarkdownHelp(toggle: HTMLElement): void {
+    toggleCheatSheet(toggle);
   }
 
   // @ts-ignore : function used in HTML template

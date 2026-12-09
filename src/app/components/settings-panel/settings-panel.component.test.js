@@ -64,6 +64,16 @@ describe('SettingsPanelComponent', () => {
     expect(section('Support Notelet').querySelector('.settings-panel__tip').textContent).toBe('Tip on Ko-fi');
   });
 
+  it('explains the Markdown notes understand in Help, with its cheat sheet', () => {
+    const entry = [...section('Help').querySelectorAll('details')].find((details) => details.querySelector('summary').textContent === 'Formatting notes');
+    expect(entry).toBeTruthy();
+    const rows = [...entry.querySelectorAll('.markdown-help__row')];
+    expect(rows.map((row) => row.querySelector('dt').textContent)[0]).toBe('**Bold**');
+    expect(rows[0].querySelector('dd strong').textContent).toBe('Bold');
+    // A heading's look only: the panel's headings stay its own.
+    expect(entry.querySelector('h3, h4, h5')).toBe(null);
+  });
+
   it('unfolds and folds a section from its name, in place, keeping the focus on it', () => {
     const body = () => document.getElementById(toggle('Help').getAttribute('aria-controls'));
     const question = section('Help').querySelector('details');

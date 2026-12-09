@@ -1,5 +1,6 @@
 import { isChecklist } from '../services/scope-store/scope-items.js';
 import { translate } from './i18n.js';
+import { summaryText } from './markdown.js';
 
 // How long an item's label gets in a message: enough to recognize it, short enough to scan.
 const SHORT_LENGTH = 20;
@@ -45,6 +46,14 @@ export function shortPath(path: string, max: number = 30): string {
   return `${start}…${path.slice(path.length - (max - start.length - 1))}`;
 }
 
+/**
+ * A note's text's first line as it reads rendered, for its labels: Markdown removed, its block
+ * marker too ("- **Milk**" → "Milk", see summaryText). To-dos aren't Markdown: never theirs.
+ */
+export function noteLine(text: string): string {
+  return firstLine(summaryText(text));
+}
+
 // An item's short label for a message (which holds the quotes), “untitled” when it has no text.
 export function itemLabel(text: string): string {
   return shortLabel(text) || translate('label_untitled');
@@ -58,11 +67,11 @@ type NoteAction = 'error_add' | 'error_update' | 'error_save' | 'error_delete' |
 type TodoAction = NoteAction | 'toast_marked_done' | 'toast_marked_undone';
 
 /**
- * A message naming a note by its name or first line: `Note “Ideas” deleted.` Each action is one
- * message per kind, so the words around the label can agree with it in every language.
+ * A message naming a note by its name or first line (see noteLine): `Note “Ideas” deleted.` Each
+ * action is one message per kind, so the words around the label can agree with it in every language.
  */
 export function noteMessage(action: NoteAction, note: Pick<INote, 'name' | 'text'>): string {
-  return translate(`${action}_note`, itemLabel(note.name || note.text || ''));
+  return translate(`${action}_note`, itemLabel(note.name || noteLine(note.text || '')));
 }
 
 // A message naming a to-do by its text: `To-do “Call back” deleted.`, or `Checklist “Groceries” deleted.`

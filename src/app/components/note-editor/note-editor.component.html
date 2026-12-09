@@ -13,5 +13,9 @@
     <button class="button button--primary" type="submit" tabindex="0">${translate('button_save')}</button>
     <button class="button" type="button" tabindex="0" data-event="click:_cancel">${translate('button_cancel')}</button>
   </div>
-  <span class="note-editor__hint" aria-hidden="true">${translate('hint_save', submitShortcut())}</span>
+  <div class="note-editor__hints">
+    <span class="note-editor__hint" aria-hidden="true">${translate('hint_save', submitShortcut())}</span>
+    <button class="markdown-toggle" type="button" tabindex="0" aria-expanded="false" aria-controls="note-${id}-markdown-help" data-event="click:_toggleMarkdownHelp:@target">${translate('markdown_toggle')}</button>
+  </div>
+  <div class="note-editor__markdown-help" id="note-${id}-markdown-help" hidden>${markdownCheatSheet()}</div>
 </form>

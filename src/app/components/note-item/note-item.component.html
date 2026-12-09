@@ -16,8 +16,8 @@ ${nutinIf(editing, () => html`<div data-component="note-editor"></div>`).nutinEl
       <button class="note-item__toggle" type="button" tabindex="0" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="note-${note.id}-${collapsed ? 'summary' : 'text'}" aria-label="${translate('item_details_label', name)}" data-event="click:_toggleCollapsed" ${canCollapse ? '' : raw('hidden')}>
         <span class="note-item__chevron" aria-hidden="true"></span>
       </button>
-      ${nutinIf(collapsed, () => html`<p class="note-item__summary${more ? ' note-item__summary--more' : ''}" id="note-${note.id}-summary">${summary}</p>`)
-        .nutinElse(() => html`<p class="note-item__text" id="note-${note.id}-text">${note.text}</p>`)}
+      ${nutinIf(collapsed, () => html`<p class="note-item__summary markdown${more ? ' note-item__summary--more' : ''}" id="note-${note.id}-summary">${summary}</p>`)
+        .nutinElse(() => html`<div class="note-item__text markdown" id="note-${note.id}-text">${renderMarkdown(note.text)}</div>`)}
     </div>
   </div>
 </div>

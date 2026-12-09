@@ -56,6 +56,8 @@
 
   --font-body: 'Source Serif 4', Georgia, serif;
   --font-display: 'Playfair Display', Georgia, serif;
+  // System fonts only: nothing is fetched.
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --radius: 8px;
   --radius-small: 6px;

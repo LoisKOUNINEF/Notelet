@@ -8,10 +8,15 @@ import {
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { editOnClick } from '../../lib/card-click.js';
-import { overflowsOneLine, requireElement } from '../../lib/dom.js';
+import { fitScrollers, onWidthChange, overflowsOneLine, requireElement } from '../../lib/dom.js';
 import { getEditDraft } from '../../lib/drafts.js';
-import { translate } from '../../lib/i18n.js';
-import { firstLine, noteMessage } from '../../lib/labels.js';
+import { joinList, translate } from '../../lib/i18n.js';
+import { noteLine, noteMessage } from '../../lib/labels.js';
+import {
+  // @ts-ignore : function used in HTML template
+  renderMarkdown,
+  renderSummary,
+} from '../../lib/markdown.js';
 import { byData } from '../../lib/focus.js';
 import {
   // @ts-ignore : function used in HTML template
@@ -37,8 +42,8 @@ interface INoteItemView {
   collapsed: boolean;
   // The name cut to one line, by its own arrow (shown while it doesn't fit on one, see fitArrows).
   nameCollapsed: boolean;
-  // Its text's first line: what a note shows (under its name, if any) when folded.
-  summary: string;
+  // Its text's first line, its Markdown rendered: what a note shows (under its name, if any) when folded.
+  summary: Nutin.Template;
   // More lines follow the summary: it ends with dots.
   more: boolean;
   // The list is selecting items: a checkbox replaces the actions (see ReorderableList).
@@ -74,6 +79,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
   private _options: INoteItemOptions;
   private _editor: NoteEditorComponent | null = null;
   private _resizeObserver: ResizeObserver | null = null;
+  private _stopFittingTables: () => void = () => {};
 
   constructor(mountTarget: HTMLElement, config: INote & { index: number }, options: INoteItemOptions) {
     const { index, ...note } = config;
@@ -104,7 +110,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
       canCollapse: lines.length > 1,
       collapsed: !!note.collapsed,
       nameCollapsed: !!note.nameCollapsed,
-      summary: (lines[0] ?? '').trim(),
+      summary: renderSummary(note.text),
       more: lines.length > 1,
       note,
       editing,
@@ -141,6 +147,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
 
   protected override onBeforeRender(): void {
     this._resizeObserver?.disconnect();
+    this._stopFittingTables();
     super.onBeforeRender();
   }
 
@@ -149,6 +156,10 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     if (this.config.editing) return;
     // While selecting, a click on it checks it instead.
     this.eventListeners.push(editOnClick(this.element, () => (this.config.selecting ? this.selectBox()?.click() : this._edit())));
+    if (this.element.querySelector(TABLE)) {
+      this.fitTables();
+      this._stopFittingTables = onWidthChange(this.element, () => this.fitTables());
+    }
     if (this.config.canCollapse && !this._note.name) return;
     this.fitArrows();
     // The article's width, which its arrows don't change: showing one can't undo the measure.
@@ -160,6 +171,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
 
   protected override onBeforeDestroy(): void {
     this._resizeObserver?.disconnect();
+    this._stopFittingTables();
     super.onBeforeDestroy();
   }
 
@@ -173,6 +185,12 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     const toggle = this.element.querySelector<HTMLElement>('.note-item__toggle');
     const line = this.element.querySelector<HTMLElement>('.note-item__text, .note-item__summary');
     if (toggle && line) toggle.hidden = !overflowsOneLine(line);
+  }
+
+  // A table too wide for the panel scrolls sideways: reachable by keyboard meanwhile, named after its columns.
+  private fitTables(): void {
+    fitScrollers(this.element, TABLE, (table) => translate('markdown_table_label', joinList(
+      [...table.querySelectorAll('th')].map((th) => th.textContent ?? ''), 'list')));
   }
 
   // @ts-ignore : function used in HTML template
@@ -286,14 +304,18 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
   }
 }
 
+// A table's wrapper in the rendered text (see lib/markdown.ts).
+const TABLE = '.markdown__table';
+
 // Longest name read out for a note: a long note would otherwise be read in full on every control.
 const LABEL_LENGTH = 60;
 
 /**
  * How a note is named by its controls (Edit/Delete descriptions, the handle, the "⋯" trigger)
- * and while it's moved: its name if it has one, else its text's first line, cut to a readable length.
+ * and while it's moved: its name if it has one, else its text's first line (see noteLine), cut to a
+ * readable length.
  */
 export function noteLabel(note: INote): string {
-  const label = note.name || firstLine(note.text ?? '') || translate('note_label_fallback');
+  const label = note.name || noteLine(note.text ?? '') || translate('note_label_fallback');
   return label.length > LABEL_LENGTH ? `${label.slice(0, LABEL_LENGTH - 1).trimEnd()}…` : label;
 }

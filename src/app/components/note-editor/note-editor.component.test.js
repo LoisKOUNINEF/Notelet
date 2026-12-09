@@ -31,11 +31,25 @@ describe('NoteEditorComponent', () => {
     await panel.stop();
   });
 
+  it('shows and hides the Markdown cheat sheet, in place, the edit kept', () => {
+    textarea().value = 'Trip to **Rome**';
+    const toggle = $('.note-editor .markdown-toggle');
+    const sheet = () => document.getElementById(toggle.getAttribute('aria-controls'));
+    expect(sheet().id).toBe(`note-${note.id}-markdown-help`);
+    expect(sheet().hidden).toBe(true);
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(sheet().hidden).toBe(false);
+    expect(textarea().value).toBe('Trip to **Rome**');
+    toggle.click();
+    expect(sheet().hidden).toBe(true);
+  });
+
   it('opens with the text focused, and no checklist', () => {
     expect(document.activeElement).toBe(textarea());
     expect(textarea().value).toBe('Trip');
     expect($('.checklist-field__input')).toBeFalsy();
-    expect($$('.note-editor button').map((b) => b.textContent)).toEqual(['Save', 'Cancel']);
+    expect($$('.note-editor button').map((b) => b.textContent)).toEqual(['Save', 'Cancel', 'Formatting']);
   });
 
   it('saves the trimmed text', async () => {

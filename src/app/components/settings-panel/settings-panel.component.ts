@@ -13,6 +13,10 @@ import {
   // @ts-ignore : function used in HTML template
   translateHtml,
 } from '../../lib/i18n.js';
+import {
+  // @ts-ignore : function used in HTML template
+  markdownCheatSheet,
+} from '../../lib/markdown-help.js';
 import type { MessageKey } from '../../lib/message-keys.js';
 import {
   // @ts-ignore : function used in HTML template

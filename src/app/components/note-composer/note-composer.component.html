@@ -6,7 +6,9 @@
   </a11y-textarea>
   <div class="note-composer__actions">
     <span class="note-composer__hint" ${blocked ? '' : raw('aria-hidden="true"')}>${hint(blocked)}</span>
+    <button class="markdown-toggle" type="button" tabindex="0" aria-expanded="false" aria-controls="${helpId}" data-event="click:_toggleMarkdownHelp:@target">${translate('markdown_toggle')}</button>
     <button class="button button--primary" type="submit" tabindex="0">${translate('button_add_note')}</button>
   </div>
+  <div class="note-composer__markdown-help" id="${helpId}" hidden>${markdownCheatSheet()}</div>
 </fieldset>
 </form>

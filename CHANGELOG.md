@@ -2,6 +2,16 @@
 
 ## 1.1.0
 
+### Features
+
+- Notes understand a little Markdown: bold, italic, inline code, code blocks (``` fences), links, bullet and numbered lists, headings, tables, quotes and separators (a `---` line). To-dos and checklists stay plain text.
+  - Forgiving rules, so text written without Markdown in mind shows as typed: a newline stays a line break and blank lines stay; no indented code, a `---` line is a separator and never makes the line above a heading, no formatting inside words (`file_name_v2`, `5*3*2`), and HTML shows as typed. A backslash keeps a mark as typed (`\*`).
+  - Bare URLs become links. Links (`http:`, `https:` and `mailto:` only) open in a new tab, and a click on one doesn't open the editor. A link to anything else (`#section` in a pasted table of contents, a relative path) shows its text alone.
+  - Tables (GitHub's pipe tables): a header, a delimiter row such as `| --- | :-: |`, then rows, with columns aligned as the delimiter row says. A table too wide for the panel scrolls sideways, and only then can it be reached with Tab and named after its columns, so it can be scrolled from the keyboard.
+  - A folded note shows its first line formatted. Its controls, reorder announcements and toasts name it without the marks ("Buy milk", not "- **Buy** milk").
+  - A "Formatting" button beside the note composer's and editor's keyboard hint shows a cheat sheet, also in Settings → Help ("Formatting notes").
+  - Written in-house (`lib/markdown.ts`): no new dependency, and everything renders through `html` templates, with nothing passed to `raw()`.
+
 ### Changes
 
 - Notelet is ready for translation. The panel's text and the manifest's (name, description, toolbar tooltip, shortcut name) come from the extension's own locales (`public/_locales/<lang>/messages.json`), read through `chrome.i18n` in the browser's language. Only English for now, so nothing reads differently.

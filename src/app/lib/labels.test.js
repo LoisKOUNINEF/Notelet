@@ -1,4 +1,4 @@
-import { firstLine, itemLabel, noteMessage, shortLabel, shortPath, todoMessage } from '#root/dist/src/app/lib/labels.js';
+import { firstLine, itemLabel, noteLine, noteMessage, shortLabel, shortPath, todoMessage } from '#root/dist/src/app/lib/labels.js';
 import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
 describe('labels', () => {
@@ -44,6 +44,21 @@ describe('labels', () => {
     expect(noteMessage('toast_deleted', { name: 'Ideas', text: 'Something else' })).toBe('Note “Ideas” deleted.');
     expect(noteMessage('error_save', { text: '\nFirst line\nSecond' })).toBe('Couldn\'t save note “First line”.');
     expect(noteMessage('error_move_back', { text: '  ' })).toBe('Couldn\'t move note “untitled” back.');
+  });
+
+  it('names a note by its first line as it reads, its Markdown removed', () => {
+    expect(noteLine('```\n# **Buy** milk\n```')).toBe('# **Buy** milk');
+    expect(noteLine('\n# **Buy** milk\nand eggs')).toBe('Buy milk');
+    expect(noteLine('- [Milk](https://example.com)')).toBe('Milk (https://example.com)');
+    expect(noteLine('12. eggs')).toBe('eggs');
+    expect(noteLine('---\n  [Plan](#plan)   ahead')).toBe('Plan ahead');
+    expect(noteLine('| **Option** | Size |\n| --- | --- |')).toBe('Option · Size');
+    expect(noteMessage('toast_deleted', { text: '> *Quoted* idea' })).toBe('Note “Quoted idea” deleted.');
+  });
+
+  it('keeps a to-do\'s text as typed: to-dos aren\'t Markdown', () => {
+    expect(todoMessage('toast_deleted', { text: '**urgent**' })).toBe('To-do “**urgent**” deleted.');
+    expect(itemLabel('- milk')).toBe('- milk');
   });
 
   it('names a to-do as a to-do, or as a checklist when it has items', () => {

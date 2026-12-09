@@ -352,6 +352,92 @@ describe('NoteItemComponent - naming and time', () => {
   });
 });
 
+describe('NoteItemComponent - Markdown', () => {
+  let panel;
+  let sidebar;
+
+  const mount = async () => {
+    sidebar = new SidebarComponent('#app');
+    sidebar.render();
+    await settle();
+  };
+
+  beforeEach(async () => {
+    panel = await startPanel();
+  });
+
+  afterEach(async () => {
+    sidebar.destroy();
+    await panel.stop();
+  });
+
+  it('shows its text as Markdown, lines and blank lines as typed', async () => {
+    const note = await scopeStoreService.addNote('page', KEYS.page, '# Trip\n- **milk**\n- eggs\n\nSee https://example.com <b>');
+    await mount();
+    const text = item(note).querySelector('.note-item__text');
+    expect(text.tagName).toBe('DIV');
+    expect(text.classList.contains('markdown')).toBe(true);
+    expect(text.querySelector('h3').textContent).toBe('Trip');
+    expect([...text.querySelectorAll('li')].map((li) => li.innerHTML)).toEqual(['<strong>milk</strong>', 'eggs']);
+    expect(text.querySelectorAll('.markdown__gap').length).toBe(1);
+    const link = text.querySelector('a');
+    expect(link.getAttribute('href')).toBe('https://example.com');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(text.querySelector('b')).toBe(null);
+    expect(text.lastElementChild.textContent).toBe('See https://example.com <b>');
+  });
+
+  it('shows a table, reachable by keyboard only while too wide for the panel', async () => {
+    const note = await scopeStoreService.addNote('page', KEYS.page, '| Option | Size |\n| --- | --- |\n| ours | small |');
+    await mount();
+    const table = () => item(note).querySelector('.markdown__table');
+    expect([...table().querySelectorAll('th')].map((th) => [th.textContent, th.getAttribute('scope')])).toEqual([['Option', 'col'], ['Size', 'col']]);
+    // jsdom lays nothing out: it fits.
+    expect(table().hasAttribute('tabindex')).toBe(false);
+    expect(table().hasAttribute('role')).toBe(false);
+
+    Object.defineProperty(HTMLDivElement.prototype, 'scrollWidth', { configurable: true, get: () => 500 });
+    Object.defineProperty(HTMLDivElement.prototype, 'clientWidth', { configurable: true, get: () => 100 });
+    try {
+      const wide = await scopeStoreService.addNote('page', KEYS.page, '| Option | Size |\n| --- | --- |\n| ours | small |');
+      await settle();
+      const wideTable = item(wide).querySelector('.markdown__table');
+      expect(wideTable.getAttribute('tabindex')).toBe('0');
+      expect(wideTable.getAttribute('role')).toBe('region');
+      expect(wideTable.getAttribute('aria-label')).toBe('Table: Option, Size');
+    } finally {
+      delete HTMLDivElement.prototype.scrollWidth;
+      delete HTMLDivElement.prototype.clientWidth;
+    }
+  });
+
+  it('opens a link, not the editor, on a click on it', async () => {
+    const note = await scopeStoreService.addNote('page', KEYS.page, 'See https://example.com');
+    await mount();
+    const link = item(note).querySelector('.note-item__text a');
+    // jsdom can't open a tab.
+    link.addEventListener('click', (event) => event.preventDefault());
+    link.click();
+    expect(item(note).querySelector('.note-editor')).toBeFalsy();
+  });
+
+  it('names it in its controls without Markdown, and folds it to its first line rendered', async () => {
+    const note = await scopeStoreService.addNote('page', KEYS.page, '- **Buy** milk\n- eggs');
+    // Two notes: each gets a grab handle, named after it as reordering announces it.
+    await scopeStoreService.addNote('page', KEYS.page, 'Other');
+    await mount();
+    expect(item(note).querySelector('.item-menu__trigger').getAttribute('aria-label')).toBe('More actions for: Buy milk');
+    expect(item(note).querySelector('[data-reorder-label]').textContent).toBe('Buy milk');
+
+    item(note).querySelector('.note-item__toggle').click();
+    await settle();
+    const summary = item(note).querySelector('.note-item__summary');
+    expect(summary.innerHTML).toBe('<strong>Buy</strong> milk');
+    expect(summary.classList.contains('note-item__summary--more')).toBe(true);
+  });
+});
+
 describe('NoteItemComponent - actions menu', () => {
   let panel;
   let sidebar;
@@ -459,7 +545,8 @@ describe('NoteItemComponent - folding', () => {
     toggle(lines).click();
     await settle();
     expect(toggle(lines).getAttribute('aria-expanded')).toBe('true');
-    expect(item(lines).querySelector('.note-item__text').textContent).toBe('\nFirst line\nSecond line');
+    // Its blank first line left out (see lib/markdown.ts).
+    expect(item(lines).querySelector('.note-item__text').textContent).toBe('First line\nSecond line');
     expect((await stored(lines)).collapsed).toBeUndefined();
   });
 
@@ -479,9 +566,11 @@ describe('NoteItemComponent - folding', () => {
   });
 
   it('offers to fold a single line too long to fit on one, cut without more dots when folded', async () => {
-    // jsdom lays nothing out: every paragraph overflows its width here.
-    Object.defineProperty(HTMLParagraphElement.prototype, 'scrollWidth', { configurable: true, get: () => 500 });
-    Object.defineProperty(HTMLParagraphElement.prototype, 'clientWidth', { configurable: true, get: () => 100 });
+    // jsdom lays nothing out: every paragraph (the summary) and <div> (the text) overflows its width here.
+    for (const element of [HTMLParagraphElement, HTMLDivElement]) {
+      Object.defineProperty(element.prototype, 'scrollWidth', { configurable: true, get: () => 500 });
+      Object.defineProperty(element.prototype, 'clientWidth', { configurable: true, get: () => 100 });
+    }
     try {
       const long = await scopeStoreService.addNote('page', KEYS.page, 'A single line, too long to fit');
       await settle();
@@ -499,8 +588,10 @@ describe('NoteItemComponent - folding', () => {
       await settle();
       expect(item(long).querySelector('.note-item__text').textContent).toBe('A single line, too long to fit');
     } finally {
-      delete HTMLParagraphElement.prototype.scrollWidth;
-      delete HTMLParagraphElement.prototype.clientWidth;
+      for (const element of [HTMLParagraphElement, HTMLDivElement]) {
+        delete element.prototype.scrollWidth;
+        delete element.prototype.clientWidth;
+      }
     }
   });
 
