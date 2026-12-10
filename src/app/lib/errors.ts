@@ -1,7 +1,6 @@
 import { InvalidBackupError, SettingsNotLoadedError } from '../services/scope-store/store-errors.js';
 import { QuotaExceededError } from '../services/scope-store/sync-quota.js';
-import { translate } from './i18n.js';
-import type { MessageKey } from './message-keys.js';
+import { translate } from '../../core/index.js';
 
 // Prod toasts drop the raw reason of a failure: only the user-friendly messages are kept.
 const RAW_REASONS = process.env.NODE_ENV !== 'production';
@@ -10,7 +9,7 @@ const RAW_REASONS = process.env.NODE_ENV !== 'production';
 // Firefox only says "QuotaExceededError: storage.sync API call exceeded its quota limitations.".
 const FIREFOX_SYNC_QUOTA = /QuotaExceededError|exceeded its quota/;
 const STORAGE_QUOTA = /^(QUOTA_BYTES(_PER_ITEM)?|MAX_ITEMS|MAX_WRITE_OPERATIONS_PER_(MINUTE|HOUR)|MAX_SUSTAINED_WRITE_OPERATIONS_PER_MINUTE) quota exceeded/;
-const QUOTA_HINT: Record<string, MessageKey> = {
+const QUOTA_HINT: Record<string, Nutin.MessageKey> = {
   QUOTA_BYTES_PER_ITEM: 'error_sync_item_too_long',
   QUOTA_BYTES: 'error_sync_full',
   MAX_ITEMS: 'error_sync_full',

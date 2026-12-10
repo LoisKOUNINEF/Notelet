@@ -3,9 +3,9 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 // @ts-ignore : function used in HTML template
-import { translate } from '../../lib/i18n.js';
 import { delegateActions, removeOverlays } from '../../lib/overlays.js';
 
 export interface IMenuAction<A extends string> {

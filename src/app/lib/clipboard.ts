@@ -1,6 +1,6 @@
 import { notifierService } from '../services/notifier/notifier.service.js';
 import { runAction } from './actions.js';
-import { translate } from './i18n.js';
+import { translate } from '../../core/index.js';
 
 /**
  * Puts `text` on the clipboard. The panel is focused and a click gives the page transient

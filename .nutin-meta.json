@@ -1,5 +1,5 @@
 {
-  "version": "3.2.1",
+  "version": "3.3.0",
   "packageManager": "npm",
   "lang": "ts",
   "extension": "side-panel",
@@ -7,8 +7,6 @@
     "docker": false,
     "markdown": false
   },
-  "unmergedFiles": [
-    "nutin.config.js"
-  ],
+  "unmergedFiles": [],
   "type": "extension"
 }

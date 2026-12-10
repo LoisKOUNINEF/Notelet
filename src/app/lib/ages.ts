@@ -1,4 +1,3 @@
-import type { MessageKey } from './message-keys.js';
 
 // The ages offered by "Delete all older than" (Settings): weeks, then calendar months.
 export type Age = '1w' | '2w' | '3w' | '1m' | '2m' | '3m' | '6m' | '12m';
@@ -6,10 +5,10 @@ export type Age = '1w' | '2w' | '3w' | '1m' | '2m' | '3m' | '6m' | '12m';
 export interface IAgeOption {
   value: Age;
   // As shown in the dropdown, e.g. "2 weeks".
-  label: MessageKey;
+  label: Nutin.MessageKey;
   // As read in a sentence: "not edited in the last <since>", e.g. "2 weeks", "month". Its own
   // message for each age: word order and agreement vary between languages.
-  since: MessageKey;
+  since: Nutin.MessageKey;
 }
 
 // Message keys: read with translate() when shown.

@@ -4,12 +4,11 @@ import {
   nutinIf,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { failureMessage } from '../../lib/errors.js';
 import { applyRequestedFocus, renderKeepingFocus } from '../../lib/focus.js';
-import { translate } from '../../lib/i18n.js';
-import type { MessageKey } from '../../lib/message-keys.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
@@ -35,7 +34,7 @@ const templateFn = ({ loading, empty, orders }: ISiteManagerView) => html`__TEMP
 export const SITE_MANAGER_TITLE = '#site-manager-title';
 const ORDER_SELECT = '.site-manager__select';
 
-const ORDERS: { value: SitesOrder; label: MessageKey }[] = [
+const ORDERS: { value: SitesOrder; label: Nutin.MessageKey }[] = [
   { value: 'recent', label: 'site_order_recent' },
   { value: 'oldest', label: 'site_order_oldest' },
   { value: 'az', label: 'site_order_az' },

@@ -1,6 +1,6 @@
 # Working on this project
 
-This project was generated with Nutin 3.2.1.
+This project was generated with Nutin 3.3.0.
 
 ## Architecture
 
@@ -30,7 +30,7 @@ nutin.config.js   build/feature config — see below
 
 - Build: `npm run build` (dev) or `npm run build:prod` (production). Opt-in dependencies (Tailwind, `markdown`) are installed after a prompt in an interactive terminal (`-- -y` skips it). Outside one, a dev build installs them only with `-- -y` (or `NUTIN_ASSUME_YES`), and a prod build never does: install them first (CI, Docker).
 - Type check only: `npm run typecheck` (`tsc --noEmit` on the merged templates; `dist/` is left as it is). Use it in CI instead of a plain `tsc --noEmit`, which reports every template-only `data-event` handler as unused.
-- Extension: `npm run build` writes `dist/chrome` and `dist/firefox` (load them unpacked). `npm run package:extension` (or `:chrome`/`:firefox`) runs a prod build and writes the store ZIPs `dist/<name>-<browser>-<version>.zip` + `.sha256` (needs the `zip` command); `npm run validate:extension` checks them (`-- --tag vX.Y.Z` on a release); `npm run lint:extension` runs `web-ext lint` on `dist/firefox`.
+- Extension: `npm run build` writes `dist/chrome` and `dist/firefox` (load them unpacked). `npm run package:extension` (or `:chrome`/`:firefox`) runs a prod build and writes the store ZIPs `dist/<name>-<browser>-<version>.zip` + `.sha256` (needs the `zip` command); `npm run validate:extension` checks them (`-- --tag vX.Y.Z` on a release); `npm run lint:extension` runs `web-ext lint` on `dist/firefox`; `npm run check:locales` checks `public/_locales/` strictly (every locale has every message) and rewrites `src/app/messages.d.ts`.
 - Generate: `npm run generate ELEMENT ELEMENT_NAME` (`ELEMENT` = `component`/`service`; `ELEMENT_NAME` may be a nested path, generated in `src/app/<path>/`; fails if that folder already exists and isn't empty; `--dry-run` lists the files without writing them).
 - Test: `npm run testin-nutin` (build + run), `npm run testin-nutin:only` (no rebuild: it warns when sources changed after the last successful build, e.g. after a failed one), `npm run testin-nutin:watch`, `npm run testin-nutin:coverage`, `npm run testin-nutin:verbose`.
 - Update Nutin: `nutin-update` refuses to run unless the project is committed (no changes, no untracked files; `--allow-dirty` skips the check). Files edited here that also changed upstream are merged three-way; overlapping edits get `diff3` conflict markers, and the project won't build, nor will `nutin-update` run again, until they're resolved (listed in `.nutin-meta.json`'s `unmergedFiles` and `NUTIN-UPDATE-REPORT.md`).
@@ -43,7 +43,10 @@ nutin.config.js   build/feature config — see below
 - Files the extension needs (icons, fonts and their licenses) go in `public/` or `src/assets/` (see "Architecture"). Bundle everything: no remote scripts or fonts. `_locales/` goes in `public/` only: browsers read it at the extension's root, and `src/assets/` ships under `assets/`.
 - `src/extension/background.ts` is bundled separately with `builder.esbuild`'s settings (its `console` calls are dropped in prod). Firefox runs it as a background script, Chrome as a service worker: no DOM, and no state kept between events.
 - No dev server: `chrome.*` doesn't exist on an `http://` page. After a build, reload the extension (`chrome://extensions`, or `about:debugging` in Firefox) and reopen the panel.
-- No i18n, SEO files, `View`, `Navigation` or `registerGlobals`: an extension's core doesn't have them, and its `nutin.config.js` has no `i18n` or `generateSEOFiles` (i18n puts the language in the URL, SEO files prerender routes).
+- Text is translated through `public/_locales/<locale>/messages.json` and `chrome.i18n` (the browser's language, else the manifest's `default_locale`, key by key), not Nutin's URL-based i18n. Never hard-code user-facing text: add a message to the default locale's file (with a `description` for translators) and use core's `translate('key', ...substitutions)` (text), `translateHtml()` (a message holding markup, its substitutions escaped), `plural('base', count, ...)` (keys `<base>_one`, `<base>_other`...) and `joinList()`. The manifest's strings are `__MSG_key__`. Each locale has a `ui_locale` message, its own language tag: `applyDocumentLocale()` (in `main.ts`) sets `<html lang>` and `dir` from it.
+- The build checks `public/_locales/` against the default locale and writes `src/app/messages.d.ts` (generated, don't edit: keys and their substitutions are typed from it; type your own maps of keys with `Nutin.MessageKey` and `Nutin.PluralBase`); it only warns about keys a locale lacks or has on its own: `npm run check:locales` and `validate:extension` fail on them. The app tests' fake `chrome` (`src/app/testing/fake-chrome.js`) reads the real files: `installFakeChrome({ locale: 'fr', messages: {...} })`.
+- To drop translation: remove `"default_locale"` from the manifest and put plain text in place of its `__MSG_key__`, delete `public/_locales/`, remove `applyDocumentLocale()` from `main.ts`, and put plain text in place of every `translate()`/`translateHtml()`/`plural()`/`joinList()` call. The build then deletes `src/app/messages.d.ts`, and none of the helpers is bundled.
+- No SEO files, `View`, `Navigation` or `registerGlobals`: an extension's core doesn't have them, and its `nutin.config.js` has no `i18n` or `generateSEOFiles` (Nutin's i18n puts the language in the URL, SEO files prerender routes).
 
 ## Base classes
 
@@ -154,7 +157,7 @@ Central options/tools config (see the inline comments for details):
 - `extension.{browsers, geckoId}` — the browsers to build for, and Firefox's add-on id.
 - `dockerPorts`, `markdownSources` — options of the `docker`/`markdown` features, only present once added with `nutin-add <feature>`.
 - `builder.{sass.paths, esbuild}` — build pipeline behavior.
-- `testinNutin.{includeFramework, includeTools, includeApp, isolate, jsdomOptions}` — test discovery/environment (`isolate.files`: test files run each in their own worker and jsdom window, e.g. for custom elements; `isolate.loadTimeout`: seconds each may take to load; an array is the files alone).
+- `testinNutin.{includeFramework, includeTools, includeApp, isolate, setup, jsdomOptions}` — test discovery/environment (`isolate.files`: test files run each in their own worker and jsdom window, e.g. for custom elements; `isolate.loadTimeout`: seconds each may take to load; an array is the files alone; `setup`: optional, see "Testing").
 
 ## Security
 
@@ -178,6 +181,7 @@ Nutin's own hand-built test runner + jsdom - not Jest. Tests are plain JavaScrip
 - `silenceConsole(method | methods, fn)` runs `fn` with those `console` methods muted (sync or async). Use it in any test that triggers an expected warning/error.
 - `$(selector)`/`$$(selector)` — `document.querySelector`/`querySelectorAll` (as an array).
 - Test discovery/scope controlled by `nutin.config.js`'s `testinNutin.includeApp`/`includeFramework`.
+- Optional `testinNutin.setup: 'src/app/testing/setup.js'` (or an array of paths from the project root; not in `nutin.config.js` by default) for setup shared by the app's own tests. Its top-level code runs once before the test files are imported (again in the worker of each isolated `src/app` file), in the same process as the framework tests. Its exported `beforeEach`/`afterEach` run around every `src/app` test only: setup `beforeEach`s in order, the suite's `beforeEach`, the test, the suite's `afterEach`, setup `afterEach`s in reverse; an `afterEach` runs only if its `beforeEach` was reached. A suite's `beforeAll`/`afterAll` run outside them (before the first, after the last): set up what a `beforeAll` needs in it, not in a setup `beforeEach`. Other exports are ignored. Use it instead of repeating the same hooks in every app test file.
 - Tests run against the built `dist/src/index.html`, and the framework tests (`includeFramework`) mount into its `#app` element. An app without the router that has no `#app` keeps an empty `<div id="app"></div>` in `src/index.html` (not `hidden`: focus tests need it focusable), or sets `includeFramework: false`.
 
 ## Nutin

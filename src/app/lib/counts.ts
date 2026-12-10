@@ -1,4 +1,4 @@
-import { joinList, plural } from './i18n.js';
+import { joinList, plural } from '../../core/index.js';
 
 // How many notes and to-dos something holds (a site, a backup, what a delete would remove).
 export interface ICounts {

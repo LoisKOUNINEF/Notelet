@@ -12,16 +12,12 @@ const SYNC_MAX_ITEMS = 512;
 const BROWSER_PAGES = new Set(['chrome://settings/appearance', 'chrome://extensions/shortcuts']);
 
 /**
- * The only place that touches `chrome.*`: a typed surface over the few extension APIs the app uses.
+ * The only place in the app that touches `chrome.*` (core's translate() and plural() read
+ * `chrome.i18n` themselves): a typed surface over the few extension APIs the app uses.
  */
 export class ChromeApiService extends Service<ChromeApiService> {
   constructor() {
     super();
-  }
-
-  // A message of public/_locales/, in the browser's UI language (or en): '' when it has no such message.
-  public getMessage(key: string, substitutions: string[] = []): string {
-    return chrome.i18n.getMessage(key, substitutions);
   }
 
   // Firefox's extension pages are served from moz-extension:// URLs.

@@ -1,8 +1,4 @@
-import {
-  html,
-  nutinFor,
-} from '../../core/index.js';
-import { translate } from './i18n.js';
+import { html, nutinFor, translate } from '../../core/index.js';
 import { renderInline, renderMarkdown } from './markdown.js';
 
 // One row of the cheat sheet: what to type, and how it shows (rendered by the notes' own renderer,

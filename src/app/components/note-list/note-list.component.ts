@@ -2,10 +2,10 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  plural,
+  translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
-import { plural, translate } from '../../lib/i18n.js';
-import type { MessageKey } from '../../lib/message-keys.js';
 import { notesFile, notesZip, type ITextFile } from '../../lib/file-names.js';
 import { notesText, type TextFormat } from '../../lib/plain-text.js';
 import { inOrder } from '../../lib/unchanged.js';
@@ -36,7 +36,7 @@ interface INoteListView {
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ notes, reorderable, selecting, label, emptyText }: INoteListView) => html`__TEMPLATE_PLACEHOLDER__`;
 
-const EMPTY_TEXT: Record<NoteScope, MessageKey> = {
+const EMPTY_TEXT: Record<NoteScope, Nutin.MessageKey> = {
   page: 'notes_empty_page',
   site: 'notes_empty_site',
 };

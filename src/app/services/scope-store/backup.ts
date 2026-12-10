@@ -1,4 +1,4 @@
-import { translate } from '../../lib/i18n.js';
+import { translate } from '../../../core/index.js';
 import { kindOf } from '../../lib/scope-keys.js';
 import { sortItems, type IStoredList } from './scope-items.js';
 import { InvalidBackupError } from './store-errors.js';

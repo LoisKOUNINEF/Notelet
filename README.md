@@ -36,6 +36,7 @@ The sources are `src/extension/` (Chrome's manifest and the background script) a
 
 - `npm run package:extension`: production build, output in `dist/notelet-chrome-<version>.zip` and `dist/notelet-firefox-<version>.zip`.
 - `npm run validate:extension` checks both packages (`-- --tag vX.Y.Z` also checks a release tag).
+- `npm run check:locales` checks that every locale in `public/_locales/` has every message (the build only warns).
 - `npm run lint:extension` runs Mozilla's `web-ext lint` on `dist/firefox`.
 - Store listing drafts, permission justifications and image requirements are kept outside this repository. Privacy policy: [PRIVACY.md](PRIVACY.md).
 

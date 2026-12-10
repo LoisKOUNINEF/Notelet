@@ -6,20 +6,17 @@ import {
   nutinIf,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
+  // @ts-ignore : function used in HTML template
+  translateHtml,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { requireElement } from '../../lib/dom.js';
 import { failureMessage } from '../../lib/errors.js';
 import {
-  translate,
-  // @ts-ignore : function used in HTML template
-  translateHtml,
-} from '../../lib/i18n.js';
-import {
   // @ts-ignore : function used in HTML template
   markdownCheatSheet,
 } from '../../lib/markdown-help.js';
-import type { MessageKey } from '../../lib/message-keys.js';
 import type { TextFormat } from '../../lib/plain-text.js';
 import {
   // @ts-ignore : function used in HTML template
@@ -79,7 +76,7 @@ export const MANAGE_SITES_BUTTON = '.settings-panel__manage-sites';
 const TIP_URL = 'https://ko-fi.com/loiskouninef';
 
 // Each sentence naming the browser's sync is its own message, for each browser.
-const SYNC_MESSAGES: Record<BrowserName, Record<'label' | 'hint' | 'confirm' | 'done', MessageKey>> = {
+const SYNC_MESSAGES: Record<BrowserName, Record<'label' | 'hint' | 'confirm' | 'done', Nutin.MessageKey>> = {
   chrome: {
     label: 'settings_storage_sync_chrome',
     hint: 'settings_storage_sync_hint_chrome',
@@ -96,7 +93,7 @@ const SYNC_MESSAGES: Record<BrowserName, Record<'label' | 'hint' | 'confirm' | '
 
 const AREA_VALUES: StorageAreaName[] = ['local', 'sync'];
 
-const THEME_OPTIONS: { value: ThemeName; label: MessageKey }[] = [
+const THEME_OPTIONS: { value: ThemeName; label: Nutin.MessageKey }[] = [
   { value: 'system', label: 'theme_system' },
   { value: 'light', label: 'theme_light' },
   { value: 'dark', label: 'theme_dark' },
@@ -108,7 +105,7 @@ interface IZipFormatOption {
   checked: boolean;
 }
 
-const ZIP_FORMAT_OPTIONS: { value: TextFormat; label: MessageKey }[] = [
+const ZIP_FORMAT_OPTIONS: { value: TextFormat; label: Nutin.MessageKey }[] = [
   { value: 'md', label: 'settings_zip_format_md' },
   { value: 'txt', label: 'settings_zip_format_txt' },
 ];

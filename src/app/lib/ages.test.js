@@ -1,5 +1,5 @@
 import { AGES, DEFAULT_AGE, ageOption, cutoff, isAge } from '#root/dist/src/app/lib/ages.js';
-import { translate } from '#root/dist/src/app/lib/i18n.js';
+import { translate } from '#root/dist/src/core/index.js';
 import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
 describe('ages', () => {

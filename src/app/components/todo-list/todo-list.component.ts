@@ -2,12 +2,13 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  plural,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { revealDoneGroup } from '../../lib/done-group.js';
-import { plural, translate } from '../../lib/i18n.js';
 import { todosFile, todosZip, type ITextFile } from '../../lib/file-names.js';
 import { todosText, type TextFormat } from '../../lib/plain-text.js';
 import { inOrder } from '../../lib/unchanged.js';

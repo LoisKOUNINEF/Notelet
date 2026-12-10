@@ -10,12 +10,6 @@ describe('ChromeApiService', () => {
 
   afterEach(() => uninstallFakeChrome());
 
-  it('reads messages from chrome.i18n, \'\' for an unknown one', () => {
-    expect(chromeApiService.getMessage('ext_name')).toBe('Notelet');
-    expect(chromeApiService.getMessage('error_reopen_panel', ['Oops.'])).toBe('Oops. Try closing and reopening the panel.');
-    expect(chromeApiService.getMessage('no_such_message')).toBe('');
-  });
-
   it('reads, writes and removes items in the given storage area', async () => {
     await chromeApiService.storageSet('sync', { a: 1, b: 2 });
     expect(await chromeApiService.storageGet('sync', ['a'])).toEqual({ a: 1 });

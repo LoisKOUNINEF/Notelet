@@ -3,11 +3,11 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { failureMessage } from '../../lib/errors.js';
 import { applyRequestedFocus, renderKeepingFocus, requestFocus } from '../../lib/focus.js';
-import { translate } from '../../lib/i18n.js';
 import { removeOverlays } from '../../lib/overlays.js';
 import { isSitePageKey, storageKey } from '../../lib/scope-keys.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';

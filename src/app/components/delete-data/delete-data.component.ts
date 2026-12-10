@@ -2,19 +2,17 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  plural,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
+  // @ts-ignore : function used in HTML template
+  translateHtml,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { AGES, DEFAULT_AGE, ageOption, cutoff, isAge, type Age } from '../../lib/ages.js';
 import { failureMessage } from '../../lib/errors.js';
 import { renderKeepingFocus } from '../../lib/focus.js';
-import {
-  plural,
-  translate,
-  // @ts-ignore : function used in HTML template
-  translateHtml,
-} from '../../lib/i18n.js';
 import { removeOverlays } from '../../lib/overlays.js';
 import { countsText, countsTotal, type ICounts } from '../../lib/counts.js';
 import { kindOf } from '../../lib/scope-keys.js';

@@ -3,11 +3,11 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  translate,
 } from '../../../core/index.js';
 import { announce } from 'a11y-elements/core';
 import { formKeys, isPlainEnter, lineField, requireElement, requireText } from '../../lib/dom.js';
 import { keepDraftsOf, setEditDraft } from '../../lib/drafts.js';
-import { translate } from '../../lib/i18n.js';
 import {
   // @ts-ignore : function used in HTML template
   markdownCheatSheet,

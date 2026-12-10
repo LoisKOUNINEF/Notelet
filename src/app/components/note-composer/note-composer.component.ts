@@ -3,11 +3,11 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { blockForm, formKeys, requireElement, requireText } from '../../lib/dom.js';
 import { getDraft, setDraft } from '../../lib/drafts.js';
-import { translate } from '../../lib/i18n.js';
 import { noteMessage } from '../../lib/labels.js';
 import {
   // @ts-ignore : function used in HTML template

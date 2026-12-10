@@ -3,11 +3,12 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  plural,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 import { applyRequestedFocus, byData, renderKeepingFocus, requestFocus } from '../../lib/focus.js';
-import { plural, translate } from '../../lib/i18n.js';
 import { SITE_PAGE_TOGGLE, SitePageRowComponent, type ISitePageEntry, type ISitePageRowOptions } from '../site-page-row/site-page-row.component.js';
 
 export interface ISitePagesConfig {

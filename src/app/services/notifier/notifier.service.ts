@@ -1,7 +1,6 @@
 import { notify, type NotifyOptions } from 'a11y-elements/overlays/snackbar';
-import { Service } from '../../../core/index.js';
+import { Service, translate } from '../../../core/index.js';
 import { failureMessage } from '../../lib/errors.js';
-import { translate } from '../../lib/i18n.js';
 
 export interface INotifyAction {
   label: string;

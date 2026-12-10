@@ -5,8 +5,7 @@ import { copyWithToast } from '../../lib/clipboard.js';
 import { downloadWithToast } from '../../lib/download.js';
 import type { ITextFile } from '../../lib/file-names.js';
 import { applyRequestedFocus, byData, requestFocus } from '../../lib/focus.js';
-import { plural, translate } from '../../lib/i18n.js';
-import type { MessageKey, PluralBase } from '../../lib/message-keys.js';
+import { plural, translate } from '../../../core/index.js';
 import type { TextFormat } from '../../lib/plain-text.js';
 import { keepUnchanged } from '../../lib/unchanged.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
@@ -40,16 +39,16 @@ export interface IReorderableListSettings {
 // The messages about several items at once, for each kind: whole sentences, as each language
 // agrees their words with the count and the kind.
 interface IListMessages {
-  reorderFailed: MessageKey;
-  deleteFailed: MessageKey;
-  deleted: PluralBase;
-  restoreFailed: MessageKey;
-  moveFailed: MessageKey;
-  movedToSite: PluralBase;
-  movedToPage: PluralBase;
-  moveBackFailed: MessageKey;
-  copied: PluralBase;
-  downloading: PluralBase;
+  reorderFailed: Nutin.MessageKey;
+  deleteFailed: Nutin.MessageKey;
+  deleted: Nutin.PluralBase;
+  restoreFailed: Nutin.MessageKey;
+  moveFailed: Nutin.MessageKey;
+  movedToSite: Nutin.PluralBase;
+  movedToPage: Nutin.PluralBase;
+  moveBackFailed: Nutin.MessageKey;
+  copied: Nutin.PluralBase;
+  downloading: Nutin.PluralBase;
 }
 
 const LIST_MESSAGES: Record<ScopeContentKind, IListMessages> = {

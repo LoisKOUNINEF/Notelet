@@ -1,12 +1,13 @@
-import { Component, html } from '../../../core/index.js';
-import { runAction } from '../../lib/actions.js';
-import { fitHeight, lineField, requireElement, requireText } from '../../lib/dom.js';
-import { byData } from '../../lib/focus.js';
 import {
+  Component,
+  html,
   translate,
   // @ts-ignore : function used in HTML template
   translateHtml,
-} from '../../lib/i18n.js';
+} from '../../../core/index.js';
+import { runAction } from '../../lib/actions.js';
+import { fitHeight, lineField, requireElement, requireText } from '../../lib/dom.js';
+import { byData } from '../../lib/focus.js';
 import { itemLabel } from '../../lib/labels.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 

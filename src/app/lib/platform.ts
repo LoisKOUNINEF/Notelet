@@ -1,4 +1,4 @@
-import { translate } from './i18n.js';
+import { translate } from '../../core/index.js';
 
 // Chromium's newer platform hint; Firefox has only `navigator.platform`.
 type NavigatorWithUAData = Navigator & { userAgentData?: { platform?: string } };

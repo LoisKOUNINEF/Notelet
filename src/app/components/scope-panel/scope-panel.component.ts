@@ -3,10 +3,10 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  plural,
+  translate,
 } from '../../../core/index.js';
 import { countsText } from '../../lib/counts.js';
-import { plural, translate } from '../../lib/i18n.js';
-import type { MessageKey } from '../../lib/message-keys.js';
 import type { IScopeContent, ScopedContent } from '../../services/scope-store/scope-store.service.js';
 import { NoteComposerComponent } from '../note-composer/note-composer.component.js';
 import { NoteListComponent } from '../note-list/note-list.component.js';
@@ -41,8 +41,8 @@ interface IScopePanelView {
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ scope, kind, loaded, location }: IScopePanelView) => html`__TEMPLATE_PLACEHOLDER__`;
 
-const SCOPE_LABELS: Record<NoteScope, MessageKey> = { page: 'scope_tab_page', site: 'scope_tab_site' };
-const KIND_LABELS: Record<ScopeContentKind, MessageKey> = { todos: 'kind_tab_todos', notes: 'kind_tab_notes' };
+const SCOPE_LABELS: Record<NoteScope, Nutin.MessageKey> = { page: 'scope_tab_page', site: 'scope_tab_site' };
+const KIND_LABELS: Record<ScopeContentKind, Nutin.MessageKey> = { todos: 'kind_tab_todos', notes: 'kind_tab_notes' };
 
 /**
  * The active tab's page or site: where it is, the "This page" / "This site" tabs, the

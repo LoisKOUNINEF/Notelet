@@ -5,13 +5,11 @@ import {
   nutinFor,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  plural,
   // @ts-ignore : function used in HTML template
   raw,
-} from '../../../core/index.js';
-import {
-  plural,
   translate,
-} from '../../lib/i18n.js';
+} from '../../../core/index.js';
 import { delegateActions, removeOverlays } from '../../lib/overlays.js';
 
 export interface ISelectionBarConfig {

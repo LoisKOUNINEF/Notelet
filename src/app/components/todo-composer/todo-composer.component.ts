@@ -3,15 +3,13 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
+  // @ts-ignore : function used in HTML template
+  translateHtml,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { blockForm, fitHeight, formKeys, lineField, requireElement, requireText } from '../../lib/dom.js';
 import { getDraft, getJsonDraft, keepDraftsOf, setDraft, setJsonDraft } from '../../lib/drafts.js';
-import {
-  translate,
-  // @ts-ignore : function used in HTML template
-  translateHtml,
-} from '../../lib/i18n.js';
 import { todoMessage } from '../../lib/labels.js';
 import { submitShortcut } from '../../lib/platform.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';

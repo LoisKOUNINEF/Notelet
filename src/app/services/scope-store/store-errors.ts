@@ -1,4 +1,4 @@
-import { translate } from '../../lib/i18n.js';
+import { translate } from '../../../core/index.js';
 
 // Until the settings are read, which area holds the notes is unknown.
 export class SettingsNotLoadedError extends Error {

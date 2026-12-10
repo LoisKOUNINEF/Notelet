@@ -1,10 +1,12 @@
 import {
   Component,
   html,
+  joinList,
   // @ts-ignore : function used in HTML template
   nutinIf,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { editOnClick } from '../../lib/card-click.js';
@@ -13,7 +15,6 @@ import { downloadWithToast } from '../../lib/download.js';
 import { notesFile } from '../../lib/file-names.js';
 import { fitScrollers, onWidthChange, overflowsOneLine, requireElement } from '../../lib/dom.js';
 import { getEditDraft } from '../../lib/drafts.js';
-import { joinList, translate } from '../../lib/i18n.js';
 import { noteLine, noteMessage } from '../../lib/labels.js';
 import {
   // @ts-ignore : function used in HTML template

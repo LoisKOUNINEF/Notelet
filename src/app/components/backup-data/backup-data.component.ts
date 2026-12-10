@@ -1,14 +1,15 @@
 import {
   html,
+  plural,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { downloadFile } from '../../lib/download.js';
 import { failureMessage } from '../../lib/errors.js';
 import { localDate } from '../../lib/file-names.js';
 import { countsText, countsTotal } from '../../lib/counts.js';
-import { plural, translate } from '../../lib/i18n.js';
 import { renderKeepingFocus } from '../../lib/focus.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';

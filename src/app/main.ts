@@ -10,12 +10,11 @@ import 'a11y-elements/overlays/dropdown';
 import 'a11y-elements/overlays/modal';
 import 'a11y-elements/overlays/snackbar';
 import 'a11y-elements/overlays/tooltip';
-import { registerPipes } from '../core/index.js';
+import { registerPipes, translate } from '../core/index.js';
 import { SidebarComponent } from './components/sidebar/sidebar.component.js';
 import { initDrafts } from './lib/drafts.js';
 import { failureMessage } from './lib/errors.js';
-import { applyDocumentLocale, translate } from './lib/i18n.js';
-import type { MessageKey } from './lib/message-keys.js';
+import { applyDocumentLocale } from './lib/i18n.js';
 import { initTheme } from './lib/theme.js';
 import { registerAppPipes } from './lib/pipes.js';
 import { activeTabService } from './services/active-tab/active-tab.service.js';
@@ -34,7 +33,7 @@ class App {
 
 // Each step that can fail is reported, and the panel still mounts: a blank panel would say nothing.
 // `failure` says what couldn't be done ("Couldn't load your settings.").
-async function start(failure: MessageKey, run: () => unknown): Promise<void> {
+async function start(failure: Nutin.MessageKey, run: () => unknown): Promise<void> {
   try {
     await run();
   } catch (error) {

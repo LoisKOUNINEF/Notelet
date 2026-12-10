@@ -1,7 +1,7 @@
 import { notifierService } from '../services/notifier/notifier.service.js';
 import { runAction } from './actions.js';
 import type { ITextFile } from './file-names.js';
-import { translate } from './i18n.js';
+import { translate } from '../../core/index.js';
 
 // Saves `data` (text, or bytes) as a file the browser downloads (to its downloads folder, or where the user picks):
 // a link to it, clicked. Needs no `downloads` permission.

@@ -3,12 +3,12 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { onWidthChange, overflowsOneLine } from '../../lib/dom.js';
 import { revealDoneGroup } from '../../lib/done-group.js';
 import { byData } from '../../lib/focus.js';
-import { translate } from '../../lib/i18n.js';
 import { itemLabel, todoMessage } from '../../lib/labels.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';

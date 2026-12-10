@@ -1,4 +1,4 @@
-import { translate } from '../../lib/i18n.js';
+import { translate } from '../../../core/index.js';
 import { uiLocale } from '../../lib/pipes.js';
 
 export class QuotaExceededError extends Error {

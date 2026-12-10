@@ -3,12 +3,13 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  plural,
+  translate,
 } from '../../../core/index.js';
 import { announce } from 'a11y-elements/core';
 import { runAction } from '../../lib/actions.js';
 import { onWidthChange, overflowsOneLine } from '../../lib/dom.js';
 import { byData } from '../../lib/focus.js';
-import { plural, translate } from '../../lib/i18n.js';
 import { shortPath } from '../../lib/labels.js';
 import { chromeApiService } from '../../services/chrome-api/chrome-api.service.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';

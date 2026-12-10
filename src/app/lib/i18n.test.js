@@ -1,5 +1,6 @@
 import { getString, resetStrings } from 'a11y-elements/core';
-import { applyDocumentLocale, joinList, plural, translate, translateHtml } from '#root/dist/src/app/lib/i18n.js';
+import { joinList, plural, translate, translateHtml } from '#root/dist/src/core/index.js';
+import { applyDocumentLocale } from '#root/dist/src/app/lib/i18n.js';
 import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
 const COUNT = { count: { content: '$1' } };
@@ -11,6 +12,8 @@ const MESSAGES = {
   test_items_other: { message: '$COUNT$ items in $WHERE$', placeholders: { ...COUNT, where: { content: '$2' } } },
 };
 
+// Core's translate(), plural()... read through the fake chrome.i18n and the real public/_locales
+// (the framework's own tests don't run here), and the app's applyDocumentLocale().
 describe('i18n', () => {
   // Each test sets the language it reads in, as applyDocumentLocale() does.
   const useLocale = (locale, messages = {}) => {
@@ -81,5 +84,11 @@ describe('i18n', () => {
     expect(document.documentElement.dir).toBe('ltr');
     expect(getString('closeDialog')).toBe('Fermer');
     expect(getString('reorderItem')).toBe('Reorder {name}');
+  });
+
+  it('writes a right-to-left language right to left', () => {
+    useLocale('ar');
+    expect(document.documentElement.lang).toBe('ar');
+    expect(document.documentElement.dir).toBe('rtl');
   });
 });

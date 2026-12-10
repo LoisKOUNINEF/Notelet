@@ -3,6 +3,8 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  plural,
+  translate,
 } from '../../../core/index.js';
 import { announce } from 'a11y-elements/core';
 import { runAction } from '../../lib/actions.js';
@@ -10,7 +12,6 @@ import { downloadWithToast } from '../../lib/download.js';
 import { siteZip } from '../../lib/file-names.js';
 import { editOnClick } from '../../lib/card-click.js';
 import { countsText, countsTotal, type ICounts } from '../../lib/counts.js';
-import { plural, translate } from '../../lib/i18n.js';
 import {
   // @ts-ignore : function used in HTML template
   formatDateTime,

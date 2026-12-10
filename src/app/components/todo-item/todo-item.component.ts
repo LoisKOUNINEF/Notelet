@@ -3,8 +3,10 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  plural,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 import { editOnClick } from '../../lib/card-click.js';
 import { copyWithToast } from '../../lib/clipboard.js';
@@ -15,7 +17,6 @@ import { revealDoneGroup } from '../../lib/done-group.js';
 import { onWidthChange, overflowsOneLine } from '../../lib/dom.js';
 import { getEditDraft } from '../../lib/drafts.js';
 import { byData, clearRequestedFocus } from '../../lib/focus.js';
-import { plural, translate } from '../../lib/i18n.js';
 import { itemLabel, todoMessage } from '../../lib/labels.js';
 import { todoText } from '../../lib/plain-text.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';

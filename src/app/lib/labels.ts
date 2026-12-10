@@ -1,5 +1,5 @@
 import { isChecklist } from '../services/scope-store/scope-items.js';
-import { translate } from './i18n.js';
+import { translate } from '../../core/index.js';
 import { summaryText } from './markdown.js';
 
 // How long an item's label gets in a message: enough to recognize it, short enough to scan.

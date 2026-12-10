@@ -1,5 +1,5 @@
 import type { TextareaElement } from 'a11y-elements/components/textarea/element';
-import { translate } from './i18n.js';
+import { translate } from '../../core/index.js';
 
 /**
  * The element `selector` matches in `root`, for one its template always renders. Throws, naming
