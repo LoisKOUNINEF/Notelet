@@ -23,14 +23,14 @@
     "testin-nutin:verbose": "node tools/builder/builder.js && node tools/testin-nutin/runner.js --verbose"
   },
   "devDependencies": {
-    "@types/chrome": "^0.3.9",
+    "@types/chrome": "^0.3.10",
     "chokidar": "^6.0.0",
     "esbuild": "^0.28.2",
     "html-minifier-terser": "^7.2.0",
     "jsdom": "^31.0.1",
     "sass": "^1.108.2",
     "typescript": "^7.0.2",
-    "web-ext": "10.8.0"
+    "web-ext": "10.9.0"
   },
   "engines": {
     "node": ">=24"
