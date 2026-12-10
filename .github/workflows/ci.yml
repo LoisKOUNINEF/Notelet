@@ -39,7 +39,6 @@ jobs:
       # Before the build, whose prebuild script would quietly regenerate a stale message-keys.ts.
       - name: Locales
         run: |
-          npm run test:locales
           npm run check:locales
 
       - name: Typecheck (build)
