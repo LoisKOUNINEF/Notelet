@@ -1,6 +1,7 @@
 import 'a11y-elements/components/checkbox';
 import 'a11y-elements/components/input';
 import 'a11y-elements/components/radio-group';
+import 'a11y-elements/components/reorder';
 import 'a11y-elements/components/select';
 import 'a11y-elements/components/spinner';
 import 'a11y-elements/components/textarea';
@@ -9,10 +10,11 @@ import 'a11y-elements/overlays/dropdown';
 import 'a11y-elements/overlays/modal';
 import 'a11y-elements/overlays/snackbar';
 import 'a11y-elements/overlays/tooltip';
-import { registerPipes } from '../core/index.js';
+import { registerPipes, translate } from '../core/index.js';
 import { SidebarComponent } from './components/sidebar/sidebar.component.js';
 import { initDrafts } from './lib/drafts.js';
 import { failureMessage } from './lib/errors.js';
+import { applyDocumentLocale } from './lib/i18n.js';
 import { initTheme } from './lib/theme.js';
 import { registerAppPipes } from './lib/pipes.js';
 import { activeTabService } from './services/active-tab/active-tab.service.js';
@@ -30,23 +32,26 @@ class App {
 }
 
 // Each step that can fail is reported, and the panel still mounts: a blank panel would say nothing.
-async function start(step: string, run: () => unknown): Promise<void> {
+// `failure` says what couldn't be done ("Couldn't load your settings.").
+async function start(failure: Nutin.MessageKey, run: () => unknown): Promise<void> {
   try {
     await run();
   } catch (error) {
-    notifierService.error(`${failureMessage(`Couldn't ${step}.`, error)} Try closing and reopening the panel.`);
+    notifierService.error(translate('error_reopen_panel', failureMessage(translate(failure), error)));
   }
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  // First: everything after it, toasts included, is in the page's language.
+  applyDocumentLocale();
   // Settings first: they say which storage area the notes are in.
-  await start('load your settings', () => settingsService.init());
+  await start('error_start_settings', () => settingsService.init());
   // Before the panel mounts: it shows in the chosen theme from the start.
   initTheme();
-  await start('watch for changes to your notes', () => scopeStoreService.init());
-  await start('read the current tab', () => activeTabService.init());
+  await start('error_start_watch', () => scopeStoreService.init());
+  await start('error_start_tab', () => activeTabService.init());
   // Unsaved text from the panel's last opening.
-  await start('restore your unsaved text', () => initDrafts());
+  await start('error_start_drafts', () => initDrafts());
   clockService.start();
   new App();
 });

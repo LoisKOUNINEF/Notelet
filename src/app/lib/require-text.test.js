@@ -1,6 +1,7 @@
 // Isolated (nutin.config.js): <a11y-textarea> has to be defined in this file's own jsdom window.
 import 'a11y-elements/components/textarea';
 import { requireText } from '#root/dist/src/app/lib/dom.js';
+import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
 describe('requireText', () => {
   let form;
@@ -18,6 +19,7 @@ describe('requireText', () => {
   };
 
   beforeEach(() => {
+    installFakeChrome();
     form = document.createElement('form');
     form.innerHTML = '<a11y-textarea><a11y-label>Text</a11y-label><textarea required></textarea></a11y-textarea>';
     document.body.append(form);
@@ -25,7 +27,10 @@ describe('requireText', () => {
     requireText(textarea);
   });
 
-  afterEach(() => form.remove());
+  afterEach(() => {
+    form.remove();
+    uninstallFakeChrome();
+  });
 
   it('makes blank text invalid, spaces only included', () => {
     expect(typed('')).toBe(false);

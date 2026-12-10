@@ -3,11 +3,17 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { blockForm, formKeys, requireElement, requireText } from '../../lib/dom.js';
 import { getDraft, setDraft } from '../../lib/drafts.js';
-import { noteRef } from '../../lib/labels.js';
+import { noteMessage } from '../../lib/labels.js';
+import {
+  // @ts-ignore : function used in HTML template
+  markdownCheatSheet,
+  toggleCheatSheet,
+} from '../../lib/markdown-help.js';
 import { submitShortcut } from '../../lib/platform.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 
@@ -18,19 +24,23 @@ export interface INoteComposerConfig {
 
 interface INoteComposerView {
   label: string;
+  // The Markdown cheat sheet's id: one composer per scope.
+  helpId: string;
   draft: string;
   // The note list is selecting notes: nothing can be added meanwhile (see setSelecting).
   blocked: boolean;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ label, draft, blocked }: INoteComposerView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ label, helpId, draft, blocked }: INoteComposerView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Its text field: where the focus goes once a note leaves the list.
 export const NOTE_COMPOSER_INPUT = '.note-composer__input';
 
-// What the hint says while the list is selecting.
-const BLOCKED_HINT = 'Finish or cancel the selection to add a note';
+// What the hint says: how to add, or why it can't while the list is selecting.
+function hint(blocked: boolean): string {
+  return blocked ? translate('note_composer_blocked') : translate('hint_add', submitShortcut());
+}
 
 /**
  * A new note: its text, kept as a draft. Ctrl/Cmd+Enter (or "Add note") adds it.
@@ -45,7 +55,8 @@ export class NoteComposerComponent extends Component<HTMLElement, INoteComposerV
       templateFn,
       mountTarget,
       config: {
-        label: scope === 'page' ? 'New note for this page' : 'New note for this site',
+        label: translate(scope === 'page' ? 'note_composer_label_page' : 'note_composer_label_site'),
+        helpId: `note-composer-${scope}-markdown-help`,
         draft: getDraft(draftId(scope, key)),
         blocked: false,
       },
@@ -73,7 +84,12 @@ export class NoteComposerComponent extends Component<HTMLElement, INoteComposerV
   public setSelecting(selecting: boolean): void {
     if (this.isDestroyed || selecting === this.config.blocked) return;
     this.config = { ...this.config, blocked: selecting };
-    blockForm(this.element, '.note-composer__fieldset', '.note-composer__hint', selecting ? BLOCKED_HINT : `${submitShortcut()} to add`, selecting);
+    blockForm(this.element, '.note-composer__fieldset', '.note-composer__hint', hint(selecting), selecting);
+  }
+
+  // @ts-ignore : function used in HTML template
+  private _toggleMarkdownHelp(toggle: HTMLElement): void {
+    toggleCheatSheet(toggle);
   }
 
   // @ts-ignore : function used in HTML template
@@ -87,7 +103,7 @@ export class NoteComposerComponent extends Component<HTMLElement, INoteComposerV
     // Ready for the next note right away; restored if the save fails.
     input.value = '';
     setDraft(draftId(this._scope, this._key), '');
-    await runAction(`Couldn't add ${noteRef({ text })}.`, () => scopeStoreService.addNote(this._scope, this._key, text), {
+    await runAction(noteMessage('error_add', { text }), () => scopeStoreService.addNote(this._scope, this._key, text), {
       focus: [NOTE_COMPOSER_INPUT],
       onError: () => {
         input.value = typed;

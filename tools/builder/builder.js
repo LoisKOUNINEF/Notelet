@@ -18,6 +18,7 @@ if (process.argv.includes('--debug')) process.env.NUTIN_DEBUG = '1';
 // A plain `tsc` reports every template-only handler as unused. dist/ is left as it is.
 if (builderConfig.typecheckOnly) {
   print.boldHead(`\nType-checking...`);
+  runScript(path.join(scriptsDir, 'extension', 'check-locales.js'), 'Checking locales...');
   runScript(path.join(scriptsDir, 'app', 'copy-static.js'), 'Copying files...');
   runScript(path.join(scriptsDir, 'html-templates', 'process-html-templates.js'), 'Processing HTML templates...');
   runScript(path.join(scriptsDir, 'app', 'compile-ts.js'), 'Checking types...');
@@ -31,6 +32,9 @@ print.boldHead(`\nStarting build...`);
 
 // runScript forwards env vars but not argv, so -y/--yes is passed through the env.
 if (process.argv.includes('-y') || process.argv.includes('--yes')) process.env.NUTIN_ASSUME_YES = '1';
+
+// Before the copy: it writes src/app/messages.d.ts, the typed message keys (TS projects).
+runScript(path.join(scriptsDir, 'extension', 'check-locales.js'), 'Checking locales...');
 
 runScript(path.join(scriptsDir, 'app', 'copy-static.js'), 'Copying files...');
 

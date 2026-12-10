@@ -24,6 +24,11 @@ export interface IStoredItem {
   item: IScopeItem;
 }
 
+// One list of a site (its own, or one of its pages'), for "Download all as .zip" (see listSiteLists).
+export type ISiteList =
+  | { kind: 'notes'; scope: NoteScope; key: string; items: INote[] }
+  | { kind: 'todos'; scope: NoteScope; key: string; items: ITodo[] };
+
 // How many notes and to-dos an import brought: new here, or newer than the copy here.
 export interface IImported {
   notes: number;
@@ -462,6 +467,22 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
       sites.set(site, summary);
     }
     return [...sites.values()];
+  }
+
+  /**
+   * A site's lists holding notes or to-dos, its pages' included, in one read: the site's first,
+   * then its pages' by key, each in the order shown. Read only, so not queued (as listSites).
+   */
+  public async listSiteLists(site: string): Promise<ISiteList[]> {
+    return (await this.readAll())
+      .filter((list) => siteOf(list.key) === site)
+      .sort(bySiteThenPage)
+      .map(({ key, kind, value }) => {
+        const [, scope = 'site', ...rest] = key.split(':');
+        const list = { scope: scope as NoteScope, key: rest.join(':') };
+        return kind === 'notes' ? { ...list, kind, items: sortItems('notes', value) } : { ...list, kind, items: sortItems('todos', value) };
+      })
+      .filter((list) => list.items.length > 0);
   }
 
   public removeSite(site: string): Promise<RemovedItems> {

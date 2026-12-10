@@ -56,6 +56,8 @@
 
   --font-body: 'Source Serif 4', Georgia, serif;
   --font-display: 'Playfair Display', Georgia, serif;
+  // System fonts only: nothing is fetched.
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --radius: 8px;
   --radius-small: 6px;
@@ -64,7 +66,10 @@
   --space-3: 0.75rem;
   --space-4: 1rem;
   --font-small: 0.8125rem;
-  --transition: 150ms ease;
+  --duration: 150ms;
+  --transition: var(--duration) ease;
+  // Something lifted off the page (an item being dragged).
+  --shadow-raised: 0 4px 12px rgb(0 0 0 / 0.25);
 
   // a11y-elements live partly on <body> (the snackbar): their tokens are set at :root.
   // Disabled controls (fields, checkboxes...): the theme's, not the library's light grey, which
@@ -141,9 +146,16 @@
   --a11y-color-info: #386880;
   --a11y-color-error: #783024;
   --a11y-modal-color-overlay: var(--color-overlay);
+  // Reordering notes and to-dos (<a11y-reorder>). Its move buttons' token is left out: no list has them.
+  --a11y-reorder-transition-duration: var(--duration);
+  --a11y-reorder-handle-background-pressed: var(--color-primary);
+  --a11y-reorder-handle-color-pressed: var(--color-on-primary);
+  --a11y-reorder-color-grabbed: var(--color-primary);
+  --a11y-reorder-dragging-background: var(--color-surface);
+  --a11y-reorder-dragging-shadow: var(--shadow-raised);
 
   @media (prefers-reduced-motion: reduce) {
-    --transition: 0s;
+    --duration: 0s;
     --a11y-snackbar-animation-duration: 0s;
   }
 }

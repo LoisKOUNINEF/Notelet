@@ -2,12 +2,15 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  plural,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { revealDoneGroup } from '../../lib/done-group.js';
-import { plural } from '../../lib/plural.js';
+import { todosFile, todosZip, type ITextFile } from '../../lib/file-names.js';
+import { todosText, type TextFormat } from '../../lib/plain-text.js';
 import { inOrder } from '../../lib/unchanged.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
@@ -31,11 +34,12 @@ interface ITodoListView {
   expanded: boolean;
   selecting: boolean;
   label: string;
+  doneLabel: string;
   emptyText: string;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ open, done, expanded, selecting, label, emptyText }: ITodoListView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ open, done, expanded, selecting, label, doneLabel, emptyText }: ITodoListView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
  * One scope's to-dos: its quick add on top, the open ones, then the done ones in a "Done (n)" group.
@@ -60,33 +64,31 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
       listSelector: todoCatalog('open'),
       handleSelector: '.todo-item__handle',
       idAttribute: 'todo-id',
-      draggingClass: 'todo-list__item--dragging',
-      failure: 'Couldn\'t reorder the to-dos.',
       keys,
-      noun: 'to-do',
       composerInput: TODO_COMPOSER_INPUT,
-      moveBlockedHint: 'Done to-dos can\'t be moved.',
+      moveBlockedHint: translate('todos_move_blocked'),
     });
     this._scope = scope;
     this._key = keys[scope];
     this._keys = keys;
     // Opened or closed in another window: follow it.
     this.listen('settings-changed', () => {
-      if (this.config.expanded !== settingsService.doneExpanded && !this.reorder.active) this.refresh();
+      if (this.config.expanded !== settingsService.doneExpanded && !this.reordering) this.refresh();
     });
   }
 
   private static viewOf(scope: NoteScope, todos: ITodo[], order: string[] | null, selecting: boolean): ITodoListView {
     const open = todos.filter((todo) => !todo.done);
     return {
-      // While a to-do is picked up, the order it's being moved through.
+      // While a to-do is picked up and moved, the order it's being moved through.
       open: order ? inOrder(open, order) : open,
       done: todos.filter((todo) => todo.done),
       // Shown while selecting (done ones can be deleted too), without changing the setting.
       expanded: settingsService.doneExpanded || selecting,
       selecting,
-      label: scope === 'page' ? 'To-dos for this page' : 'To-dos for this site',
-      emptyText: scope === 'page' ? 'No to-dos for this page yet.' : 'No to-dos for this site yet.',
+      label: translate(scope === 'page' ? 'todos_list_page' : 'todos_list_site'),
+      doneLabel: translate(scope === 'page' ? 'todos_done_list_page' : 'todos_done_list_site'),
+      emptyText: translate(scope === 'page' ? 'todos_empty_page' : 'todos_empty_site'),
     };
   }
 
@@ -104,8 +106,8 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
     });
 
     return [
-      ...catalog('open', open, this.itemOptions('open', open.length > 1 && !selecting, selecting, this.reorder.grabbedId)),
-      ...catalog('done', done, this.itemOptions('done', false, selecting, null)),
+      ...catalog('open', open, this.itemOptions('open', open.length > 1 && !selecting, selecting)),
+      ...catalog('done', done, this.itemOptions('done', false, selecting)),
       {
         selector: 'todo-composer',
         factory: (el) => (this._composer = new TodoComposerComponent(el, { scope: this._scope, key: this._key })),
@@ -120,15 +122,7 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
   }
 
   protected view(): ITodoListView {
-    return TodoListComponent.viewOf(this._scope, this.items, this.reorder.previewOrder, this.selecting);
-  }
-
-  protected shownIds(): string[] {
-    return this.config.open.map((todo) => todo.id);
-  }
-
-  protected labelOf(todo: ITodo): string {
-    return todo.text;
+    return TodoListComponent.viewOf(this._scope, this.items, this.previewOrder, this.selecting);
   }
 
   // The open ones numbered in their new order, the done ones as they were.
@@ -137,6 +131,18 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
       ...inOrder(todos, order).map((todo, position) => ({ ...todo, position })),
       ...todos.filter((todo) => todo.done),
     ];
+  }
+
+  protected clipboardText(todos: ITodo[]): string {
+    return todosText(todos);
+  }
+
+  protected textFile(todos: ITodo[], format: TextFormat): ITextFile {
+    return todosFile(todos, format);
+  }
+
+  protected zipFile(todos: ITodo[]): ITextFile {
+    return todosZip(todos, settingsService.zipFormat);
   }
 
   // Done to-dos cannot be reordered.
@@ -160,29 +166,29 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
     await revealDoneGroup();
     if (this.isDestroyed) return;
     this.stopSelecting();
-    const updated = await runAction('Couldn\'t mark the to-dos as done.', () => scopeStoreService.updateManyWith(
+    const updated = await runAction(translate('error_mark_todos_done'), () => scopeStoreService.updateManyWith(
       'todos', open, (current) => (isChecklist(current) ? settingItems(() => true)(current) : { done: true })
     ), {
       focus: [SELECT_BUTTON, TODO_COMPOSER_INPUT],
-      onError: () => this.resumeSelecting(ids, '[data-focus="selection-done"]'),
+      onError: () => this.resumeSelecting(ids, '[data-focus="selection-more"]'),
     });
     if (updated && updated.length > 0) {
       notifierService.undoable(
-        `${plural(updated.length, 'to-do')} marked as done.`,
+        plural('toast_todos_marked_done', updated.length),
         () => scopeStoreService.updateManyWith('todos', updated, (current) => (isChecklist(current)
           ? settingItems((item) => (unchecked.has(item.id) ? false : item.done))(current)
           : { done: false })),
-        'Couldn\'t update the to-dos.',
+        translate('error_update_todos'),
         'success'
       );
     }
   };
 
-  private itemOptions(group: ITodoItemOptions['group'], reorderable: boolean, selecting: boolean, grabbedId: string | null): ITodoItemOptions {
+  private itemOptions(group: ITodoItemOptions['group'], reorderable: boolean, selecting: boolean): ITodoItemOptions {
     // Whether there are checklists to move a to-do into: items are rebuilt only when that flips.
     const hasChecklists = this.openChecklists().length > 0;
-    return this._itemOptions.get([group, reorderable, hasChecklists, selecting], grabbedId, () => ({
-      group, reorderable, grabbedId, keys: this._keys, hasChecklists, checklists: () => this.openChecklists(),
+    return this._itemOptions.get([group, reorderable, hasChecklists, selecting], () => ({
+      group, reorderable, keys: this._keys, hasChecklists, checklists: () => this.openChecklists(),
       selecting, isSelected: this.isSelected, onSelect: this.onSelect,
     }));
   }
@@ -195,7 +201,7 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
   // @ts-ignore : function used in HTML template
   private async _toggleDone(): Promise<void> {
     // Re-rendered by `settings-changed`, as in every other window.
-    await runAction('Couldn\'t save that setting.', () => settingsService.setDoneExpanded(!settingsService.doneExpanded), {
+    await runAction(translate('error_save_setting'), () => settingsService.setDoneExpanded(!settingsService.doneExpanded), {
       focus: [DONE_TOGGLE],
     });
   }
@@ -205,29 +211,29 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
   private async _deleteDone(): Promise<void> {
     const done = this.config.done;
     // The group goes away with its last to-do.
-    const deleted = await runAction('Couldn\'t delete the done to-dos.', async () => {
+    const deleted = await runAction(translate('error_delete_done_todos'), async () => {
       await scopeStoreService.removeMany('todos', done);
       return true;
     }, { focus: [TODO_COMPOSER_INPUT] });
     if (deleted) {
-      notifierService.undoable(`${plural(done.length, 'done to-do')} deleted.`, () => scopeStoreService.restoreMany('todos', done), 'Couldn\'t restore the to-dos.');
+      notifierService.undoable(plural('toast_done_todos_deleted', done.length), () => scopeStoreService.restoreMany('todos', done), translate('error_restore_todos'));
     }
   }
 
   // @ts-ignore : function used in HTML template
   private async _deleteAll(): Promise<void> {
     const confirmed = await confirmService.ask({
-      title: `Delete all to-dos for this ${this._scope}?`,
-      message: `${plural(this.items.length, 'to-do')}, done ones included.`,
-      confirmLabel: 'Delete all',
+      title: translate(this._scope === 'page' ? 'confirm_delete_all_todos_page' : 'confirm_delete_all_todos_site'),
+      message: plural('confirm_delete_all_todos', this.items.length),
+      confirmLabel: translate('button_delete_all'),
     });
     if (!confirmed) return;
 
-    const removed = await runAction('Couldn\'t delete the to-dos.', () => scopeStoreService.removeAll('todos', this._scope, this._key), {
+    const removed = await runAction(translate('error_delete_todos'), () => scopeStoreService.removeAll('todos', this._scope, this._key), {
       focus: [TODO_COMPOSER_INPUT],
     });
     if (removed) {
-      notifierService.undoable(`${plural(removed.length, 'to-do')} deleted.`, () => scopeStoreService.restoreMany('todos', removed), 'Couldn\'t restore the to-dos.');
+      notifierService.undoable(plural('toast_todos_deleted', removed.length), () => scopeStoreService.restoreMany('todos', removed), translate('error_restore_todos'));
     }
   }
 }

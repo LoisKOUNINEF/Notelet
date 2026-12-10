@@ -7,7 +7,7 @@
       ${choices.map((choice) => html`<li><button class="button confirm-dialog__choice" type="button" tabindex="0" data-action="choice:${choice.value}">${choice.label}</button></li>`)}
     </ul>`)}
     <div class="confirm-dialog__buttons">
-      <button class="button confirm-dialog__cancel" type="button" tabindex="0" data-action="cancel">Cancel</button>
+      <button class="button confirm-dialog__cancel" type="button" tabindex="0" data-action="cancel">${translate('button_cancel')}</button>
       ${nutinIf(choices.length === 0, () => html`<button class="button button--danger confirm-dialog__confirm" type="button" tabindex="0" data-action="confirm">${confirmLabel}</button>`)}
     </div>
   </a11y-modal>

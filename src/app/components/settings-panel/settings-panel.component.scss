@@ -22,6 +22,16 @@
   display: grid;
 }
 
+// "Copy notes as plain text": a checkbox, its hint under it.
+.settings-panel__check {
+  display: grid;
+  gap: var(--space-1);
+
+  .settings-panel__option-hint {
+    margin: 0;
+  }
+}
+
 .settings-panel__option-hint,
 .settings-panel__text {
   color: var(--color-text-muted);
@@ -45,6 +55,11 @@
   color: var(--a11y-select-color-text-muted);
   font-size: var(--a11y-select-label-font-size);
   font-weight: var(--a11y-select-label-font-weight, 600);
+}
+
+.settings-panel__color-text-font-regular {
+  color: var(--a11y-select-color-text);
+  font-size: 1rem;
 }
 
 .settings-panel__section {

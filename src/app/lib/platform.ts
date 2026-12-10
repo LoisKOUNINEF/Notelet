@@ -1,3 +1,5 @@
+import { translate } from '../../core/index.js';
+
 // Chromium's newer platform hint; Firefox has only `navigator.platform`.
 type NavigatorWithUAData = Navigator & { userAgentData?: { platform?: string } };
 
@@ -8,19 +10,20 @@ export function isMac(): boolean {
   return /mac/i.test(userAgentData?.platform || platform || '');
 }
 
-// The modifier of the add/save shortcut, as the keyboard shows it: "⌘" on macOS, "Ctrl" elsewhere.
+// The modifier of the add/save shortcut, as the keyboard shows it: "⌘" on macOS, "Ctrl" elsewhere
+// (a message: German keyboards print "Strg").
 // Both work everywhere (see lib/dom.ts formKeys); only the label follows the platform.
 export function modifierKey(): string {
-  return isMac() ? '⌘' : 'Ctrl';
+  return isMac() ? '⌘' : translate('key_ctrl');
 }
 
 // Alt, as the keyboard shows it: "⌥" (Option) on macOS, "Alt" elsewhere. The manifest's
 // Alt+Shift+N opens the panel with Option+Shift+N on macOS, in Chrome and Firefox alike.
 export function altModifierKey(): string {
-  return isMac() ? '⌥' : 'Alt';
+  return isMac() ? '⌥' : translate('key_alt');
 }
 
 // The add/save shortcut, for a hint: "⌘+Enter" on macOS, "Ctrl+Enter" elsewhere.
 export function submitShortcut(): string {
-  return `${modifierKey()}+Enter`;
+  return `${modifierKey()}+${translate('key_enter')}`;
 }

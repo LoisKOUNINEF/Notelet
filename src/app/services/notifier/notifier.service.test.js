@@ -1,14 +1,19 @@
 import { notifierService } from '#root/dist/src/app/services/notifier/notifier.service.js';
+import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
 
 // a11y-elements' snackbar isn't upgraded in jsdom: these check what the service hands to notify().
 describe('NotifierService', () => {
   let notify;
 
   beforeEach(() => {
+    installFakeChrome();
     notify = spyOn(notifierService, '_notify').andCallFake(() => {});
   });
 
-  afterEach(() => notify.restore());
+  afterEach(() => {
+    notify.restore();
+    uninstallFakeChrome();
+  });
 
   it('shows info and success toasts', () => {
     notifierService.info('Hello.');

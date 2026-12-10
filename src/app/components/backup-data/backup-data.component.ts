@@ -1,19 +1,22 @@
 import {
   html,
+  plural,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { downloadFile } from '../../lib/download.js';
 import { failureMessage } from '../../lib/errors.js';
+import { localDate } from '../../lib/file-names.js';
+import { countsText, countsTotal } from '../../lib/counts.js';
 import { renderKeepingFocus } from '../../lib/focus.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
-import { MAX_BACKUP_SIZE, TOO_LARGE } from '../../services/scope-store/backup.js';
+import { MAX_BACKUP_SIZE } from '../../services/scope-store/backup.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 import { InvalidBackupError } from '../../services/scope-store/store-errors.js';
 import { AppComponent } from '../base/app-component.js';
-import { countText } from '../delete-data/delete-data.component.js';
 
 interface IBackupDataView {
   // Exporting or importing, or the notes moving between storage areas: the buttons are disabled.
@@ -22,8 +25,6 @@ interface IBackupDataView {
 
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ busy }: IBackupDataView) => html`__TEMPLATE_PLACEHOLDER__`;
-
-const IMPORT_FAILED = 'Couldn\'t import that file.';
 
 // The controls whose focus survives a re-render (busy or not), in fallback order.
 const FOCUSABLE = ['.backup-data__export', '.backup-data__import'];
@@ -47,17 +48,17 @@ export class BackupDataComponent extends AppComponent<HTMLElement, IBackupDataVi
   // @ts-ignore : function used in HTML template
   private async _export(): Promise<void> {
     await this.work(async () => {
-      const backup = await runAction('Couldn\'t export your notes.', () => scopeStoreService.exportAll());
+      const backup = await runAction(translate('error_export'), () => scopeStoreService.exportAll());
       if (!backup) return;
       const lists = Object.entries(backup.lists);
       const counted = (kind: ScopeContentKind) => lists.filter(([key]) => key.startsWith(`${kind}:`)).reduce((sum, [, items]) => sum + items.length, 0);
       const counts = { notes: counted('notes'), todos: counted('todos') };
       if (counts.notes + counts.todos === 0) {
-        notifierService.info('No notes or to-dos to export yet.');
+        notifierService.info(translate('export_nothing'));
         return;
       }
       this._download(`notelet-${localDate(new Date())}.json`, JSON.stringify(backup, null, 2), 'application/json');
-      notifierService.success(`${countText(counts)} exported.`);
+      notifierService.success(plural('toast_exported', countsTotal(counts), countsText(counts)));
     });
   }
 
@@ -75,22 +76,22 @@ export class BackupDataComponent extends AppComponent<HTMLElement, IBackupDataVi
     if (!file) return;
     // Refused before it's read: a huge file would freeze the panel.
     if (file.size > MAX_BACKUP_SIZE) {
-      notifierService.error(failureMessage(IMPORT_FAILED, new InvalidBackupError(TOO_LARGE)));
+      notifierService.error(failureMessage(translate('error_import'), new InvalidBackupError(translate('error_backup_too_large'))));
       return;
     }
 
     const confirmed = await confirmService.ask({
-      title: `Import “${file.name}”?`,
-      message: 'Its notes and to-dos are added to yours. Where one is in both, the copy edited last is kept. Nothing is deleted.',
-      confirmLabel: 'Import',
+      title: translate('import_title', file.name),
+      message: translate('import_message'),
+      confirmLabel: translate('button_import_confirm'),
     });
     if (!confirmed) return;
 
     await this.work(async () => {
-      const imported = await runAction(IMPORT_FAILED, async () => scopeStoreService.importAll(await file.text()));
+      const imported = await runAction(translate('error_import'), async () => scopeStoreService.importAll(await file.text()));
       if (!imported) return;
-      if (imported.notes + imported.todos === 0) notifierService.info('Nothing new to import: everything in that file is already here.');
-      else notifierService.success(`${countText(imported)} imported.`);
+      if (imported.notes + imported.todos === 0) notifierService.info(translate('import_nothing'));
+      else notifierService.success(plural('toast_imported', countsTotal(imported), countsText(imported)));
     });
   }
 
@@ -110,10 +111,4 @@ export class BackupDataComponent extends AppComponent<HTMLElement, IBackupDataVi
   private refresh(): void {
     renderKeepingFocus(this.element, FOCUSABLE, () => this.rerender({ busy: this._working || this._blocked }));
   }
-}
-
-// In the user's time zone.
-function localDate(date: Date): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }

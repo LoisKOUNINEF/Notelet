@@ -3,7 +3,9 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
+// @ts-ignore : function used in HTML template
 import { delegateActions, removeOverlays } from '../../lib/overlays.js';
 
 export interface IMenuAction<A extends string> {
@@ -16,7 +18,7 @@ export interface IMenuAction<A extends string> {
 export interface IItemMenuConfig<A extends string> {
   // The item's id prefix (`note-<id>`): the trigger is `<id>-more`, the menu `<id>-menu`.
   id: string;
-  // How the trigger names its item ("More actions for: <name>").
+  // How the trigger names its item ("More actions for: <name>", item_menu_label).
   name: string;
   actions: IMenuAction<A>[];
   onAction: (action: A) => void;

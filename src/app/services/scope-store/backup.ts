@@ -1,3 +1,4 @@
+import { translate } from '../../../core/index.js';
 import { kindOf } from '../../lib/scope-keys.js';
 import { sortItems, type IStoredList } from './scope-items.js';
 import { InvalidBackupError } from './store-errors.js';
@@ -17,7 +18,6 @@ const FORMAT = 'notelet';
 // Well above any real backup: export is indented (often 1.5x the stored size)
 // A backup too big for storage fails when it's written, not here.
 export const MAX_BACKUP_SIZE = 50 * 1024 * 1024;
-export const TOO_LARGE = 'This file is too large to be a Notelet backup.';
 
 // What Notelet's ids look like (UUIDs). They end up in the page's element ids and ARIA references
 // A file's spaces or odd characters there could point a label at another item.
@@ -38,20 +38,20 @@ export function createBackup(lists: IStoredList[], schemaVersion: number, now: T
  * Throws an InvalidBackupError for a file that isn't a backup, is too large, or of a newer version than `schemaVersion`.
  */
 export function readBackup(text: string, schemaVersion: number, now: Timestamp): IStoredList[] {
-  if (text.length > MAX_BACKUP_SIZE) throw new InvalidBackupError(TOO_LARGE);
+  if (text.length > MAX_BACKUP_SIZE) throw new InvalidBackupError(translate('error_backup_too_large'));
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
-    throw new InvalidBackupError('This file isn\'t a Notelet backup.');
+    throw new InvalidBackupError(translate('error_backup_invalid'));
   }
-  if (!data || typeof data !== 'object') throw new InvalidBackupError('This file isn\'t a Notelet backup.');
+  if (!data || typeof data !== 'object') throw new InvalidBackupError(translate('error_backup_invalid'));
   const backup = data as Partial<IBackup>;
   if (backup.format !== FORMAT || !backup.lists || typeof backup.lists !== 'object') {
-    throw new InvalidBackupError('This file isn\'t a Notelet backup.');
+    throw new InvalidBackupError(translate('error_backup_invalid'));
   }
   if (typeof backup.schemaVersion !== 'number' || backup.schemaVersion > schemaVersion) {
-    throw new InvalidBackupError('This backup comes from a newer version of Notelet. Update Notelet, then try again.');
+    throw new InvalidBackupError(translate('error_backup_newer'));
   }
 
   return Object.entries(backup.lists).flatMap(([key, value]): IStoredList[] => {

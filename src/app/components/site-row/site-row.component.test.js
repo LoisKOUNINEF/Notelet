@@ -1,5 +1,10 @@
 import { SiteRowComponent } from '#root/dist/src/app/components/site-row/site-row.component.js';
-import { startPanel } from '../../testing/panel.js';
+import { localDate } from '#root/dist/src/app/lib/file-names.js';
+import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
+import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
+import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
+import { settle, startPanel } from '../../testing/panel.js';
+import { readZip } from '../../testing/unzip.js';
 
 // Deleting is tested from the site manager, where the rows live.
 describe('SiteRowComponent', () => {
@@ -42,6 +47,7 @@ describe('SiteRowComponent', () => {
       ['Open in a new tab', null],
       ['Move all to this site (3)', 'true'],
       ['Move all to this page (3)', 'true'],
+      ['Download all as .zip (3)', null],
       ['Delete all notes (2)', null],
       ['Delete all to-dos (1)', null],
     ]);
@@ -59,6 +65,7 @@ describe('SiteRowComponent', () => {
       ['Open in a new tab', 'true'],
       ['Move all to this site (2)', 'true'],
       ['Move all to this page (2)', 'true'],
+      ['Download all as .zip (2)', null],
       ['Delete all notes (2)', null],
       ['Delete all to-dos (0)', 'true'],
     ]);
@@ -70,6 +77,61 @@ describe('SiteRowComponent', () => {
       ['Move all to this site (3)', null],
       ['Move all to this page (3)', null],
     ]);
+  });
+
+  const download = async () => {
+    items().find((el) => el.dataset.action === 'download-zip').click();
+    await settle();
+  };
+  const fill = async () => {
+    const groceries = await scopeStoreService.addNote('site', 'example.com', 'Milk');
+    await scopeStoreService.update('notes', groceries, { name: 'Groceries' });
+    const again = await scopeStoreService.addNote('site', 'example.com', 'Bread');
+    await scopeStoreService.update('notes', again, { name: 'groceries' });
+    await scopeStoreService.addNote('page', 'https://example.com/docs/install?v=2', '# Setup\nRun it');
+    await scopeStoreService.addNote('page', 'https://example.com/', 'Home note');
+    await scopeStoreService.addTodo('page', 'https://example.com/docs/install?v=2', 'Check version', [{ id: 'a', text: 'Node', done: true }]);
+    await scopeStoreService.addTodo('site', 'example.com', 'Call back');
+    await scopeStoreService.addNote('site', 'example.org', 'Other site left out');
+  };
+
+  it('downloads everything on the site as a ZIP: notes, then to-dos, a folder per page, and says so', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      await fill();
+      mount();
+      await download();
+
+      const name = `notelet-example.com-${localDate(new Date())}.zip`;
+      expect((await downloads.files()).map(({ name, type }) => ({ name, type }))).toEqual([{ name, type: 'application/zip' }]);
+      const entries = readZip((await downloads.bytes())[0]);
+      expect(entries.map((entry) => entry.name)).toEqual([
+        'notes/Groceries.md',
+        'notes/groceries (2).md',
+        'notes/home/Home note.md',
+        'notes/docs-install v=2/Setup.md',
+        'todos/Call back.md',
+        'todos/docs-install v=2/Check version.md',
+      ]);
+      expect(entries.find((entry) => entry.name.endsWith('Setup.md')).text).toBe('# Setup\n\nRun it\n');
+      expect(entries.at(-1).text).toBe('# Check version\n\n- [x] Node\n');
+      expect(panel.toasts.at(-1)).toEqual({ message: `Downloading 4 notes and 2 to-dos from example.com as “${name}”.`, type: 'success' });
+    } finally {
+      uninstallFakeDownloads();
+    }
+  });
+
+  it('puts .txt files in the site\'s ZIP when Settings say so', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      await settingsService.setZipFormat('txt');
+      await fill();
+      mount();
+      await download();
+      expect(readZip((await downloads.bytes())[0]).map((entry) => entry.name)[0]).toBe('notes/Groceries.txt');
+    } finally {
+      uninstallFakeDownloads();
+    }
   });
 
   it('marks the active tab\'s site', () => {

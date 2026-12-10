@@ -1,6 +1,8 @@
 import { formatTimeAgo } from '#root/dist/src/app/lib/pipes.js';
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
+import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
+import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
 import { KEYS, keydown, settle, startPanel } from '../../testing/panel.js';
 
 // A note's item in the page.
@@ -352,6 +354,92 @@ describe('NoteItemComponent - naming and time', () => {
   });
 });
 
+describe('NoteItemComponent - Markdown', () => {
+  let panel;
+  let sidebar;
+
+  const mount = async () => {
+    sidebar = new SidebarComponent('#app');
+    sidebar.render();
+    await settle();
+  };
+
+  beforeEach(async () => {
+    panel = await startPanel();
+  });
+
+  afterEach(async () => {
+    sidebar.destroy();
+    await panel.stop();
+  });
+
+  it('shows its text as Markdown, lines and blank lines as typed', async () => {
+    const note = await scopeStoreService.addNote('page', KEYS.page, '# Trip\n- **milk**\n- eggs\n\nSee https://example.com <b>');
+    await mount();
+    const text = item(note).querySelector('.note-item__text');
+    expect(text.tagName).toBe('DIV');
+    expect(text.classList.contains('markdown')).toBe(true);
+    expect(text.querySelector('h3').textContent).toBe('Trip');
+    expect([...text.querySelectorAll('li')].map((li) => li.innerHTML)).toEqual(['<strong>milk</strong>', 'eggs']);
+    expect(text.querySelectorAll('.markdown__gap').length).toBe(1);
+    const link = text.querySelector('a');
+    expect(link.getAttribute('href')).toBe('https://example.com');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(text.querySelector('b')).toBe(null);
+    expect(text.lastElementChild.textContent).toBe('See https://example.com <b>');
+  });
+
+  it('shows a table, reachable by keyboard only while too wide for the panel', async () => {
+    const note = await scopeStoreService.addNote('page', KEYS.page, '| Option | Size |\n| --- | --- |\n| ours | small |');
+    await mount();
+    const table = () => item(note).querySelector('.markdown__table');
+    expect([...table().querySelectorAll('th')].map((th) => [th.textContent, th.getAttribute('scope')])).toEqual([['Option', 'col'], ['Size', 'col']]);
+    // jsdom lays nothing out: it fits.
+    expect(table().hasAttribute('tabindex')).toBe(false);
+    expect(table().hasAttribute('role')).toBe(false);
+
+    Object.defineProperty(HTMLDivElement.prototype, 'scrollWidth', { configurable: true, get: () => 500 });
+    Object.defineProperty(HTMLDivElement.prototype, 'clientWidth', { configurable: true, get: () => 100 });
+    try {
+      const wide = await scopeStoreService.addNote('page', KEYS.page, '| Option | Size |\n| --- | --- |\n| ours | small |');
+      await settle();
+      const wideTable = item(wide).querySelector('.markdown__table');
+      expect(wideTable.getAttribute('tabindex')).toBe('0');
+      expect(wideTable.getAttribute('role')).toBe('region');
+      expect(wideTable.getAttribute('aria-label')).toBe('Table: Option, Size');
+    } finally {
+      delete HTMLDivElement.prototype.scrollWidth;
+      delete HTMLDivElement.prototype.clientWidth;
+    }
+  });
+
+  it('opens a link, not the editor, on a click on it', async () => {
+    const note = await scopeStoreService.addNote('page', KEYS.page, 'See https://example.com');
+    await mount();
+    const link = item(note).querySelector('.note-item__text a');
+    // jsdom can't open a tab.
+    link.addEventListener('click', (event) => event.preventDefault());
+    link.click();
+    expect(item(note).querySelector('.note-editor')).toBeFalsy();
+  });
+
+  it('names it in its controls without Markdown, and folds it to its first line rendered', async () => {
+    const note = await scopeStoreService.addNote('page', KEYS.page, '- **Buy** milk\n- eggs');
+    // Two notes: each gets a grab handle, named after it as reordering announces it.
+    await scopeStoreService.addNote('page', KEYS.page, 'Other');
+    await mount();
+    expect(item(note).querySelector('.item-menu__trigger').getAttribute('aria-label')).toBe('More actions for: Buy milk');
+    expect(item(note).querySelector('[data-reorder-label]').textContent).toBe('Buy milk');
+
+    item(note).querySelector('.note-item__toggle').click();
+    await settle();
+    const summary = item(note).querySelector('.note-item__summary');
+    expect(summary.innerHTML).toBe('<strong>Buy</strong> milk');
+    expect(summary.classList.contains('note-item__summary--more')).toBe(true);
+  });
+});
+
 describe('NoteItemComponent - actions menu', () => {
   let panel;
   let sidebar;
@@ -379,7 +467,7 @@ describe('NoteItemComponent - actions menu', () => {
     const trigger = item().querySelector('.item-menu__trigger');
     expect(trigger.getAttribute('aria-label')).toBe('More actions for: Plain');
     expect(menu().getAttribute('anchor')).toBe(trigger.id);
-    expect(actions()).toEqual(['Move to this site']);
+    expect(actions()).toEqual(['Copy', 'Download as .txt', 'Download as .md', 'Move to this site']);
   });
 
   it('removes its menu with the note, and with edit mode', async () => {
@@ -399,6 +487,144 @@ describe('NoteItemComponent - actions menu', () => {
     await settle();
     expect(set.callCount).toBe(0);
     set.restore();
+  });
+});
+
+describe('NoteItemComponent - copy', () => {
+  let panel;
+  let sidebar;
+  let clipboard;
+
+  const item = (note) => $(`[data-note-id="${note.id}"]`);
+  const copy = (note) => document.getElementById(`note-${note.id}-menu`).querySelector('[data-action="copy"]');
+  const start = async (settings) => {
+    panel = await startPanel({ settings });
+    clipboard = installFakeClipboard();
+  };
+  const show = async () => {
+    sidebar = new SidebarComponent('#app');
+    sidebar.render();
+    await settle();
+  };
+
+  afterEach(async () => {
+    sidebar.destroy();
+    uninstallFakeClipboard();
+    await panel.stop();
+  });
+
+  it('copies a note\'s text as typed, Markdown included, and says so', async () => {
+    await start();
+    const note = await scopeStoreService.addNote('page', KEYS.page, '**Buy** milk\n- eggs');
+    await show();
+    const set = spyOn(panel.fake.storage.local, 'set');
+    copy(note).click();
+    await settle();
+
+    expect(clipboard.texts).toEqual(['**Buy** milk\n- eggs']);
+    expect(panel.toasts.at(-1)).toEqual({ message: 'Note “Buy milk” copied.', type: 'success' });
+    // Nothing stored, nothing re-rendered.
+    expect(set.callCount).toBe(0);
+    set.restore();
+    expect(item(note).querySelector('.note-item__edit')).toBeTruthy();
+  });
+
+  it('puts a named note\'s name first', async () => {
+    await start();
+    const note = await scopeStoreService.addNote('page', KEYS.page, 'Milk\nBread');
+    await scopeStoreService.update('notes', note, { name: 'Groceries' });
+    await show();
+    copy(note).click();
+    await settle();
+
+    expect(clipboard.text).toBe('Groceries\n\nMilk\nBread');
+    expect(panel.toasts.at(-1).message).toBe('Note “Groceries” copied.');
+  });
+
+  it('leaves out the Markdown with "Copy notes as plain text" on', async () => {
+    await start({ copyPlainText: true });
+    const note = await scopeStoreService.addNote('page', KEYS.page, '# Today\n**Buy** milk');
+    await show();
+    copy(note).click();
+    await settle();
+
+    expect(clipboard.text).toBe('Today\nBuy milk');
+  });
+
+  it('says when the clipboard refused', async () => {
+    await start();
+    const note = await scopeStoreService.addNote('page', KEYS.page, 'Plain');
+    await show();
+    clipboard.failNext = new Error('Document is not focused.');
+    copy(note).click();
+    await settle();
+
+    expect(clipboard.texts).toEqual([]);
+    expect(panel.toasts.at(-1).type).toBe('error');
+    expect(panel.toasts.at(-1).message).toBe('Couldn\'t copy to the clipboard. Document is not focused.');
+  });
+});
+
+describe('NoteItemComponent - download', () => {
+  let panel;
+  let sidebar;
+  let downloads;
+
+  const pick = (note, format) => document.getElementById(`note-${note.id}-menu`).querySelector(`[data-action="download-${format}"]`).click();
+  const start = async (settings) => {
+    panel = await startPanel({ settings });
+    downloads = installFakeDownloads();
+  };
+  const show = async () => {
+    sidebar = new SidebarComponent('#app');
+    sidebar.render();
+    await settle();
+  };
+
+  afterEach(async () => {
+    sidebar.destroy();
+    uninstallFakeDownloads();
+    await panel.stop();
+  });
+
+  it('downloads a named note as .md, named after it, and says so', async () => {
+    await start();
+    const note = await scopeStoreService.addNote('page', KEYS.page, '# Aisle 1\nMilk\nBread');
+    await scopeStoreService.update('notes', note, { name: 'Groceries' });
+    await show();
+    const set = spyOn(panel.fake.storage.local, 'set');
+    pick(note, 'md');
+    await settle();
+
+    expect(await downloads.files()).toEqual([{ name: 'Groceries.md', type: 'text/markdown;charset=utf-8', text: '# Groceries\n\n## Aisle 1\n\nMilk\\\nBread\n' }]);
+    expect(panel.toasts.at(-1)).toEqual({ message: 'Downloading “Groceries.md”.', type: 'success' });
+    // Nothing stored.
+    expect(set.callCount).toBe(0);
+    set.restore();
+  });
+
+  it('downloads a note as .txt without its Markdown, whatever "Copy notes as plain text" says', async () => {
+    await start({ copyPlainText: false });
+    const note = await scopeStoreService.addNote('page', KEYS.page, '**Buy** milk: now\n- eggs');
+    await show();
+    pick(note, 'txt');
+    await settle();
+
+    expect(await downloads.files()).toEqual([{ name: 'Buy milk now.txt', type: 'text/plain;charset=utf-8', text: 'Buy milk: now\n- eggs\n' }]);
+    expect(panel.toasts.at(-1).message).toBe('Downloading “Buy milk now.txt”.');
+  });
+
+  it('says when the download failed', async () => {
+    await start();
+    const note = await scopeStoreService.addNote('page', KEYS.page, 'Plain');
+    await show();
+    downloads.failNext = new Error('Out of memory.');
+    pick(note, 'txt');
+    await settle();
+
+    expect(await downloads.files()).toEqual([]);
+    expect(panel.toasts.at(-1).type).toBe('error');
+    expect(panel.toasts.at(-1).message).toBe('Couldn\'t download the file. Out of memory.');
   });
 });
 
@@ -459,7 +685,8 @@ describe('NoteItemComponent - folding', () => {
     toggle(lines).click();
     await settle();
     expect(toggle(lines).getAttribute('aria-expanded')).toBe('true');
-    expect(item(lines).querySelector('.note-item__text').textContent).toBe('\nFirst line\nSecond line');
+    // Its blank first line left out (see lib/markdown.ts).
+    expect(item(lines).querySelector('.note-item__text').textContent).toBe('First line\nSecond line');
     expect((await stored(lines)).collapsed).toBeUndefined();
   });
 
@@ -479,9 +706,11 @@ describe('NoteItemComponent - folding', () => {
   });
 
   it('offers to fold a single line too long to fit on one, cut without more dots when folded', async () => {
-    // jsdom lays nothing out: every paragraph overflows its width here.
-    Object.defineProperty(HTMLParagraphElement.prototype, 'scrollWidth', { configurable: true, get: () => 500 });
-    Object.defineProperty(HTMLParagraphElement.prototype, 'clientWidth', { configurable: true, get: () => 100 });
+    // jsdom lays nothing out: every paragraph (the summary) and <div> (the text) overflows its width here.
+    for (const element of [HTMLParagraphElement, HTMLDivElement]) {
+      Object.defineProperty(element.prototype, 'scrollWidth', { configurable: true, get: () => 500 });
+      Object.defineProperty(element.prototype, 'clientWidth', { configurable: true, get: () => 100 });
+    }
     try {
       const long = await scopeStoreService.addNote('page', KEYS.page, 'A single line, too long to fit');
       await settle();
@@ -499,8 +728,10 @@ describe('NoteItemComponent - folding', () => {
       await settle();
       expect(item(long).querySelector('.note-item__text').textContent).toBe('A single line, too long to fit');
     } finally {
-      delete HTMLParagraphElement.prototype.scrollWidth;
-      delete HTMLParagraphElement.prototype.clientWidth;
+      for (const element of [HTMLParagraphElement, HTMLDivElement]) {
+        delete element.prototype.scrollWidth;
+        delete element.prototype.clientWidth;
+      }
     }
   });
 

@@ -1,6 +1,10 @@
 import { checkSyncQuota, QuotaExceededError } from '#root/dist/src/app/services/scope-store/sync-quota.js';
+import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
 
 describe('checkSyncQuota', () => {
+  beforeEach(() => installFakeChrome());
+  afterEach(() => uninstallFakeChrome());
+
   const error = (items, quota = { total: 100, perItem: 40, items: 2 }) => {
     try {
       checkSyncQuota(items, quota);

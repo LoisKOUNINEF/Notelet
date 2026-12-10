@@ -1,3 +1,4 @@
+import { ANNOUNCE_DELAY, LIVE_ANNOUNCER_CLASS } from 'a11y-elements/core';
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
@@ -98,9 +99,9 @@ describe('SitePageRowComponent', () => {
     expect(panel.fake.tabs.created).toEqual([{ url: BLOG, active: false }]);
     expect(panel.fake.tabs.updated).toEqual([]);
     expect($('.site-page-row__page--current .site-page-row__label').textContent).toBe('/docs');
-    // The announcer speaks a moment later (see lib/announce.ts).
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    expect($('#app-announcer').textContent).toBe('/blog opened in a new tab.');
+    // a11y-elements' announcer speaks a moment later.
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY + 10));
+    expect($(`.${LIVE_ANNOUNCER_CLASS}[aria-live="polite"]`).textContent).toBe('/blog opened in a new tab.');
   });
 
   it('reports a page that couldn\'t be opened in a new tab', async () => {

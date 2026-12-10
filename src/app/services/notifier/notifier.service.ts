@@ -1,5 +1,5 @@
 import { notify, type NotifyOptions } from 'a11y-elements/overlays/snackbar';
-import { Service } from '../../../core/index.js';
+import { Service, translate } from '../../../core/index.js';
 import { failureMessage } from '../../lib/errors.js';
 
 export interface INotifyAction {
@@ -33,7 +33,7 @@ export class NotifierService extends Service<NotifierService> {
    */
   public undoable(message: string, undo: () => Promise<unknown>, failure: string, type: 'info' | 'success' = 'info'): void {
     this.show(message, { type }, {
-      label: 'Undo',
+      label: translate('button_undo'),
       run: () => void undo().catch((error: unknown) => this.error(failureMessage(failure, error))),
     });
   }

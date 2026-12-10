@@ -1,9 +1,13 @@
 import { MAX_BACKUP_SIZE, createBackup, readBackup } from '#root/dist/src/app/services/scope-store/backup.js';
+import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
 
 const NOW = Date.UTC(2026, 10, 2);
 const note = (id, key, text, updatedAt = 1) => ({ id, scope: 'page', key, text, createdAt: 1, updatedAt });
 
 describe('backup files', () => {
+  beforeEach(() => installFakeChrome());
+  afterEach(() => uninstallFakeChrome());
+
   const error = (text, version = 1) => {
     try {
       readBackup(text, version, NOW);

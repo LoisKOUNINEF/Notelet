@@ -3,8 +3,10 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  plural,
+  translate,
 } from '../../../core/index.js';
-import { countList } from '../../lib/plural.js';
+import { countsText } from '../../lib/counts.js';
 import type { IScopeContent, ScopedContent } from '../../services/scope-store/scope-store.service.js';
 import { NoteComposerComponent } from '../note-composer/note-composer.component.js';
 import { NoteListComponent } from '../note-list/note-list.component.js';
@@ -39,8 +41,8 @@ interface IScopePanelView {
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ scope, kind, loaded, location }: IScopePanelView) => html`__TEMPLATE_PLACEHOLDER__`;
 
-const SCOPE_LABELS: Record<NoteScope, string> = { page: 'This page', site: 'This site' };
-const KIND_LABELS: Record<ScopeContentKind, string> = { todos: 'To-dos', notes: 'Notes' };
+const SCOPE_LABELS: Record<NoteScope, Nutin.MessageKey> = { page: 'scope_tab_page', site: 'scope_tab_site' };
+const KIND_LABELS: Record<ScopeContentKind, Nutin.MessageKey> = { todos: 'kind_tab_todos', notes: 'kind_tab_notes' };
 
 /**
  * The active tab's page or site: where it is, the "This page" / "This site" tabs, the
@@ -94,11 +96,11 @@ export class ScopePanelComponent extends Component<HTMLElement, IScopePanelView>
         factory: (el) => new TabsComponent<NoteScope>(el, {
           tabs: (['page', 'site'] as const).map((value) => {
             const { notes, todos } = counts(content[value]);
-            return { value, label: SCOPE_LABELS[value], count: notes + todos, countText: scopeCountText(notes, todos) };
+            return { value, label: translate(SCOPE_LABELS[value]), count: notes + todos, countText: scopeCountText(notes, todos) };
           }),
           active: scope,
           idPrefix: 'scope-tab',
-          label: 'Show notes for',
+          label: translate('scope_tabs_label'),
           panelId: 'scope-tabpanel',
           folder: true,
           onSelect: this._options.onSelectScope,
@@ -109,13 +111,13 @@ export class ScopePanelComponent extends Component<HTMLElement, IScopePanelView>
         factory: (el) => new TabsComponent<ScopeContentKind>(el, {
           tabs: (['notes', 'todos'] as const).map((value) => ({
             value,
-            label: KIND_LABELS[value],
+            label: translate(KIND_LABELS[value]),
             count: shown[value],
             countText: kindCountText(value, shown[value]),
           })),
           active: kind,
           idPrefix: 'kind-tab',
-          label: 'Show',
+          label: translate('kind_tabs_label'),
           panelId: 'kind-tabpanel',
           small: true,
           grouped: true,
@@ -170,11 +172,11 @@ function counts({ notes, todos }: IScopeContent): Record<ScopeContentKind, numbe
 
 // How a scope tab's count is read out, e.g. ", 2 notes, 1 to-do".
 function scopeCountText(notes: number, todos: number): string {
-  return `, ${countList([[notes, 'note'], [todos, 'to-do']], ', ') || 'no items'}`;
+  return `, ${countsText({ notes, todos }, 'list') || translate('count_no_items')}`;
 }
 
 // How a kind tab's count is read out: ", 2" alone would be unclear next to "To-dos".
 function kindCountText(kind: ScopeContentKind, count: number): string {
-  if (kind === 'notes') return `, ${count === 0 ? 'none' : count}`;
-  return `, ${count === 0 ? 'none' : count} open`;
+  if (kind === 'notes') return `, ${count === 0 ? translate('count_none') : count}`;
+  return `, ${count === 0 ? translate('count_none_open') : plural('count_open', count)}`;
 }

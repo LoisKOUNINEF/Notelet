@@ -1,6 +1,9 @@
 import { altModifierKey, isMac, modifierKey, submitShortcut } from '#root/dist/src/app/lib/platform.js';
+import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
 describe('platform', () => {
+  beforeEach(() => installFakeChrome());
+
   const setPlatform = (platform, userAgentData) => {
     Object.defineProperty(window.navigator, 'platform', { value: platform, configurable: true });
     Object.defineProperty(window.navigator, 'userAgentData', { value: userAgentData, configurable: true });
@@ -10,6 +13,7 @@ describe('platform', () => {
   afterEach(() => {
     delete window.navigator.platform;
     delete window.navigator.userAgentData;
+    uninstallFakeChrome();
   });
 
   it('shows ⌘ on macOS', () => {

@@ -1,6 +1,10 @@
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
+import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
 
 describe('ConfirmService', () => {
+  beforeEach(() => installFakeChrome());
+  afterEach(() => uninstallFakeChrome());
+
   const options = { title: 'Delete?', message: 'Sure?', confirmLabel: 'Delete' };
 
   it('answers no when no dialog is there to ask', async () => {

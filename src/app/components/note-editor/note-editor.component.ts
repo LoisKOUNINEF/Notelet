@@ -3,10 +3,16 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  translate,
 } from '../../../core/index.js';
-import { announce } from '../../lib/announce.js';
+import { announce } from 'a11y-elements/core';
 import { formKeys, isPlainEnter, lineField, requireElement, requireText } from '../../lib/dom.js';
 import { keepDraftsOf, setEditDraft } from '../../lib/drafts.js';
+import {
+  // @ts-ignore : function used in HTML template
+  markdownCheatSheet,
+  toggleCheatSheet,
+} from '../../lib/markdown-help.js';
 import { submitShortcut } from '../../lib/platform.js';
 
 // What an edit in progress holds, kept as a draft if the editor goes away unsaved.
@@ -25,13 +31,15 @@ export interface INoteEditorConfig {
 }
 
 interface INoteEditorView {
+  // The note's id, for the ids in the editor.
+  id: string;
   text: string;
   name: string;
   restored: boolean;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ text, name, restored }: INoteEditorView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ id, text, name, restored }: INoteEditorView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // A note in edit mode: its optional name and its text, in place of the note until saved or cancelled.
 export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView> {
@@ -48,7 +56,7 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
   constructor(mountTarget: HTMLElement, { note, draft, onSave, onCancel }: INoteEditorConfig) {
     const text = draft?.text ?? note.text;
     const name = draft?.name ?? note.name ?? '';
-    super({ templateFn, mountTarget, config: { text, name, restored: !!draft } });
+    super({ templateFn, mountTarget, config: { id: note.id, text, name, restored: !!draft } });
     this._note = note;
     this._restored = !!draft;
     this._onSave = onSave;
@@ -94,7 +102,7 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
     );
     if (this._restored && !this._announced) {
       this._announced = true;
-      announce('Unsaved changes restored.');
+      announce(translate('editor_restored'));
     }
   }
 
@@ -127,6 +135,11 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
 
   private _cancel(): void {
     this._onCancel();
+  }
+
+  // @ts-ignore : function used in HTML template
+  private _toggleMarkdownHelp(toggle: HTMLElement): void {
+    toggleCheatSheet(toggle);
   }
 
 }

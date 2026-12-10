@@ -1,14 +1,29 @@
 import {
   html,
   // @ts-ignore : function used in HTML template
+  nutinFor,
+  // @ts-ignore : function used in HTML template
   nutinIf,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
+  // @ts-ignore : function used in HTML template
+  translateHtml,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { requireElement } from '../../lib/dom.js';
 import { failureMessage } from '../../lib/errors.js';
-import { altModifierKey, modifierKey } from '../../lib/platform.js';
+import {
+  // @ts-ignore : function used in HTML template
+  markdownCheatSheet,
+} from '../../lib/markdown-help.js';
+import type { TextFormat } from '../../lib/plain-text.js';
+import {
+  // @ts-ignore : function used in HTML template
+  altModifierKey,
+  // @ts-ignore : function used in HTML template
+  modifierKey,
+} from '../../lib/platform.js';
 import { chromeApiService } from '../../services/chrome-api/chrome-api.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
@@ -31,22 +46,27 @@ interface IThemeOption {
 }
 
 // The sections that fold behind their name, all folded when Settings opens. "Support Notelet" always shows.
-const SECTIONS = ['storage', 'manage', 'backup', 'appearance', 'panel', 'help'] as const;
+const SECTIONS = ['storage', 'manage', 'backup', 'copy', 'appearance', 'panel', 'help'] as const;
 export type SettingsSection = (typeof SECTIONS)[number];
 
 interface ISettingsPanelView {
   open: Record<SettingsSection, boolean>;
   areas: IAreaOption[];
   themes: IThemeOption[];
+  // "Copy notes as plain text" (see lib/plain-text.ts).
+  copyPlainText: boolean;
+  // "Files in a ZIP download": .md or .txt (see lib/file-names.ts).
+  zipFormats: IZipFormatOption[];
   busy: boolean;
   // The option picked but not applied yet.
   pending: StorageAreaName | null;
   browser: BrowserName;
-  syncedWith: string;
+  // What turning sync on does, asked before it's applied.
+  syncConfirm: string;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ open, areas, themes, busy, pending, browser, syncedWith }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ open, areas, themes, copyPlainText, zipFormats, busy, pending, browser, syncConfirm }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Where the focus goes when the settings open, and back from "Manage by site".
 export const SETTINGS_TITLE = '#settings-title';
@@ -55,35 +75,50 @@ export const MANAGE_SITES_BUTTON = '.settings-panel__manage-sites';
 // "Support Notelet": opened in a new tab, nothing is sent from the extension.
 const TIP_URL = 'https://ko-fi.com/loiskouninef';
 
-const SYNCED_WITH: Record<BrowserName, string> = {
-  chrome: 'your Chrome profile',
-  firefox: 'your Firefox account',
-};
-
-const SYNC_HINT: Record<BrowserName, string> = {
-  chrome: 'On every computer you sign in to. Up to about 100 KB of notes.',
-  firefox: 'On every computer you sign in to, with Add-ons on in Firefox sync. Up to about 100 KB of notes.',
+// Each sentence naming the browser's sync is its own message, for each browser.
+const SYNC_MESSAGES: Record<BrowserName, Record<'label' | 'hint' | 'confirm' | 'done', Nutin.MessageKey>> = {
+  chrome: {
+    label: 'settings_storage_sync_chrome',
+    hint: 'settings_storage_sync_hint_chrome',
+    confirm: 'settings_storage_confirm_sync_chrome',
+    done: 'toast_storage_sync_chrome',
+  },
+  firefox: {
+    label: 'settings_storage_sync_firefox',
+    hint: 'settings_storage_sync_hint_firefox',
+    confirm: 'settings_storage_confirm_sync_firefox',
+    done: 'toast_storage_sync_firefox',
+  },
 };
 
 const AREA_VALUES: StorageAreaName[] = ['local', 'sync'];
 
-const THEME_OPTIONS: Omit<IThemeOption, 'checked'>[] = [
-  { value: 'system', label: 'Use device theme' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
+const THEME_OPTIONS: { value: ThemeName; label: Nutin.MessageKey }[] = [
+  { value: 'system', label: 'theme_system' },
+  { value: 'light', label: 'theme_light' },
+  { value: 'dark', label: 'theme_dark' },
+];
+
+interface IZipFormatOption {
+  value: TextFormat;
+  label: string;
+  checked: boolean;
+}
+
+const ZIP_FORMAT_OPTIONS: { value: TextFormat; label: Nutin.MessageKey }[] = [
+  { value: 'md', label: 'settings_zip_format_md' },
+  { value: 'txt', label: 'settings_zip_format_txt' },
 ];
 
 function areaOptions(browser: BrowserName): Omit<IAreaOption, 'checked'>[] {
   return [
-    { value: 'local', label: 'On this device', hint: 'Up to 10 MB of notes.' },
-    { value: 'sync', label: `Synced with ${SYNCED_WITH[browser]}`, hint: SYNC_HINT[browser] },
+    { value: 'local', label: translate('settings_storage_local'), hint: translate('settings_storage_local_hint') },
+    { value: 'sync', label: translate(SYNC_MESSAGES[browser].label), hint: translate(SYNC_MESSAGES[browser].hint) },
   ];
 }
 
 function success(area: StorageAreaName): string {
-  return area === 'local'
-    ? 'Your notes are now kept on this device.'
-    : `Your notes now sync with ${SYNCED_WITH[chromeApiService.browser()]}.`;
+  return translate(area === 'local' ? 'toast_storage_local' : SYNC_MESSAGES[chromeApiService.browser()].done);
 }
 
 export interface ISettingsPanelOptions {
@@ -108,8 +143,12 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
     this._open = openSections;
     // Also follows a change made in another window.
     this.listen('storage-area-changed', () => this.setBusy(false));
-    // A theme picked in another window (or a failed save): checked in place, so focus and open help stay.
-    this.listen('settings-changed', () => this.showTheme(settingsService.theme));
+    // A theme or option picked in another window (or a failed save): checked in place, so focus and open help stay.
+    this.listen('settings-changed', () => {
+      this.showTheme(settingsService.theme);
+      this.showCopyPlainText(settingsService.copyPlainText);
+      this.showZipFormat(settingsService.zipFormat);
+    });
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
@@ -134,9 +173,11 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
       busy,
       pending,
       browser,
-      syncedWith: SYNCED_WITH[browser],
+      syncConfirm: translate(SYNC_MESSAGES[browser].confirm),
       areas: areaOptions(browser).map((area) => ({ ...area, checked: area.value === selected })),
-      themes: THEME_OPTIONS.map((theme) => ({ ...theme, checked: theme.value === settingsService.theme })),
+      themes: THEME_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.theme })),
+      copyPlainText: settingsService.copyPlainText,
+      zipFormats: ZIP_FORMAT_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.zipFormat })),
     };
   }
 
@@ -164,7 +205,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
   private async _setTheme(value: string): Promise<void> {
     const theme = THEME_OPTIONS.find((option) => option.value === value)?.value;
     if (!theme) return;
-    await runAction('Couldn\'t change the appearance.', () => settingsService.setTheme(theme), {
+    await runAction(translate('error_theme'), () => settingsService.setTheme(theme), {
       onError: () => { if (!this.isDestroyed) this.showTheme(settingsService.theme); },
     });
   }
@@ -172,6 +213,33 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
   private showTheme(theme: ThemeName): void {
     for (const input of this.element.querySelectorAll<HTMLInputElement>('input[name="theme"]')) {
       input.checked = input.value === theme;
+    }
+  }
+
+  // @ts-ignore : function used in HTML template
+  private async _setCopyPlainText(checked: boolean): Promise<void> {
+    await runAction(translate('error_save_setting'), () => settingsService.setCopyPlainText(checked), {
+      onError: () => { if (!this.isDestroyed) this.showCopyPlainText(settingsService.copyPlainText); },
+    });
+  }
+
+  private showCopyPlainText(checked: boolean): void {
+    const input = this.element.querySelector<HTMLInputElement>('input[name="copy-plain-text"]');
+    if (input) input.checked = checked;
+  }
+
+  // @ts-ignore : function used in HTML template
+  private async _setZipFormat(value: string): Promise<void> {
+    const format = ZIP_FORMAT_OPTIONS.find((option) => option.value === value)?.value;
+    if (!format) return;
+    await runAction(translate('error_save_setting'), () => settingsService.setZipFormat(format), {
+      onError: () => { if (!this.isDestroyed) this.showZipFormat(settingsService.zipFormat); },
+    });
+  }
+
+  private showZipFormat(format: TextFormat): void {
+    for (const input of this.element.querySelectorAll<HTMLInputElement>('input[name="zip-format"]')) {
+      input.checked = input.value === format;
     }
   }
 
@@ -192,7 +260,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
       await scopeStoreService.migrateTo(area);
       notifierService.success(success(area));
     } catch (error) {
-      notifierService.error(failureMessage('Couldn\'t move your notes and to-dos.', error));
+      notifierService.error(failureMessage(translate('error_storage_move'), error));
     } finally {
       // Back to the area actually in use, whether the move worked or not.
       this.setBusy(false);
@@ -207,12 +275,12 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
 
   // @ts-ignore : function used in HTML template
   private async _openChromeSettings(url: string): Promise<void> {
-    await runAction('Couldn\'t open Chrome\'s settings.', () => chromeApiService.openTab(url));
+    await runAction(translate('error_open_chrome_settings'), () => chromeApiService.openTab(url));
   }
 
   // @ts-ignore : function used in HTML template
   private async _openTip(): Promise<void> {
-    await runAction('Couldn\'t open the tip page.', () => chromeApiService.openTab(TIP_URL));
+    await runAction(translate('error_open_tip'), () => chromeApiService.openTab(TIP_URL));
   }
 
   private setBusy(busy: boolean): void {

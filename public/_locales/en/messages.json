@@ -1,0 +1,3204 @@
+{
+  "ext_name": {
+    "message": "Notelet",
+    "description": "The extension's name (manifest). Never translated."
+  },
+  "ext_description": {
+    "message": "Notelet: Notes & tasks, at a glance.",
+    "description": "The extension's description (manifest), shown in the browser's extensions page."
+  },
+  "ext_action_title": {
+    "message": "Notelet",
+    "description": "Tooltip of the toolbar button, and the Firefox sidebar's title (manifest)."
+  },
+  "command_open": {
+    "message": "Open Notelet",
+    "description": "The keyboard shortcut's name in the browser's shortcut settings (manifest)."
+  },
+  "ui_locale": {
+    "message": "en",
+    "description": "This file's own language tag (en, fr...): the panel's <html lang>, which also picks the language of dates and times. Not a sentence."
+  },
+  "a11y_close_dialog": {
+    "message": "Close dialog",
+    "description": "Accessible name of a dialog's × close button."
+  },
+  "a11y_dismiss": {
+    "message": "Dismiss",
+    "description": "Accessible name of a toast's close button."
+  },
+  "a11y_reorder_item": {
+    "message": "Reorder {name}",
+    "description": "Accessible name of a note's or to-do's drag handle. Keep {name} (the item's text) as it is."
+  },
+  "a11y_reorder_instructions": {
+    "message": "Press Space to pick up. Use the arrow keys to move, Space to drop, Escape to cancel.",
+    "description": "Read by screen readers on a drag handle: how to reorder with the keyboard."
+  },
+  "a11y_reorder_picked_up": {
+    "message": "{name} picked up. Position {position} of {count}.",
+    "description": "Announced when an item is picked up to reorder it. Keep {name}, {position} and {count} as they are."
+  },
+  "a11y_reorder_moved_to": {
+    "message": "Moved to position {position} of {count}.",
+    "description": "Announced at each step while a picked-up item moves. Keep {position} and {count} as they are."
+  },
+  "a11y_reorder_dropped": {
+    "message": "{name} dropped at position {position} of {count}.",
+    "description": "Announced when a picked-up item is dropped. Keep {name}, {position} and {count} as they are."
+  },
+  "a11y_reorder_cancelled": {
+    "message": "Reorder cancelled. {name} back at position {position} of {count}.",
+    "description": "Announced when reordering is cancelled (Escape). Keep {name}, {position} and {count} as they are."
+  },
+  "a11y_reorder_moved": {
+    "message": "{name} moved to position {position} of {count}.",
+    "description": "Announced after an item was dragged to a new place. Keep {name}, {position} and {count} as they are."
+  },
+  "key_enter": {
+    "message": "Enter",
+    "description": "The Enter key's name, in shortcut hints (Ctrl+Enter)."
+  },
+  "size_kilobytes": {
+    "message": "$SIZE$ KB",
+    "description": "A size in kilobytes, in sync storage errors.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "8.5"
+      }
+    }
+  },
+  "error_settings_not_loaded": {
+    "message": "Your settings couldn't be read. Close and reopen the panel.",
+    "description": "Shown when an action needs the settings, which failed to load."
+  },
+  "error_sync_full": {
+    "message": "Sync storage is full. Remove some notes or to-dos, or keep them on this device (Settings).",
+    "description": "Shown after a failed save, when the browser's sync storage is full."
+  },
+  "error_sync_item_too_long": {
+    "message": "This page's or site's notes are too long to sync. Shorten some, or keep notes on this device (Settings).",
+    "description": "Shown after a failed save, when one page's or site's notes exceed the sync size per item."
+  },
+  "error_sync_too_many_writes": {
+    "message": "Too many changes in a short time for sync. Wait a minute and try again.",
+    "description": "Shown after a failed save, when the browser limits how often sync storage is written."
+  },
+  "error_sync_too_many_lists": {
+    "message": "Notes and to-dos are kept on too many pages and sites to sync ($COUNT$; sync allows $MAX$). Delete some in Settings, \"Manage by site\", then try again.",
+    "description": "Shown when switching to sync storage would need more storage items than sync allows. \"Manage by site\" is a Settings section's name.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "600"
+      },
+      "max": {
+        "content": "$2",
+        "example": "512"
+      }
+    }
+  },
+  "error_sync_notes_too_long": {
+    "message": "The notes of $WHERE$ are too long to sync ($SIZE$; sync allows $MAX$ per page or site). Shorten or delete some, then try again.",
+    "description": "Shown when one page's or site's notes are over sync's size per item. WHERE is the page or site, without https://.",
+    "placeholders": {
+      "where": {
+        "content": "$1",
+        "example": "example.com/docs"
+      },
+      "size": {
+        "content": "$2",
+        "example": "9.2 KB"
+      },
+      "max": {
+        "content": "$3",
+        "example": "8 KB"
+      }
+    }
+  },
+  "error_sync_todos_too_long": {
+    "message": "The to-dos of $WHERE$ are too long to sync ($SIZE$; sync allows $MAX$ per page or site). Shorten or delete some, then try again.",
+    "description": "Shown when one page's or site's to-dos are over sync's size per item. WHERE is the page or site, without https://.",
+    "placeholders": {
+      "where": {
+        "content": "$1",
+        "example": "example.com/docs"
+      },
+      "size": {
+        "content": "$2",
+        "example": "9.2 KB"
+      },
+      "max": {
+        "content": "$3",
+        "example": "8 KB"
+      }
+    }
+  },
+  "error_sync_list_too_long": {
+    "message": "Some notes or to-dos are too long to sync ($SIZE$; sync allows $MAX$ per page or site). Shorten or delete some, then try again.",
+    "description": "Shown when a page's or site's notes or to-dos are over sync's size per item, and which ones is unknown.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "9.2 KB"
+      },
+      "max": {
+        "content": "$2",
+        "example": "8 KB"
+      }
+    }
+  },
+  "error_sync_too_large": {
+    "message": "Your notes and to-dos are too large to sync ($SIZE$; sync allows $MAX$). Delete some, then try again.",
+    "description": "Shown when all notes and to-dos together are over sync's total size.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "120 KB"
+      },
+      "max": {
+        "content": "$2",
+        "example": "100 KB"
+      }
+    }
+  },
+  "error_backup_invalid": {
+    "message": "This file isn't a Notelet backup.",
+    "description": "Import (Settings): the chosen file can't be read as a backup."
+  },
+  "error_backup_too_large": {
+    "message": "This file is too large to be a Notelet backup.",
+    "description": "Import (Settings): the chosen file is too large."
+  },
+  "error_backup_newer": {
+    "message": "This backup comes from a newer version of Notelet. Update Notelet, then try again.",
+    "description": "Import (Settings): the backup was exported by a newer Notelet."
+  },
+  "error_start_settings": {
+    "message": "Couldn't load your settings.",
+    "description": "When the panel opens: reading the settings failed."
+  },
+  "error_start_watch": {
+    "message": "Couldn't watch for changes to your notes.",
+    "description": "When the panel opens: listening for changes to the notes failed."
+  },
+  "error_start_tab": {
+    "message": "Couldn't read the current tab.",
+    "description": "When the panel opens: reading the active tab's address failed."
+  },
+  "error_start_drafts": {
+    "message": "Couldn't restore your unsaved text.",
+    "description": "When the panel opens: restoring the text left unsaved last time failed."
+  },
+  "error_reopen_panel": {
+    "message": "$MESSAGE$ Try closing and reopening the panel.",
+    "description": "Follows a failure when the panel opens. MESSAGE is that failure (one of the error_start_ messages, then its reason).",
+    "placeholders": {
+      "message": {
+        "content": "$1",
+        "example": "Couldn't load your settings."
+      }
+    }
+  },
+  "age_1w": {
+    "message": "1 week",
+    "description": "An age in \"Delete all older than\" (Settings)."
+  },
+  "age_2w": {
+    "message": "2 weeks",
+    "description": "An age in \"Delete all older than\" (Settings)."
+  },
+  "age_3w": {
+    "message": "3 weeks",
+    "description": "An age in \"Delete all older than\" (Settings)."
+  },
+  "age_1m": {
+    "message": "1 month",
+    "description": "An age in \"Delete all older than\" (Settings)."
+  },
+  "age_2m": {
+    "message": "2 months",
+    "description": "An age in \"Delete all older than\" (Settings)."
+  },
+  "age_3m": {
+    "message": "3 months",
+    "description": "An age in \"Delete all older than\" (Settings)."
+  },
+  "age_6m": {
+    "message": "6 months",
+    "description": "An age in \"Delete all older than\" (Settings)."
+  },
+  "age_12m": {
+    "message": "12 months",
+    "description": "An age in \"Delete all older than\" (Settings)."
+  },
+  "age_since_1w": {
+    "message": "week",
+    "description": "Ends \"... not edited in the last <this>\" (Delete all older than, Settings)."
+  },
+  "age_since_2w": {
+    "message": "2 weeks",
+    "description": "Ends \"... not edited in the last <this>\" (Delete all older than, Settings)."
+  },
+  "age_since_3w": {
+    "message": "3 weeks",
+    "description": "Ends \"... not edited in the last <this>\" (Delete all older than, Settings)."
+  },
+  "age_since_1m": {
+    "message": "month",
+    "description": "Ends \"... not edited in the last <this>\" (Delete all older than, Settings)."
+  },
+  "age_since_2m": {
+    "message": "2 months",
+    "description": "Ends \"... not edited in the last <this>\" (Delete all older than, Settings)."
+  },
+  "age_since_3m": {
+    "message": "3 months",
+    "description": "Ends \"... not edited in the last <this>\" (Delete all older than, Settings)."
+  },
+  "age_since_6m": {
+    "message": "6 months",
+    "description": "Ends \"... not edited in the last <this>\" (Delete all older than, Settings)."
+  },
+  "age_since_12m": {
+    "message": "12 months",
+    "description": "Ends \"... not edited in the last <this>\" (Delete all older than, Settings)."
+  },
+  "button_cancel": {
+    "message": "Cancel",
+    "description": "Button: closes a dialog, or stops selecting, without doing anything."
+  },
+  "button_delete": {
+    "message": "Delete",
+    "description": "Button: deletes the selected notes or to-dos."
+  },
+  "button_mark_done": {
+    "message": "Mark as done",
+    "description": "Button: checks off the selected to-dos."
+  },
+  "page_unavailable_title": {
+    "message": "Notes aren't available on this page.",
+    "description": "Shown instead of the notes on pages that can't have any (the browser's own pages, files...)."
+  },
+  "page_unavailable_text": {
+    "message": "Open a website to see its notes or write some.",
+    "description": "Follows page_unavailable_title."
+  },
+  "item_menu_label": {
+    "message": "More actions for: $NAME$",
+    "description": "Accessible name of a note's or to-do's \"⋯\" menu button. NAME is the item's name or first line.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "action_move_to_site": {
+    "message": "Move to this site",
+    "description": "Button or menu item: moves a note or to-do (or the selected ones) from the \"This page\" tab to the whole site."
+  },
+  "action_move_to_page": {
+    "message": "Move to this page",
+    "description": "Button or menu item: moves a note or to-do (or the selected ones) from the \"This site\" tab to the current page."
+  },
+  "action_copy": {
+    "message": "Copy",
+    "description": "Button or menu item: copies a note or to-do (or the selected ones) to the clipboard, as text."
+  },
+  "action_download_txt": {
+    "message": "Download as .txt",
+    "description": "Menu item: downloads a note or to-do (or the selected ones) as a plain text file. Keep \".txt\" as is."
+  },
+  "action_download_md": {
+    "message": "Download as .md",
+    "description": "Menu item: downloads a note or to-do (or the selected ones) as a Markdown file. Keep \".md\" as is."
+  },
+  "action_download_zip": {
+    "message": "Download as separate files (.zip)",
+    "description": "Selection-bar menu item: downloads the selected notes or to-dos as a ZIP archive holding one file per item. Keep \".zip\" as is."
+  },
+  "selection_count_notes_one": {
+    "message": "$COUNT$ note selected",
+    "description": "How many notes are selected (shown and announced).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "selection_count_notes_other": {
+    "message": "$COUNT$ notes selected",
+    "description": "How many notes are selected (shown and announced).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "selection_count_todos_one": {
+    "message": "$COUNT$ to-do selected",
+    "description": "How many to-dos (single ones or checklists) are selected (shown and announced).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "selection_count_todos_other": {
+    "message": "$COUNT$ to-dos selected",
+    "description": "How many to-dos (single ones or checklists) are selected (shown and announced).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "selection_menu_label_notes": {
+    "message": "More actions for the selected notes",
+    "description": "Accessible name of the selection bar's \"⋯\" button, which opens Copy, Download and Move for the selected notes."
+  },
+  "selection_menu_label_todos": {
+    "message": "More actions for the selected to-dos",
+    "description": "Accessible name of the selection bar's \"⋯\" button, which opens Copy, Download, Mark as done and Move for the selected to-dos."
+  },
+  "error_add_note": {
+    "message": "Couldn't add note “$LABEL$”.",
+    "description": "Failed to add a note. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_add_todo": {
+    "message": "Couldn't add to-do “$LABEL$”.",
+    "description": "Failed to add a single to-do. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_add_checklist": {
+    "message": "Couldn't add checklist “$LABEL$”.",
+    "description": "Failed to add a checklist (a to-do with items). LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_update_note": {
+    "message": "Couldn't update note “$LABEL$”.",
+    "description": "Failed to save a change to a note (folding it, checking it...). LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_update_todo": {
+    "message": "Couldn't update to-do “$LABEL$”.",
+    "description": "Failed to save a change to a single to-do (folding it, checking it...). LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_update_checklist": {
+    "message": "Couldn't update checklist “$LABEL$”.",
+    "description": "Failed to save a change to a checklist (a to-do with items) (folding it, checking it...). LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_save_note": {
+    "message": "Couldn't save note “$LABEL$”.",
+    "description": "Failed to save a note after editing it. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_save_todo": {
+    "message": "Couldn't save to-do “$LABEL$”.",
+    "description": "Failed to save a single to-do after editing it. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_save_checklist": {
+    "message": "Couldn't save checklist “$LABEL$”.",
+    "description": "Failed to save a checklist (a to-do with items) after editing it. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_delete_note": {
+    "message": "Couldn't delete note “$LABEL$”.",
+    "description": "Failed to delete a note. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_delete_todo": {
+    "message": "Couldn't delete to-do “$LABEL$”.",
+    "description": "Failed to delete a single to-do. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_delete_checklist": {
+    "message": "Couldn't delete checklist “$LABEL$”.",
+    "description": "Failed to delete a checklist (a to-do with items). LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_restore_note": {
+    "message": "Couldn't restore note “$LABEL$”.",
+    "description": "Undo failed to bring back a note just deleted. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_restore_todo": {
+    "message": "Couldn't restore to-do “$LABEL$”.",
+    "description": "Undo failed to bring back a single to-do just deleted. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_restore_checklist": {
+    "message": "Couldn't restore checklist “$LABEL$”.",
+    "description": "Undo failed to bring back a checklist (a to-do with items) just deleted. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_move_note": {
+    "message": "Couldn't move note “$LABEL$”.",
+    "description": "Failed to move a note between the page and the site. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_move_todo": {
+    "message": "Couldn't move to-do “$LABEL$”.",
+    "description": "Failed to move a single to-do between the page and the site. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_move_checklist": {
+    "message": "Couldn't move checklist “$LABEL$”.",
+    "description": "Failed to move a checklist (a to-do with items) between the page and the site. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_move_back_note": {
+    "message": "Couldn't move note “$LABEL$” back.",
+    "description": "Undo failed to move a note back. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_move_back_todo": {
+    "message": "Couldn't move to-do “$LABEL$” back.",
+    "description": "Undo failed to move a single to-do back. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_move_back_checklist": {
+    "message": "Couldn't move checklist “$LABEL$” back.",
+    "description": "Undo failed to move a checklist (a to-do with items) back. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_copy": {
+    "message": "Couldn't copy to the clipboard.",
+    "description": "Failed to copy notes or to-dos to the clipboard (the browser refused)."
+  },
+  "error_download": {
+    "message": "Couldn't download the file.",
+    "description": "Failed to download notes or to-dos as a file."
+  },
+  "toast_deleted_note": {
+    "message": "Note “$LABEL$” deleted.",
+    "description": "Toast after deleting a note, with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_deleted_todo": {
+    "message": "To-do “$LABEL$” deleted.",
+    "description": "Toast after deleting a single to-do, with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_deleted_checklist": {
+    "message": "Checklist “$LABEL$” deleted.",
+    "description": "Toast after deleting a checklist (a to-do with items), with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_moved_to_site_note": {
+    "message": "Note “$LABEL$” moved to this site.",
+    "description": "Toast after moving a note from the page to the whole site, with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_moved_to_site_todo": {
+    "message": "To-do “$LABEL$” moved to this site.",
+    "description": "Toast after moving a single to-do from the page to the whole site, with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_moved_to_site_checklist": {
+    "message": "Checklist “$LABEL$” moved to this site.",
+    "description": "Toast after moving a checklist (a to-do with items) from the page to the whole site, with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_moved_to_page_note": {
+    "message": "Note “$LABEL$” moved to this page.",
+    "description": "Toast after moving a note from the site to the current page, with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_moved_to_page_todo": {
+    "message": "To-do “$LABEL$” moved to this page.",
+    "description": "Toast after moving a single to-do from the site to the current page, with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_moved_to_page_checklist": {
+    "message": "Checklist “$LABEL$” moved to this page.",
+    "description": "Toast after moving a checklist (a to-do with items) from the site to the current page, with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_copied_note": {
+    "message": "Note “$LABEL$” copied.",
+    "description": "Toast after copying a note to the clipboard. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_copied_todo": {
+    "message": "To-do “$LABEL$” copied.",
+    "description": "Toast after copying a single to-do to the clipboard. LABEL is its text, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Call back"
+      }
+    }
+  },
+  "toast_copied_checklist": {
+    "message": "Checklist “$LABEL$” copied.",
+    "description": "Toast after copying a checklist (its name and items) to the clipboard. LABEL is its name, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_downloading": {
+    "message": "Downloading “$NAME$”.",
+    "description": "Toast when a note or to-do is downloaded as a file, shown on the click (before any \"Save as\" dialog, so it mustn't say it's saved). NAME is the file name, with its .txt or .md extension.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Groceries.md"
+      }
+    }
+  },
+  "toast_marked_done_todo": {
+    "message": "To-do “$LABEL$” marked as done.",
+    "description": "Toast after checking a single to-do, with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_marked_done_checklist": {
+    "message": "Checklist “$LABEL$” marked as done.",
+    "description": "Toast after checking a checklist (a to-do with items), with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_marked_undone_todo": {
+    "message": "To-do “$LABEL$” marked as undone.",
+    "description": "Toast after unchecking a single to-do, with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_marked_undone_checklist": {
+    "message": "Checklist “$LABEL$” marked as undone.",
+    "description": "Toast after unchecking a checklist (a to-do with items), with Undo. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "label_untitled": {
+    "message": "untitled",
+    "description": "Stands in for an item's label in messages when its text is blank: Note “untitled” deleted."
+  },
+  "note_label_fallback": {
+    "message": "Note",
+    "description": "Names a note that has no name and no text, in accessible names (Select: Note)."
+  },
+  "button_undo": {
+    "message": "Undo",
+    "description": "Button in a toast: takes back what was just done."
+  },
+  "button_edit": {
+    "message": "Edit",
+    "description": "Button: opens a note or to-do in its editor."
+  },
+  "button_save": {
+    "message": "Save",
+    "description": "Button: saves an edit."
+  },
+  "button_select": {
+    "message": "Select",
+    "description": "Button under a list: starts selecting notes or to-dos (to delete or move several)."
+  },
+  "button_delete_all": {
+    "message": "Delete all",
+    "description": "Confirm button of \"Delete all notes/to-dos for this page/site?\"."
+  },
+  "button_mark_all_done": {
+    "message": "Mark all as done",
+    "description": "Menu item of a checklist: checks all its items."
+  },
+  "button_mark_undone": {
+    "message": "Mark as undone",
+    "description": "Button of a done to-do: unchecks it."
+  },
+  "button_mark_all_undone": {
+    "message": "Mark all as undone",
+    "description": "Button of a done checklist: unchecks all its items."
+  },
+  "button_add_item": {
+    "message": "Add item",
+    "description": "Button: adds an item field to a checklist being written or edited."
+  },
+  "button_checklist": {
+    "message": "Checklist",
+    "description": "Button of the new to-do field: turns it into a checklist (a to-do with items)."
+  },
+  "menu_move_into_checklist": {
+    "message": "Move into a checklist…",
+    "description": "Menu item of a single to-do: makes it an item of a checklist chosen next."
+  },
+  "item_select_label": {
+    "message": "Select: $NAME$",
+    "description": "Accessible name of a note's or to-do's checkbox while selecting. NAME is its name or first line.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "item_details_label": {
+    "message": "Details: $NAME$",
+    "description": "Accessible name of the arrow that folds a long note, to-do or checklist item to one line. NAME is its text.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "note_name_toggle_label": {
+    "message": "Full name",
+    "description": "Accessible name of the arrow that unfolds a note's long name."
+  },
+  "edited": {
+    "message": "Edited",
+    "description": "Before a relative time (\"Edited 5 minutes ago\"), on a note or a site in \"Manage by site\": when it was last changed. A space and the time follow."
+  },
+  "error_field_blank": {
+    "message": "Please fill out this field.",
+    "description": "Shown on a required field left blank or with spaces only, as the browser's own message."
+  },
+  "hint_add": {
+    "message": "$SHORTCUT$ to add",
+    "description": "Keyboard hint beside an Add button. SHORTCUT is a key or combination (Enter, Ctrl+Enter, ⌘+Enter).",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1",
+        "example": "Ctrl+Enter"
+      }
+    }
+  },
+  "hint_save": {
+    "message": "$SHORTCUT$ to save · Esc to cancel",
+    "description": "Keyboard hint under an editor. SHORTCUT is a key or combination (Enter, Ctrl+Enter, ⌘+Enter); Esc is the Escape key as printed on keyboards.",
+    "placeholders": {
+      "shortcut": {
+        "content": "$1",
+        "example": "Ctrl+Enter"
+      }
+    }
+  },
+  "editor_restored": {
+    "message": "Unsaved changes restored.",
+    "description": "Shown (and announced) in an editor that reopens with the changes left unsaved last time."
+  },
+  "notes_list_page": {
+    "message": "Notes for this page",
+    "description": "Accessible name of the list of notes on the \"This page\" tab."
+  },
+  "notes_list_site": {
+    "message": "Notes for this site",
+    "description": "Accessible name of the list of notes on the \"This site\" tab."
+  },
+  "notes_empty_page": {
+    "message": "No notes for this page yet.",
+    "description": "Shown in place of an empty list of notes, on the \"This page\" tab."
+  },
+  "notes_empty_site": {
+    "message": "No notes for this site yet.",
+    "description": "Shown in place of an empty list of notes, on the \"This site\" tab."
+  },
+  "button_delete_all_notes": {
+    "message": "Delete all notes",
+    "description": "Button under the notes: deletes every note of the tab (after a confirmation)."
+  },
+  "confirm_delete_all_notes_page": {
+    "message": "Delete all notes for this page?",
+    "description": "Title of the confirmation before deleting every note of the page."
+  },
+  "confirm_delete_all_notes_site": {
+    "message": "Delete all notes for this site?",
+    "description": "Title of the confirmation before deleting every note of the site."
+  },
+  "confirm_delete_all_notes_one": {
+    "message": "$COUNT$ note. You can undo this right after.",
+    "description": "Message of the confirmation before deleting every note of the tab.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "confirm_delete_all_notes_other": {
+    "message": "$COUNT$ notes. You can undo this right after.",
+    "description": "Message of the confirmation before deleting every note of the tab.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "error_delete_notes": {
+    "message": "Couldn't delete the notes.",
+    "description": "Failed to delete several notes."
+  },
+  "error_restore_notes": {
+    "message": "Couldn't restore the notes.",
+    "description": "Undo failed to bring back the notes just deleted."
+  },
+  "error_move_notes": {
+    "message": "Couldn't move the notes.",
+    "description": "Failed to move the selected notes between the page and the site."
+  },
+  "error_move_notes_back": {
+    "message": "Couldn't move the notes back.",
+    "description": "Undo failed to move the selected notes back."
+  },
+  "error_reorder_notes": {
+    "message": "Couldn't reorder the notes.",
+    "description": "Failed to save the notes' new order."
+  },
+  "toast_notes_deleted_one": {
+    "message": "$COUNT$ note deleted.",
+    "description": "Toast after deleting several notes, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_notes_deleted_other": {
+    "message": "$COUNT$ notes deleted.",
+    "description": "Toast after deleting several notes, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_notes_moved_to_site_one": {
+    "message": "Moved $COUNT$ note to this site.",
+    "description": "Toast after moving the selected notes from the page to the whole site, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_notes_moved_to_site_other": {
+    "message": "Moved $COUNT$ notes to this site.",
+    "description": "Toast after moving the selected notes from the page to the whole site, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_notes_moved_to_page_one": {
+    "message": "Moved $COUNT$ note to this page.",
+    "description": "Toast after moving the selected notes from the site to the current page, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_notes_moved_to_page_other": {
+    "message": "Moved $COUNT$ notes to this page.",
+    "description": "Toast after moving the selected notes from the site to the current page, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_notes_copied_one": {
+    "message": "$COUNT$ note copied.",
+    "description": "Toast after copying the selected notes to the clipboard.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_notes_copied_other": {
+    "message": "$COUNT$ notes copied.",
+    "description": "Toast after copying the selected notes to the clipboard.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_notes_downloading_one": {
+    "message": "Downloading $COUNT$ note as “$NAME$”.",
+    "description": "Toast when the selected notes are downloaded as one file, shown on the click (before any \"Save as\" dialog). NAME is the file name, with its extension.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "name": {
+        "content": "$2",
+        "example": "Groceries.md"
+      }
+    }
+  },
+  "toast_notes_downloading_other": {
+    "message": "Downloading $COUNT$ notes as “$NAME$”.",
+    "description": "Toast when the selected notes are downloaded as one file, shown on the click (before any \"Save as\" dialog). NAME is the file name, with its extension.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "name": {
+        "content": "$2",
+        "example": "notelet-notes-2026-12-09.md"
+      }
+    }
+  },
+  "todos_list_page": {
+    "message": "To-dos for this page",
+    "description": "Accessible name of the list of open to-dos on the \"This page\" tab."
+  },
+  "todos_list_site": {
+    "message": "To-dos for this site",
+    "description": "Accessible name of the list of open to-dos on the \"This site\" tab."
+  },
+  "todos_done_list_page": {
+    "message": "Done to-dos for this page",
+    "description": "Accessible name of the list of done to-dos on the \"This page\" tab."
+  },
+  "todos_done_list_site": {
+    "message": "Done to-dos for this site",
+    "description": "Accessible name of the list of done to-dos on the \"This site\" tab."
+  },
+  "todos_empty_page": {
+    "message": "No to-dos for this page yet.",
+    "description": "Shown in place of an empty list of to-dos, on the \"This page\" tab."
+  },
+  "todos_empty_site": {
+    "message": "No to-dos for this site yet.",
+    "description": "Shown in place of an empty list of to-dos, on the \"This site\" tab."
+  },
+  "todos_done_group": {
+    "message": "Done ($COUNT$)",
+    "description": "Heading of the group of done to-dos (a button that folds it). COUNT is how many.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "button_delete_all_done": {
+    "message": "Delete all done",
+    "description": "Button under the done to-dos: deletes them all."
+  },
+  "button_delete_all_todos": {
+    "message": "Delete all to-dos",
+    "description": "Button under the to-dos: deletes every to-do of the tab, done ones included (after a confirmation)."
+  },
+  "todos_move_blocked": {
+    "message": "Done to-dos can't be moved.",
+    "description": "Shown while selecting, when a done to-do is selected: Move is unavailable."
+  },
+  "confirm_delete_all_todos_page": {
+    "message": "Delete all to-dos for this page?",
+    "description": "Title of the confirmation before deleting every to-do of the page."
+  },
+  "confirm_delete_all_todos_site": {
+    "message": "Delete all to-dos for this site?",
+    "description": "Title of the confirmation before deleting every to-do of the site."
+  },
+  "confirm_delete_all_todos_one": {
+    "message": "$COUNT$ to-do, done ones included.",
+    "description": "Message of the confirmation before deleting every to-do of the tab.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "confirm_delete_all_todos_other": {
+    "message": "$COUNT$ to-dos, done ones included.",
+    "description": "Message of the confirmation before deleting every to-do of the tab.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "error_delete_todos": {
+    "message": "Couldn't delete the to-dos.",
+    "description": "Failed to delete several to-dos."
+  },
+  "error_delete_done_todos": {
+    "message": "Couldn't delete the done to-dos.",
+    "description": "Failed to delete the done to-dos (Delete all done)."
+  },
+  "error_restore_todos": {
+    "message": "Couldn't restore the to-dos.",
+    "description": "Undo failed to bring back the to-dos just deleted."
+  },
+  "error_update_todos": {
+    "message": "Couldn't update the to-dos.",
+    "description": "Undo failed to uncheck the to-dos just marked as done."
+  },
+  "error_mark_todos_done": {
+    "message": "Couldn't mark the to-dos as done.",
+    "description": "Failed to check the selected to-dos."
+  },
+  "error_move_todos": {
+    "message": "Couldn't move the to-dos.",
+    "description": "Failed to move the selected to-dos between the page and the site."
+  },
+  "error_move_todos_back": {
+    "message": "Couldn't move the to-dos back.",
+    "description": "Undo failed to move the selected to-dos back."
+  },
+  "error_reorder_todos": {
+    "message": "Couldn't reorder the to-dos.",
+    "description": "Failed to save the to-dos' new order."
+  },
+  "error_save_setting": {
+    "message": "Couldn't save that setting.",
+    "description": "Failed to save a setting: whether the done to-dos are folded, \"Copy notes as plain text\", or the format of the files in a ZIP download."
+  },
+  "toast_todos_deleted_one": {
+    "message": "$COUNT$ to-do deleted.",
+    "description": "Toast after deleting several to-dos, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_todos_deleted_other": {
+    "message": "$COUNT$ to-dos deleted.",
+    "description": "Toast after deleting several to-dos, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_done_todos_deleted_one": {
+    "message": "$COUNT$ done to-do deleted.",
+    "description": "Toast after Delete all done, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_done_todos_deleted_other": {
+    "message": "$COUNT$ done to-dos deleted.",
+    "description": "Toast after Delete all done, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_todos_marked_done_one": {
+    "message": "$COUNT$ to-do marked as done.",
+    "description": "Toast after checking the selected to-dos, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_todos_marked_done_other": {
+    "message": "$COUNT$ to-dos marked as done.",
+    "description": "Toast after checking the selected to-dos, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_todos_moved_to_site_one": {
+    "message": "Moved $COUNT$ to-do to this site.",
+    "description": "Toast after moving the selected to-dos from the page to the whole site, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_todos_moved_to_site_other": {
+    "message": "Moved $COUNT$ to-dos to this site.",
+    "description": "Toast after moving the selected to-dos from the page to the whole site, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_todos_moved_to_page_one": {
+    "message": "Moved $COUNT$ to-do to this page.",
+    "description": "Toast after moving the selected to-dos from the site to the current page, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_todos_moved_to_page_other": {
+    "message": "Moved $COUNT$ to-dos to this page.",
+    "description": "Toast after moving the selected to-dos from the site to the current page, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_todos_copied_one": {
+    "message": "$COUNT$ to-do copied.",
+    "description": "Toast after copying the selected to-dos to the clipboard.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_todos_copied_other": {
+    "message": "$COUNT$ to-dos copied.",
+    "description": "Toast after copying the selected to-dos to the clipboard.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_todos_downloading_one": {
+    "message": "Downloading $COUNT$ to-do as “$NAME$”.",
+    "description": "Toast when the selected to-dos are downloaded as one file, shown on the click (before any \"Save as\" dialog). NAME is the file name, with its extension.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "name": {
+        "content": "$2",
+        "example": "Call back.txt"
+      }
+    }
+  },
+  "toast_todos_downloading_other": {
+    "message": "Downloading $COUNT$ to-dos as “$NAME$”.",
+    "description": "Toast when the selected to-dos are downloaded as one file, shown on the click (before any \"Save as\" dialog). NAME is the file name, with its extension.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "name": {
+        "content": "$2",
+        "example": "notelet-todos-2026-12-09.md"
+      }
+    }
+  },
+  "checklist_progress_one": {
+    "message": "$DONE$ of $TOTAL$ done",
+    "description": "A checklist's progress, after its name. DONE is how many items are checked, TOTAL how many it has.",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "1"
+      },
+      "total": {
+        "content": "$2",
+        "example": "3"
+      }
+    }
+  },
+  "checklist_progress_other": {
+    "message": "$DONE$ of $TOTAL$ done",
+    "description": "A checklist's progress, after its name. DONE is how many items are checked, TOTAL how many it has.",
+    "placeholders": {
+      "done": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "3"
+      }
+    }
+  },
+  "toast_checklist_done": {
+    "message": "Checklist “$LABEL$” done.",
+    "description": "Toast after checking a checklist's last open item, with Undo. LABEL is its name, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_update_item": {
+    "message": "Couldn't update “$LABEL$”.",
+    "description": "Failed to save a change to a checklist item (checking it, folding it). LABEL is its text, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Milk"
+      }
+    }
+  },
+  "error_add_item": {
+    "message": "Couldn't add “$ITEM$” to checklist “$CHECKLIST$”.",
+    "description": "Failed to add an item to a checklist. Both are cut short.",
+    "placeholders": {
+      "item": {
+        "content": "$1",
+        "example": "Milk"
+      },
+      "checklist": {
+        "content": "$2",
+        "example": "Groceries"
+      }
+    }
+  },
+  "confirm_move_into_checklist_title": {
+    "message": "Move “$TEXT$” into a checklist",
+    "description": "Title of the list of checklists to move a single to-do into. TEXT is the to-do's text.",
+    "placeholders": {
+      "text": {
+        "content": "$1",
+        "example": "Buy milk"
+      }
+    }
+  },
+  "confirm_move_into_checklist_message": {
+    "message": "It becomes the checklist's last item.",
+    "description": "Under confirm_move_into_checklist_title."
+  },
+  "error_move_into_checklist": {
+    "message": "Couldn't move “$ITEM$” into “$CHECKLIST$”.",
+    "description": "Failed to move a single to-do into a checklist. Both are cut short.",
+    "placeholders": {
+      "item": {
+        "content": "$1",
+        "example": "Buy milk"
+      },
+      "checklist": {
+        "content": "$2",
+        "example": "Groceries"
+      }
+    }
+  },
+  "toast_moved_into_checklist": {
+    "message": "“$ITEM$” moved into “$CHECKLIST$”.",
+    "description": "Toast after moving a single to-do into a checklist, with Undo. Both are cut short.",
+    "placeholders": {
+      "item": {
+        "content": "$1",
+        "example": "Buy milk"
+      },
+      "checklist": {
+        "content": "$2",
+        "example": "Groceries"
+      }
+    }
+  },
+  "error_move_out_of_checklist": {
+    "message": "Couldn't move “$ITEM$” back.",
+    "description": "Undo failed to take an item back out of the checklist it was moved into. ITEM is cut short.",
+    "placeholders": {
+      "item": {
+        "content": "$1",
+        "example": "Buy milk"
+      }
+    }
+  },
+  "note_composer_label_page": {
+    "message": "New note for this page",
+    "description": "Label of the field that writes a new note, on the \"This page\" tab."
+  },
+  "note_composer_label_site": {
+    "message": "New note for this site",
+    "description": "Label of the field that writes a new note, on the \"This site\" tab."
+  },
+  "note_composer_placeholder": {
+    "message": "Write a note…",
+    "description": "Placeholder of the new note field."
+  },
+  "note_composer_blocked": {
+    "message": "Finish or cancel the selection to add a note",
+    "description": "Replaces the new note field's keyboard hint while notes are being selected (the field is disabled)."
+  },
+  "button_add_note": {
+    "message": "Add note",
+    "description": "Button: adds the note written in the field above."
+  },
+  "todo_composer_label_todo_page": {
+    "message": "New to-do for this page",
+    "description": "Label of the field that writes a new to-do, on the \"This page\" tab."
+  },
+  "todo_composer_label_todo_site": {
+    "message": "New to-do for this site",
+    "description": "Label of the field that writes a new to-do, on the \"This site\" tab."
+  },
+  "todo_composer_label_checklist_page": {
+    "message": "New checklist for this page",
+    "description": "Label of the new to-do field once it's a checklist (its name), on the \"This page\" tab."
+  },
+  "todo_composer_label_checklist_site": {
+    "message": "New checklist for this site",
+    "description": "Label of the new to-do field once it's a checklist (its name), on the \"This site\" tab."
+  },
+  "todo_composer_placeholder_todo": {
+    "message": "Write a to-do…",
+    "description": "Placeholder of the new to-do field."
+  },
+  "todo_composer_placeholder_checklist": {
+    "message": "Checklist name…",
+    "description": "Placeholder of the new to-do field once it's a checklist."
+  },
+  "todo_composer_blocked": {
+    "message": "Finish or cancel the selection to add a to-do",
+    "description": "Replaces the new to-do field's keyboard hint while to-dos are being selected (the field is disabled)."
+  },
+  "todo_composer_items": {
+    "message": "Checklist items",
+    "description": "Accessible name of the item fields of a checklist being written."
+  },
+  "button_add_todo": {
+    "message": "Add<span class=\"a11y-visually-hidden\"> to-do</span>",
+    "description": "Button: adds the to-do written. Only \"Add\" shows; screen readers read the hidden part too. Keep the <span> and its class."
+  },
+  "button_add_checklist": {
+    "message": "Add<span class=\"a11y-visually-hidden\"> checklist</span>",
+    "description": "Button: adds the checklist written. Only \"Add\" shows; screen readers read the hidden part too. Keep the <span> and its class."
+  },
+  "button_add_checklist_item": {
+    "message": "Add<span class=\"a11y-visually-hidden\"> item</span>",
+    "description": "Button under a checklist: adds the item written. Only \"Add\" shows; screen readers read the hidden part too. Keep the <span> and its class."
+  },
+  "checklist_add_label": {
+    "message": "Add an item to $NAME$",
+    "description": "Accessible name of the field under a checklist that adds an item. NAME is the checklist's name.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Groceries"
+      }
+    }
+  },
+  "checklist_add_placeholder": {
+    "message": "Add an item…",
+    "description": "Placeholder of the field under a checklist that adds an item."
+  },
+  "checklist_field_label": {
+    "message": "Item $NUMBER$",
+    "description": "Accessible name of a checklist item's field in an editor. NUMBER is its position.",
+    "placeholders": {
+      "number": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "checklist_field_placeholder": {
+    "message": "Write an item…",
+    "description": "Placeholder of a checklist item's field in an editor."
+  },
+  "checklist_field_take_out": {
+    "message": "Take out",
+    "description": "Button of a checklist item's field: makes it a separate to-do once saved."
+  },
+  "checklist_field_take_out_label": {
+    "message": "Take out item $NUMBER$",
+    "description": "Accessible name of the Take out button. NUMBER is the item's position.",
+    "placeholders": {
+      "number": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "checklist_field_remove": {
+    "message": "Remove",
+    "description": "Button of a checklist item's field: removes the item."
+  },
+  "checklist_field_remove_label": {
+    "message": "Remove item $NUMBER$",
+    "description": "Accessible name of the Remove button. NUMBER is the item's position.",
+    "placeholders": {
+      "number": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "note_editor_name": {
+    "message": "Name (optional)",
+    "description": "Label of a note's name field, in its editor."
+  },
+  "note_editor_text": {
+    "message": "Note",
+    "description": "Label of a note's text field, in its editor."
+  },
+  "todo_editor_text_todo": {
+    "message": "To-do",
+    "description": "Label of a single to-do's text field, in its editor."
+  },
+  "todo_editor_text_checklist": {
+    "message": "Checklist name",
+    "description": "Label of a checklist's name field, in its editor."
+  },
+  "todo_editor_items": {
+    "message": "Items",
+    "description": "Accessible name of a checklist's item fields, in its editor."
+  },
+  "todo_editor_taken_out": {
+    "message": "Will be separate to-dos once saved:",
+    "description": "Heading of the items taken out of a checklist in its editor."
+  },
+  "todo_editor_put_back": {
+    "message": "Put back",
+    "description": "Button of an item taken out of a checklist: puts it back in."
+  },
+  "todo_editor_put_back_label": {
+    "message": "Put back $TEXT$",
+    "description": "Accessible name of the Put back button. TEXT is the item's text.",
+    "placeholders": {
+      "text": {
+        "content": "$1",
+        "example": "Milk"
+      }
+    }
+  },
+  "count_notes_one": {
+    "message": "$COUNT$ note",
+    "description": "A count of notes, alone or in a list (\"2 notes and 1 to-do\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "count_notes_other": {
+    "message": "$COUNT$ notes",
+    "description": "A count of notes, alone or in a list (\"2 notes and 1 to-do\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "count_todos_one": {
+    "message": "$COUNT$ to-do",
+    "description": "A count of to-dos (single ones and checklists), alone or in a list (\"2 notes and 1 to-do\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "count_todos_other": {
+    "message": "$COUNT$ to-dos",
+    "description": "A count of to-dos (single ones and checklists), alone or in a list (\"2 notes and 1 to-do\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "count_todos_done_one": {
+    "message": "$COUNT$ to-do done",
+    "description": "How many to-dos a page has, when they're all done (\"Pages on this site\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "count_todos_done_other": {
+    "message": "$COUNT$ to-dos done",
+    "description": "How many to-dos a page has, when they're all done (\"Pages on this site\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "count_no_items": {
+    "message": "no items",
+    "description": "Read by screen readers after a \"This page\"/\"This site\" tab with no notes and no open to-dos (\"This page, no items\")."
+  },
+  "count_none": {
+    "message": "none",
+    "description": "Read by screen readers after a \"Notes\"/\"To-dos\" tab with nothing in it (\"Notes, none\")."
+  },
+  "count_open_one": {
+    "message": "$COUNT$ open",
+    "description": "Read by screen readers after the \"To-dos\" tab: how many to-dos aren't done (\"To-dos, 2 open\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "count_open_other": {
+    "message": "$COUNT$ open",
+    "description": "Read by screen readers after the \"To-dos\" tab: how many to-dos aren't done (\"To-dos, 2 open\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "label_current": {
+    "message": "(current)",
+    "description": "Marks the site or page the active tab shows, in \"Manage by site\" and \"Pages on this site\"."
+  },
+  "scope_tabs_label": {
+    "message": "Show notes for",
+    "description": "Accessible name of the \"This page\" / \"This site\" tabs."
+  },
+  "scope_tab_page": {
+    "message": "This page",
+    "description": "Tab: the notes and to-dos of the current page."
+  },
+  "scope_tab_site": {
+    "message": "This site",
+    "description": "Tab: the notes and to-dos of the whole site."
+  },
+  "kind_tabs_label": {
+    "message": "Show",
+    "description": "Accessible name of the \"To-dos\" / \"Notes\" tabs."
+  },
+  "kind_tab_notes": {
+    "message": "Notes",
+    "description": "Tab: the notes of the page or site."
+  },
+  "kind_tab_todos": {
+    "message": "To-dos",
+    "description": "Tab: the to-dos of the page or site."
+  },
+  "scope_location_page": {
+    "message": "Current page:",
+    "description": "Read by screen readers before the current page's address, on top of the panel."
+  },
+  "scope_location_site": {
+    "message": "Current site:",
+    "description": "Read by screen readers before the current site's name, on top of the panel."
+  },
+  "menu_open_new_tab": {
+    "message": "Open in a new tab",
+    "description": "Menu item of a site or page: opens it in a new tab, behind the current one."
+  },
+  "announce_opened_new_tab": {
+    "message": "$NAME$ opened in a new tab.",
+    "description": "Announced to screen readers after \"Open in a new tab\". NAME is the site or the page's path.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "error_open_site": {
+    "message": "Couldn't open the site.",
+    "description": "Failed to open a site from \"Manage by site\"."
+  },
+  "error_open_page": {
+    "message": "Couldn't open the page.",
+    "description": "Failed to open a page from \"Pages on this site\"."
+  },
+  "error_move_them_back": {
+    "message": "Couldn't move them back.",
+    "description": "Undo failed to move back the notes and to-dos just moved."
+  },
+  "error_restore_them": {
+    "message": "Couldn't restore them.",
+    "description": "Undo failed to bring back the notes and to-dos just deleted."
+  },
+  "site_pages_loading": {
+    "message": "Loading this site's pages",
+    "description": "Accessible name of the spinner while \"Pages on this site\" is being listed."
+  },
+  "site_pages_toggle": {
+    "message": "Pages on this site ($COUNT$)",
+    "description": "Button that unfolds the list of the site's other pages with notes or to-dos. COUNT is how many.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "site_pages_list_notes": {
+    "message": "Pages of this site with notes",
+    "description": "Accessible name of the list under \"Pages on this site\", on the Notes tab."
+  },
+  "site_pages_list_todos": {
+    "message": "Pages of this site with to-dos",
+    "description": "Accessible name of the list under \"Pages on this site\", on the To-dos tab."
+  },
+  "site_page_full_path": {
+    "message": "Full path: $PATH$",
+    "description": "Accessible name of the arrow that unfolds a page's long path. PATH is the path.",
+    "placeholders": {
+      "path": {
+        "content": "$1",
+        "example": "/docs/guides/install"
+      }
+    }
+  },
+  "site_page_menu_move_notes": {
+    "message": "Move all notes to this site",
+    "description": "Menu item of a page in \"Pages on this site\": moves its notes to the whole site."
+  },
+  "site_page_menu_move_todos": {
+    "message": "Move all to-dos to this site",
+    "description": "Menu item of a page in \"Pages on this site\": moves its to-dos to the whole site."
+  },
+  "error_move_page_notes_one": {
+    "message": "Couldn't move $COUNT$ note to this site.",
+    "description": "Failed to move a page's notes to the whole site.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "error_move_page_notes_other": {
+    "message": "Couldn't move $COUNT$ notes to this site.",
+    "description": "Failed to move a page's notes to the whole site.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "error_move_page_todos_one": {
+    "message": "Couldn't move $COUNT$ to-do to this site.",
+    "description": "Failed to move a page's to-dos to the whole site.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "error_move_page_todos_other": {
+    "message": "Couldn't move $COUNT$ to-dos to this site.",
+    "description": "Failed to move a page's to-dos to the whole site.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_page_notes_moved_one": {
+    "message": "$COUNT$ note moved to this site from $PATH$.",
+    "description": "Toast after moving a page's notes to the whole site, with Undo. PATH is the page's path.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "path": {
+        "content": "$2",
+        "example": "/blog"
+      }
+    }
+  },
+  "toast_page_notes_moved_other": {
+    "message": "$COUNT$ notes moved to this site from $PATH$.",
+    "description": "Toast after moving a page's notes to the whole site, with Undo. PATH is the page's path.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "path": {
+        "content": "$2",
+        "example": "/blog"
+      }
+    }
+  },
+  "toast_page_todos_moved_one": {
+    "message": "$COUNT$ to-do moved to this site from $PATH$.",
+    "description": "Toast after moving a page's to-dos to the whole site, with Undo. PATH is the page's path.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "path": {
+        "content": "$2",
+        "example": "/blog"
+      }
+    }
+  },
+  "toast_page_todos_moved_other": {
+    "message": "$COUNT$ to-dos moved to this site from $PATH$.",
+    "description": "Toast after moving a page's to-dos to the whole site, with Undo. PATH is the page's path.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "path": {
+        "content": "$2",
+        "example": "/blog"
+      }
+    }
+  },
+  "confirm_delete_page_notes_one": {
+    "message": "Delete $COUNT$ note on $PATH$?",
+    "description": "Title of the confirmation before deleting a page's notes. PATH is the page's path.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "path": {
+        "content": "$2",
+        "example": "/blog"
+      }
+    }
+  },
+  "confirm_delete_page_notes_other": {
+    "message": "Delete $COUNT$ notes on $PATH$?",
+    "description": "Title of the confirmation before deleting a page's notes. PATH is the page's path.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "path": {
+        "content": "$2",
+        "example": "/blog"
+      }
+    }
+  },
+  "confirm_delete_page_todos_one": {
+    "message": "Delete $COUNT$ to-do on $PATH$?",
+    "description": "Title of the confirmation before deleting a page's to-dos. PATH is the page's path.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "path": {
+        "content": "$2",
+        "example": "/blog"
+      }
+    }
+  },
+  "confirm_delete_page_todos_other": {
+    "message": "Delete $COUNT$ to-dos on $PATH$?",
+    "description": "Title of the confirmation before deleting a page's to-dos. PATH is the page's path.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "path": {
+        "content": "$2",
+        "example": "/blog"
+      }
+    }
+  },
+  "confirm_delete_page_notes_message": {
+    "message": "Every note on $URL$.",
+    "description": "Message of the confirmation before deleting a page's notes. URL is the page's full address.",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "https://example.com/blog"
+      }
+    }
+  },
+  "confirm_delete_page_todos_message": {
+    "message": "Every to-do on $URL$, done ones included.",
+    "description": "Message of the confirmation before deleting a page's to-dos. URL is the page's full address.",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "https://example.com/blog"
+      }
+    }
+  },
+  "error_delete_page_notes_one": {
+    "message": "Couldn't delete $COUNT$ note.",
+    "description": "Failed to delete a page's notes.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "error_delete_page_notes_other": {
+    "message": "Couldn't delete $COUNT$ notes.",
+    "description": "Failed to delete a page's notes.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "error_delete_page_todos_one": {
+    "message": "Couldn't delete $COUNT$ to-do.",
+    "description": "Failed to delete a page's to-dos.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "error_delete_page_todos_other": {
+    "message": "Couldn't delete $COUNT$ to-dos.",
+    "description": "Failed to delete a page's to-dos.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_page_notes_deleted_one": {
+    "message": "$PATH$: $COUNT$ note deleted.",
+    "description": "Toast after deleting a page's notes, with Undo. PATH is the page's path.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "path": {
+        "content": "$2",
+        "example": "/blog"
+      }
+    }
+  },
+  "toast_page_notes_deleted_other": {
+    "message": "$PATH$: $COUNT$ notes deleted.",
+    "description": "Toast after deleting a page's notes, with Undo. PATH is the page's path.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "path": {
+        "content": "$2",
+        "example": "/blog"
+      }
+    }
+  },
+  "toast_page_todos_deleted_one": {
+    "message": "$PATH$: $COUNT$ to-do deleted.",
+    "description": "Toast after deleting a page's to-dos, with Undo. PATH is the page's path.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "path": {
+        "content": "$2",
+        "example": "/blog"
+      }
+    }
+  },
+  "toast_page_todos_deleted_other": {
+    "message": "$PATH$: $COUNT$ to-dos deleted.",
+    "description": "Toast after deleting a page's to-dos, with Undo. PATH is the page's path.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "path": {
+        "content": "$2",
+        "example": "/blog"
+      }
+    }
+  },
+  "site_manager_title": {
+    "message": "Notes by site",
+    "description": "Heading of \"Manage by site\" (a screen of Settings)."
+  },
+  "site_manager_back": {
+    "message": "Back to settings",
+    "description": "Button: leaves \"Manage by site\"."
+  },
+  "site_manager_order": {
+    "message": "Order",
+    "description": "Label of the list that sorts the sites."
+  },
+  "site_order_recent": {
+    "message": "Recent → old",
+    "description": "Sorts the sites by their last edit, newest first."
+  },
+  "site_order_oldest": {
+    "message": "Old → recent",
+    "description": "Sorts the sites by their last edit, oldest first."
+  },
+  "site_order_az": {
+    "message": "A → Z",
+    "description": "Sorts the sites by name."
+  },
+  "site_order_za": {
+    "message": "Z → A",
+    "description": "Sorts the sites by name, backwards."
+  },
+  "site_manager_loading": {
+    "message": "Loading your sites",
+    "description": "Accessible name of the spinner while the sites are being listed."
+  },
+  "site_manager_empty": {
+    "message": "No notes or to-dos yet.",
+    "description": "Shown in \"Manage by site\" when there's nothing anywhere."
+  },
+  "site_manager_list": {
+    "message": "Sites with notes or to-dos",
+    "description": "Accessible name of the list of sites."
+  },
+  "error_list_sites": {
+    "message": "Couldn't list your sites.",
+    "description": "Failed to read the sites for \"Manage by site\"."
+  },
+  "site_menu_move_to_site": {
+    "message": "Move all to this site ($COUNT$)",
+    "description": "Menu item of a site: moves its notes and to-dos (its pages' too) to the active tab's site. COUNT is how many.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "site_menu_move_to_page": {
+    "message": "Move all to this page ($COUNT$)",
+    "description": "Menu item of a site: moves its notes and to-dos (its pages' too) to the active tab's page. COUNT is how many.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "site_menu_download_zip": {
+    "message": "Download all as .zip ($COUNT$)",
+    "description": "Menu item of a site: downloads its notes and to-dos (its pages' too) as a ZIP holding one file each. COUNT is how many. Keep \".zip\" as is.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "site_menu_delete_notes": {
+    "message": "Delete all notes ($COUNT$)",
+    "description": "Menu item of a site: deletes its notes (its pages' too). COUNT is how many.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "site_menu_delete_todos": {
+    "message": "Delete all to-dos ($COUNT$)",
+    "description": "Menu item of a site: deletes its to-dos (its pages' too). COUNT is how many.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "error_move_site": {
+    "message": "Couldn't move this site's notes.",
+    "description": "Failed to move a site's notes and to-dos to the active tab's site or page."
+  },
+  "toast_site_moved_to_site_one": {
+    "message": "$SITE$: $COUNTS$ moved to this site.",
+    "description": "Toast after moving a site's content, with Undo. COUNTS is a single count (\"1 note\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      },
+      "counts": {
+        "content": "$3",
+        "example": "1 note"
+      }
+    }
+  },
+  "toast_site_moved_to_site_other": {
+    "message": "$SITE$: $COUNTS$ moved to this site.",
+    "description": "Toast after moving a site's content, with Undo. COUNTS lists them (\"2 notes and 1 to-do\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      },
+      "counts": {
+        "content": "$3",
+        "example": "2 notes and 1 to-do"
+      }
+    }
+  },
+  "toast_site_downloading_one": {
+    "message": "Downloading $COUNTS$ from $SITE$ as “$NAME$”.",
+    "description": "Toast when a site's content is downloaded as a ZIP, shown on the click (before any \"Save as\" dialog). COUNTS is a single count (\"1 note\"), NAME the file name.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      },
+      "counts": {
+        "content": "$3",
+        "example": "1 note"
+      },
+      "name": {
+        "content": "$4",
+        "example": "notelet-example.com-2026-12-09.zip"
+      }
+    }
+  },
+  "toast_site_downloading_other": {
+    "message": "Downloading $COUNTS$ from $SITE$ as “$NAME$”.",
+    "description": "Toast when a site's content is downloaded as a ZIP, shown on the click (before any \"Save as\" dialog). COUNTS lists them (\"2 notes and 1 to-do\"), NAME the file name.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      },
+      "counts": {
+        "content": "$3",
+        "example": "2 notes and 1 to-do"
+      },
+      "name": {
+        "content": "$4",
+        "example": "notelet-example.com-2026-12-09.zip"
+      }
+    }
+  },
+  "toast_site_moved_to_page_one": {
+    "message": "$SITE$: $COUNTS$ moved to this page.",
+    "description": "Toast after moving a site's content, with Undo. COUNTS is a single count (\"1 note\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      },
+      "counts": {
+        "content": "$3",
+        "example": "1 note"
+      }
+    }
+  },
+  "toast_site_moved_to_page_other": {
+    "message": "$SITE$: $COUNTS$ moved to this page.",
+    "description": "Toast after moving a site's content, with Undo. COUNTS lists them (\"2 notes and 1 to-do\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      },
+      "counts": {
+        "content": "$3",
+        "example": "2 notes and 1 to-do"
+      }
+    }
+  },
+  "confirm_delete_site_title": {
+    "message": "Delete everything on $SITE$?",
+    "description": "Title of the confirmation before deleting a site's notes and to-dos (its pages' too).",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "confirm_delete_site_one": {
+    "message": "$COUNTS$, on the site and its pages.",
+    "description": "Message of the confirmation before deleting a site's content. COUNTS is a single count (\"1 note\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "1 note"
+      }
+    }
+  },
+  "confirm_delete_site_other": {
+    "message": "$COUNTS$, on the site and its pages.",
+    "description": "Message of the confirmation before deleting a site's content. COUNTS lists them (\"2 notes and 1 to-do\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "2 notes and 1 to-do"
+      }
+    }
+  },
+  "error_delete_site": {
+    "message": "Couldn't delete this site's notes.",
+    "description": "Failed to delete a site's notes and to-dos."
+  },
+  "toast_site_deleted_one": {
+    "message": "$SITE$: $COUNTS$ deleted.",
+    "description": "Toast after deleting a site's content, with Undo. COUNTS is a single count (\"1 note\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      },
+      "counts": {
+        "content": "$3",
+        "example": "1 note"
+      }
+    }
+  },
+  "toast_site_deleted_other": {
+    "message": "$SITE$: $COUNTS$ deleted.",
+    "description": "Toast after deleting a site's content, with Undo. COUNTS lists them (\"2 notes and 1 to-do\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      },
+      "counts": {
+        "content": "$3",
+        "example": "2 notes and 1 to-do"
+      }
+    }
+  },
+  "confirm_delete_site_notes_title": {
+    "message": "Delete all notes on $SITE$?",
+    "description": "Title of the confirmation before deleting a site's notes (its pages' too).",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "confirm_delete_site_todos_title": {
+    "message": "Delete all to-dos on $SITE$?",
+    "description": "Title of the confirmation before deleting a site's to-dos (its pages' too).",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "confirm_delete_site_notes_one": {
+    "message": "$COUNT$ note, on the site and its pages.",
+    "description": "Message of the confirmation before deleting a site's notes.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "confirm_delete_site_notes_other": {
+    "message": "$COUNT$ notes, on the site and its pages.",
+    "description": "Message of the confirmation before deleting a site's notes.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "confirm_delete_site_todos_one": {
+    "message": "$COUNT$ to-do, on the site and its pages.",
+    "description": "Message of the confirmation before deleting a site's to-dos.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "confirm_delete_site_todos_other": {
+    "message": "$COUNT$ to-dos, on the site and its pages.",
+    "description": "Message of the confirmation before deleting a site's to-dos.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "error_delete_site_notes": {
+    "message": "Couldn't delete this site's notes.",
+    "description": "Failed to delete a site's notes."
+  },
+  "error_delete_site_todos": {
+    "message": "Couldn't delete this site's to-dos.",
+    "description": "Failed to delete a site's to-dos."
+  },
+  "toast_site_notes_deleted_one": {
+    "message": "$SITE$: $COUNT$ note deleted.",
+    "description": "Toast after deleting a site's notes, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "toast_site_notes_deleted_other": {
+    "message": "$SITE$: $COUNT$ notes deleted.",
+    "description": "Toast after deleting a site's notes, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "toast_site_todos_deleted_one": {
+    "message": "$SITE$: $COUNT$ to-do deleted.",
+    "description": "Toast after deleting a site's to-dos, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "toast_site_todos_deleted_other": {
+    "message": "$SITE$: $COUNT$ to-dos deleted.",
+    "description": "Toast after deleting a site's to-dos, with Undo.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "site": {
+        "content": "$2",
+        "example": "example.com"
+      }
+    }
+  },
+  "delete_older_label": {
+    "message": "Delete all older than",
+    "description": "Label of the list of ages (Settings): deletes what wasn't edited since."
+  },
+  "button_delete_older": {
+    "message": "Delete<span class=\"a11y-visually-hidden\"> older notes and to-dos</span>",
+    "description": "Button beside \"Delete all older than\". Only \"Delete\" shows; screen readers read the hidden part too. Keep the <span> and its class."
+  },
+  "delete_all_label": {
+    "message": "Delete all",
+    "description": "Label of the group holding \"Delete all notes and to-dos\" (Settings)."
+  },
+  "button_delete_everything": {
+    "message": "Delete all notes and to-dos",
+    "description": "Button (Settings): deletes everything, after a confirmation."
+  },
+  "delete_older_title": {
+    "message": "Delete what's older than $AGE$?",
+    "description": "Title of the confirmation of \"Delete all older than\". AGE is one of the age_ messages (\"1 month\").",
+    "placeholders": {
+      "age": {
+        "content": "$1",
+        "example": "1 month"
+      }
+    }
+  },
+  "delete_older_message_one": {
+    "message": "$COUNTS$ not edited in the last $SINCE$, on every page and site.",
+    "description": "Message of the confirmation of \"Delete all older than\". COUNTS is a single count (\"1 note\"); SINCE is one of the age_since_ messages (\"month\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "1 note"
+      },
+      "since": {
+        "content": "$3",
+        "example": "month"
+      }
+    }
+  },
+  "delete_older_message_other": {
+    "message": "$COUNTS$ not edited in the last $SINCE$, on every page and site.",
+    "description": "Message of the confirmation of \"Delete all older than\". COUNTS lists them (\"2 notes and 1 to-do\"); SINCE is one of the age_since_ messages (\"2 weeks\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "2 notes and 1 to-do"
+      },
+      "since": {
+        "content": "$3",
+        "example": "2 weeks"
+      }
+    }
+  },
+  "delete_older_message_unknown": {
+    "message": "Every note and to-do not edited in the last $SINCE$, on every page and site.",
+    "description": "Message of the confirmation of \"Delete all older than\", when the count isn't known. SINCE is one of the age_since_ messages.",
+    "placeholders": {
+      "since": {
+        "content": "$1",
+        "example": "month"
+      }
+    }
+  },
+  "delete_older_tooltip_one": {
+    "message": "$COUNTS$ not edited in the last $SINCE$.",
+    "description": "Tooltip of the \"Delete all older than\" button: what it would delete.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "1 note"
+      },
+      "since": {
+        "content": "$3",
+        "example": "month"
+      }
+    }
+  },
+  "delete_older_tooltip_other": {
+    "message": "$COUNTS$ not edited in the last $SINCE$.",
+    "description": "Tooltip of the \"Delete all older than\" button: what it would delete.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "2 notes and 1 to-do"
+      },
+      "since": {
+        "content": "$3",
+        "example": "2 weeks"
+      }
+    }
+  },
+  "delete_older_nothing": {
+    "message": "Nothing older than $AGE$.",
+    "description": "Tooltip of the \"Delete all older than\" button when there's nothing to delete. AGE is one of the age_ messages.",
+    "placeholders": {
+      "age": {
+        "content": "$1",
+        "example": "1 month"
+      }
+    }
+  },
+  "toast_older_nothing": {
+    "message": "Nothing older than $AGE$ to delete.",
+    "description": "Toast after \"Delete all older than\" found nothing (anymore) to delete. AGE is one of the age_ messages.",
+    "placeholders": {
+      "age": {
+        "content": "$1",
+        "example": "1 month"
+      }
+    }
+  },
+  "error_delete_older": {
+    "message": "Couldn't delete the older notes.",
+    "description": "Failed to delete the notes and to-dos older than the age picked."
+  },
+  "toast_older_deleted_one": {
+    "message": "$COUNTS$ deleted.",
+    "description": "Toast after \"Delete all older than\", with Undo. COUNTS is a single count (\"1 note\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "1 note"
+      }
+    }
+  },
+  "toast_older_deleted_other": {
+    "message": "$COUNTS$ deleted.",
+    "description": "Toast after \"Delete all older than\", with Undo. COUNTS lists them (\"2 notes and 1 to-do\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "2 notes and 1 to-do"
+      }
+    }
+  },
+  "delete_everything_title": {
+    "message": "Delete all your notes and to-dos?",
+    "description": "Title of the confirmation of \"Delete all notes and to-dos\"."
+  },
+  "delete_everything_message_one": {
+    "message": "$COUNTS$, on every page and site.",
+    "description": "Message of the confirmation of \"Delete all notes and to-dos\". COUNTS is a single count (\"1 note\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "1 note"
+      }
+    }
+  },
+  "delete_everything_message_other": {
+    "message": "$COUNTS$, on every page and site.",
+    "description": "Message of the confirmation of \"Delete all notes and to-dos\". COUNTS lists them (\"2 notes and 1 to-do\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "2 notes and 1 to-do"
+      }
+    }
+  },
+  "delete_everything_message_unknown": {
+    "message": "Every note and to-do, on every page and site.",
+    "description": "Message of the confirmation of \"Delete all notes and to-dos\", when the count isn't known."
+  },
+  "delete_everything_synced": {
+    "message": "They'll also be removed from your other computers.",
+    "description": "Follows the confirmation's message when the notes are synced."
+  },
+  "delete_everything_warning": {
+    "message": "This can't be undone.",
+    "description": "Highlighted warning in the confirmation of \"Delete all notes and to-dos\"."
+  },
+  "button_delete_everything_confirm": {
+    "message": "Delete everything",
+    "description": "Confirm button of \"Delete all notes and to-dos\"."
+  },
+  "error_delete_everything": {
+    "message": "Couldn't delete your notes.",
+    "description": "Failed to delete every note and to-do."
+  },
+  "toast_everything_deleted": {
+    "message": "All your notes and to-dos were deleted.",
+    "description": "Toast after \"Delete all notes and to-dos\"."
+  },
+  "delete_everything_nothing": {
+    "message": "No notes or to-dos yet.",
+    "description": "Tooltip of \"Delete all notes and to-dos\" when there's nothing to delete."
+  },
+  "error_count_notes": {
+    "message": "Couldn't count your notes.",
+    "description": "Failed to count the notes and to-dos for the delete buttons (Settings)."
+  },
+  "backup_text": {
+    "message": "Save every note and to-do in a file, or bring a saved file back. Importing adds to what's here and deletes nothing.",
+    "description": "Introduces the Backup section (Settings)."
+  },
+  "button_export": {
+    "message": "Export to a file",
+    "description": "Button (Settings, Backup): downloads every note and to-do as a file."
+  },
+  "button_import": {
+    "message": "Import a file…",
+    "description": "Button (Settings, Backup): picks a backup file to add its notes and to-dos."
+  },
+  "error_export": {
+    "message": "Couldn't export your notes.",
+    "description": "Failed to read the notes and to-dos to export."
+  },
+  "export_nothing": {
+    "message": "No notes or to-dos to export yet.",
+    "description": "Toast after Export when there's nothing to export."
+  },
+  "toast_exported_one": {
+    "message": "$COUNTS$ exported.",
+    "description": "Toast after Export. COUNTS is a single count (\"1 note\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "1 note"
+      }
+    }
+  },
+  "toast_exported_other": {
+    "message": "$COUNTS$ exported.",
+    "description": "Toast after Export. COUNTS lists them (\"2 notes and 1 to-do\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "2 notes and 1 to-do"
+      }
+    }
+  },
+  "error_import": {
+    "message": "Couldn't import that file.",
+    "description": "Failed to import a backup file; the reason follows."
+  },
+  "import_title": {
+    "message": "Import “$FILE$”?",
+    "description": "Title of the confirmation before importing a backup. FILE is the file's name.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "notelet-2026-12-08.json"
+      }
+    }
+  },
+  "import_message": {
+    "message": "Its notes and to-dos are added to yours. Where one is in both, the copy edited last is kept. Nothing is deleted.",
+    "description": "Message of the confirmation before importing a backup."
+  },
+  "button_import_confirm": {
+    "message": "Import",
+    "description": "Confirm button before importing a backup."
+  },
+  "import_nothing": {
+    "message": "Nothing new to import: everything in that file is already here.",
+    "description": "Toast after importing a backup that adds nothing."
+  },
+  "toast_imported_one": {
+    "message": "$COUNTS$ imported.",
+    "description": "Toast after importing a backup. COUNTS is a single count (\"1 note\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "1 note"
+      }
+    }
+  },
+  "toast_imported_other": {
+    "message": "$COUNTS$ imported.",
+    "description": "Toast after importing a backup. COUNTS lists them (\"2 notes and 1 to-do\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "2 notes and 1 to-do"
+      }
+    }
+  },
+  "settings_title": {
+    "message": "Settings",
+    "description": "Heading of the Settings screen."
+  },
+  "settings_storage_title": {
+    "message": "Where to keep your notes",
+    "description": "Settings section: where the notes are stored (this device, or synced)."
+  },
+  "settings_storage_local": {
+    "message": "On this device",
+    "description": "Storage option: notes stay in this browser on this computer."
+  },
+  "settings_storage_local_hint": {
+    "message": "Up to 10 MB of notes.",
+    "description": "Under \"On this device\"."
+  },
+  "settings_storage_sync_chrome": {
+    "message": "Synced with your Chrome profile",
+    "description": "Storage option in Chrome: notes sync through the browser's account."
+  },
+  "settings_storage_sync_firefox": {
+    "message": "Synced with your Firefox account",
+    "description": "Storage option in Firefox: notes sync through the browser's account."
+  },
+  "settings_storage_sync_hint_chrome": {
+    "message": "On every computer you sign in to. Up to about 100 KB of notes.",
+    "description": "Under the sync option, in Chrome."
+  },
+  "settings_storage_sync_hint_firefox": {
+    "message": "On every computer you sign in to, with Add-ons on in Firefox sync. Up to about 100 KB of notes.",
+    "description": "Under the sync option, in Firefox. \"Add-ons\" is what Firefox sync calls that choice."
+  },
+  "settings_storage_confirm_local": {
+    "message": "Remove your synced notes from all your devices? They'll be kept on this device only, and your other computers will lose them.",
+    "description": "Asked before stopping sync."
+  },
+  "settings_storage_confirm_sync_chrome": {
+    "message": "Your notes will sync with your Chrome profile: on every computer you sign in to, up to about 100 KB.",
+    "description": "Shown before turning sync on, in Chrome."
+  },
+  "settings_storage_confirm_sync_firefox": {
+    "message": "Your notes will sync with your Firefox account: on every computer you sign in to, up to about 100 KB.",
+    "description": "Shown before turning sync on, in Firefox."
+  },
+  "button_remove_synced": {
+    "message": "Remove synced copy",
+    "description": "Confirms stopping sync, which deletes the synced copy."
+  },
+  "button_apply": {
+    "message": "Apply",
+    "description": "Confirms turning sync on."
+  },
+  "toast_storage_local": {
+    "message": "Your notes are now kept on this device.",
+    "description": "Toast after stopping sync."
+  },
+  "toast_storage_sync_chrome": {
+    "message": "Your notes now sync with your Chrome profile.",
+    "description": "Toast after turning sync on, in Chrome."
+  },
+  "toast_storage_sync_firefox": {
+    "message": "Your notes now sync with your Firefox account.",
+    "description": "Toast after turning sync on, in Firefox."
+  },
+  "error_storage_move": {
+    "message": "Couldn't move your notes and to-dos.",
+    "description": "Failed to move the notes to the storage picked; the reason follows."
+  },
+  "settings_manage_title": {
+    "message": "Manage notes and to-dos",
+    "description": "Settings section: managing notes by site, deleting them."
+  },
+  "settings_manage_sites_label": {
+    "message": "Notes by site",
+    "description": "Label of the row that opens \"Manage by site\"."
+  },
+  "button_manage_sites": {
+    "message": "Manage by site",
+    "description": "Button (Settings): lists every site with notes or to-dos."
+  },
+  "settings_backup_title": {
+    "message": "Backup",
+    "description": "Settings section: export and import."
+  },
+  "settings_copy_title": {
+    "message": "Copy and download",
+    "description": "Title of a Settings section: options for copying notes and to-dos as text, and for downloading them as files."
+  },
+  "settings_copy_plain_text": {
+    "message": "Copy notes as plain text",
+    "description": "Settings checkbox: \"Copy\" leaves out the Markdown marks of notes."
+  },
+  "settings_copy_plain_text_hint": {
+    "message": "Leaves out the formatting marks (**, #, >…). Unchecked, notes are copied as you typed them, which apps that understand Markdown paste formatted. To-dos are always copied as a list.",
+    "description": "Hint under settings_copy_plain_text."
+  },
+  "settings_zip_format": {
+    "message": "Files in a ZIP download",
+    "description": "Label of a Settings radio group: the format of the files in \"Download as separate files (.zip)\" (action_download_zip)."
+  },
+  "settings_zip_format_md": {
+    "message": "Markdown (.md)",
+    "description": "Option of settings_zip_format. Keep \".md\" as is."
+  },
+  "settings_zip_format_txt": {
+    "message": "Plain text (.txt)",
+    "description": "Option of settings_zip_format. Keep \".txt\" as is."
+  },
+  "settings_zip_format_hint": {
+    "message": "\"Download as separate files (.zip)\", in Select mode's \"⋯\" menu, saves one file per note or to-do, in this format.",
+    "description": "Hint under settings_zip_format. The quoted name is action_download_zip."
+  },
+  "settings_appearance_title": {
+    "message": "Appearance",
+    "description": "Settings section: light or dark colours."
+  },
+  "theme_system": {
+    "message": "Use device theme",
+    "description": "Appearance option: light or dark as the device is set."
+  },
+  "theme_light": {
+    "message": "Light",
+    "description": "Appearance option."
+  },
+  "theme_dark": {
+    "message": "Dark",
+    "description": "Appearance option."
+  },
+  "settings_panel_title": {
+    "message": "Panel options",
+    "description": "Settings section: the side panel's side and its keyboard shortcut."
+  },
+  "settings_panel_side": {
+    "message": "Panel side",
+    "description": "Title of a fold-out: which side the panel opens on."
+  },
+  "settings_panel_side_firefox": {
+    "message": "Firefox decides whether the sidebar is on the left or the right. To switch, pick \"Move sidebar to the right\" (or left) in the sidebar's menu or in Firefox settings.",
+    "description": "In Firefox. \"Move sidebar to the right\" is Firefox's own menu item: use its wording in this language."
+  },
+  "settings_panel_side_chrome": {
+    "message": "Chrome decides whether the side panel opens on the left or the right.",
+    "description": "In Chrome."
+  },
+  "button_chrome_settings": {
+    "message": "Change it in Chrome settings",
+    "description": "Opens Chrome's appearance settings, where the side panel's side is set."
+  },
+  "settings_shortcut": {
+    "message": "Keyboard shortcut",
+    "description": "Title of a fold-out: the shortcut that opens the panel."
+  },
+  "settings_shortcut_text": {
+    "message": "<kbd>$ALT$</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> opens and closes the panel, as does the toolbar button.",
+    "description": "ALT is the Alt key's label (⌥ on macOS). Keep the <kbd> tags; translate Shift as printed on keyboards.",
+    "placeholders": {
+      "alt": {
+        "content": "$1",
+        "example": "Alt"
+      }
+    }
+  },
+  "settings_shortcut_firefox": {
+    "message": "To change it, open Add-ons and themes (<code>about:addons</code>), then ⚙ → Manage Extension Shortcuts.",
+    "description": "In Firefox. \"Add-ons and themes\" and \"Manage Extension Shortcuts\" are Firefox's own names: use its wording in this language. Keep <code>about:addons</code> as it is."
+  },
+  "button_change_shortcut": {
+    "message": "Change the shortcut",
+    "description": "Opens Chrome's keyboard shortcut settings."
+  },
+  "error_open_chrome_settings": {
+    "message": "Couldn't open Chrome's settings.",
+    "description": "Failed to open a Chrome settings page."
+  },
+  "settings_help_title": {
+    "message": "Help",
+    "description": "Settings section: how Notelet works."
+  },
+  "markdown_toggle": {
+    "message": "Formatting",
+    "description": "Small button beside the keyboard hint of the note composer and editor: shows or hides the cheat sheet of the formatting (Markdown) notes understand."
+  },
+  "markdown_example_bold": {
+    "message": "Bold",
+    "description": "Markdown cheat sheet: example word, shown as typed between ** and shown in bold."
+  },
+  "markdown_example_italic": {
+    "message": "Italic",
+    "description": "Markdown cheat sheet: example word, shown as typed between * and shown in italics."
+  },
+  "markdown_example_code": {
+    "message": "Code",
+    "description": "Markdown cheat sheet: example word, shown as typed between backticks and shown as code."
+  },
+  "markdown_example_link": {
+    "message": "Link",
+    "description": "Markdown cheat sheet: example word, shown as typed as [Link](https://example.com) and shown as a link."
+  },
+  "markdown_example_heading": {
+    "message": "Heading",
+    "description": "Markdown cheat sheet: example word, shown as typed after \"# \" and shown as a heading."
+  },
+  "markdown_example_bullet": {
+    "message": "List item",
+    "description": "Markdown cheat sheet: example text, shown as typed after \"- \" and shown as a bulleted list."
+  },
+  "markdown_example_numbered": {
+    "message": "Numbered item",
+    "description": "Markdown cheat sheet: example text, shown as typed after \"1. \" and shown as a numbered list."
+  },
+  "markdown_example_quote": {
+    "message": "Quote",
+    "description": "Markdown cheat sheet: example word, shown as typed after \"> \" and shown as a quote."
+  },
+  "markdown_example_escaped": {
+    "message": "Not italic",
+    "description": "Markdown cheat sheet: example text, shown as typed between \\* (a backslash keeps a mark as typed) and shown with its asterisks, not in italics."
+  },
+  "help_basics": {
+    "message": "Page or site? Notes or to-dos?",
+    "description": "Title of a Help fold-out."
+  },
+  "help_basics_tabs": {
+    "message": "The tabs on top pick the page or the whole site; the ones below pick its to-dos or its notes. The panel opens on the last tab you picked.",
+    "description": "Help paragraph."
+  },
+  "help_basics_edit": {
+    "message": "Click a note or a to-do to edit it (or use its \"Edit\"). Click a to-do's checkbox to mark it done. In its editor, a note can also get a name, shown above its text.",
+    "description": "Help paragraph. \"Edit\" is button_edit."
+  },
+  "help_basics_fold": {
+    "message": "The arrow beside a note folds it down to its name, or its first line; a checklist's folds it down to its name and progress. It stays folded until you unfold it.",
+    "description": "Help paragraph."
+  },
+  "help_basics_scope": {
+    "message": "Page notes and to-dos show on that page only. Site notes show on every page of the site (note: a subdomain is a site of its own). \"Move to this site\" or \"Move to this page\", in a note's or to-do's \"⋯\" menu, switches it between the two.",
+    "description": "Help paragraph. The quoted names are action_move_to_site and action_move_to_page."
+  },
+  "help_basics_copy": {
+    "message": "\"Copy\", in a note's or to-do's \"⋯\" menu, puts it on the clipboard. To copy several, press \"Select\", check them, then pick \"Copy\" in the \"⋯\" menu beside \"Delete\". To-dos are copied as a list, a \"- \" before each one and a checklist's items under its name, which most apps paste as a real list. Notes are copied as you typed them, Markdown included, unless \"Copy notes as plain text\" is checked in Settings (\"Copy and download\").",
+    "description": "Help paragraph. The quoted names are action_copy, button_select, settings_copy_plain_text and settings_copy_title. Keep \"- \" as is."
+  },
+  "help_basics_download": {
+    "message": "\"Download as .txt\" and \"Download as .md\", in the same menu, save it as a file. To download several as one file, select them, then pick a format in the \"⋯\" menu beside \"Delete\". \"Download as separate files (.zip)\", in that menu, saves one file per item, together in a ZIP: .md files, or .txt files if picked in Settings (\"Copy and download\"). A .txt file holds plain text, without Markdown marks. A .md file keeps them, for apps that read Markdown, and shows done to-dos checked (\"- [x] \").",
+    "description": "Help paragraph. The quoted names are action_download_txt, action_download_md, action_download_zip and settings_copy_title. Keep \".txt\", \".md\", \"ZIP\" and \"- [x] \" as is."
+  },
+  "markdown_table_label": {
+    "message": "Table: $COLUMNS$",
+    "description": "Accessible name of a table in a note that is too wide for the panel, reached with Tab to scroll it with the arrow keys. COLUMNS lists its column names.",
+    "placeholders": {
+      "columns": {
+        "content": "$1",
+        "example": "Option, Size, Fit"
+      }
+    }
+  },
+  "help_markdown": {
+    "message": "Formatting notes",
+    "description": "Title of a Help fold-out."
+  },
+  "help_markdown_text": {
+    "message": "Notes understand a little Markdown: type the marks below and the note shows the formatting once saved. Line breaks and blank lines stay as you typed them, links open in a new tab, and a backslash before a mark keeps it as typed. Tables work too: a row of column names, then a line such as | --- | --- |, then one row per line. To-dos and checklists stay plain text.",
+    "description": "Help paragraph, followed by the Markdown cheat sheet."
+  },
+  "help_checklists": {
+    "message": "Checklists",
+    "description": "Title of a Help fold-out."
+  },
+  "help_checklists_write": {
+    "message": "A to-do can be a checklist: several things to check off under one name. In the to-dos' field, write the name, press \"Checklist\", then one item per line (Enter adds the next one); Ctrl+Enter or \"Add\" adds the checklist.",
+    "description": "Help paragraph. \"Checklist\" is button_checklist; Enter and Ctrl+Enter are keys."
+  },
+  "help_checklists_check": {
+    "message": "Check its items right in the checklist: it moves to \"Done\" once they all are.",
+    "description": "Help paragraph. \"Done\" is the done to-dos' group."
+  },
+  "help_checklists_move": {
+    "message": "To put a to-do into a checklist, pick \"Move into a checklist…\" in its \"⋯\" menu. To get an item out, edit the checklist and press \"Take out\" next to it: once saved, it's a to-do of its own, right after the checklist.",
+    "description": "Help paragraph. The quoted names are menu_move_into_checklist and checklist_field_take_out."
+  },
+  "help_checklists_convert": {
+    "message": "To turn a single to-do into a checklist, press its \"Edit\" and add items; remove them all and it's single again.",
+    "description": "Help paragraph."
+  },
+  "help_checklists_empty": {
+    "message": "If a checklist is added with only a name and no item, it'll be added as a to-do.",
+    "description": "Help paragraph."
+  },
+  "help_reorder": {
+    "message": "Reordering notes and to-dos",
+    "description": "Title of a Help fold-out."
+  },
+  "help_reorder_how": {
+    "message": "Drag a note or a to-do by its handle. Or click the handle to pick it up, then use the arrow keys to move it and click again to drop it. With the keyboard: Space on the handle picks it up, the arrow keys move it, Space drops it and Escape cancels.",
+    "description": "Help paragraph. Space and Escape are keys."
+  },
+  "help_reorder_order": {
+    "message": "New notes appear on top, and new to-dos at the bottom. Checked to-dos move to \"Done\", which \"Delete all done\" empties.",
+    "description": "Help paragraph. \"Delete all done\" is button_delete_all_done."
+  },
+  "help_find": {
+    "message": "Finding notes on other pages",
+    "description": "Title of a Help fold-out."
+  },
+  "help_find_pages": {
+    "message": "On the \"This site\" tab, \"Pages on this site\" lists the site's pages that have notes or to-dos. Pick one to open it in the current tab. The page you're on is marked \"(current)\"; a path too long for one line is cut with \"…\", and its arrow shows all of it.",
+    "description": "Help paragraph. The quoted names are scope_tab_site, site_pages_toggle and label_current."
+  },
+  "help_find_sites": {
+    "message": "For every site at once, \"Manage by site\" here in Settings lists each site with notes or to-dos. Its \"⋯\" menu can also download everything a site holds as a ZIP: one file per note or to-do, in a \"notes\" and a \"todos\" folder, with a folder for each page.",
+    "description": "Help paragraph. \"Manage by site\" is button_manage_sites. Keep \"ZIP\", \"notes\" and \"todos\" as is (they are folder names)."
+  },
+  "help_undo": {
+    "message": "Deleted something by mistake?",
+    "description": "Title of a Help fold-out."
+  },
+  "help_undo_toast": {
+    "message": "Use \"Undo\" in the message shown right after deleting a note, a to-do, or all of a list's done to-dos, to-dos or notes. Once that message is gone, there's no trash to restore from.",
+    "description": "Help paragraph. \"Undo\" is button_undo."
+  },
+  "help_undo_settings": {
+    "message": "\"Delete all older than\" and the deletes in \"Manage by site\", here in Settings, can be undone the same way.",
+    "description": "Help paragraph."
+  },
+  "help_undo_everything": {
+    "message": "\"Delete all notes and to-dos\" can't be undone: export a backup first (Settings, \"Backup\") to keep a copy.",
+    "description": "Help paragraph."
+  },
+  "help_drafts": {
+    "message": "Text you haven't saved yet",
+    "description": "Title of a Help fold-out."
+  },
+  "help_drafts_text": {
+    "message": "Notes being written and unsaved edits are kept when you switch tabs or close the panel, and come back when you return to that page. Quitting the browser discards them.",
+    "description": "Help paragraph."
+  },
+  "help_sync": {
+    "message": "Syncing between computers",
+    "description": "Title of a Help fold-out."
+  },
+  "help_sync_quota": {
+    "message": "$BROWSER$ sync holds about 100 KB in total, and a few hundred pages and sites. Switching moves all your notes, and stopping sync removes the synced copy from every computer.",
+    "description": "Help paragraph. BROWSER is Chrome or Firefox.",
+    "placeholders": {
+      "browser": {
+        "content": "$1",
+        "example": "Chrome"
+      }
+    }
+  },
+  "help_sync_local": {
+    "message": "By default, notes are kept on this device only, which holds about 10 MB in total.",
+    "description": "Help paragraph."
+  },
+  "help_unavailable": {
+    "message": "Why are notes unavailable on some pages?",
+    "description": "Title of a Help fold-out."
+  },
+  "help_unavailable_text": {
+    "message": "Only websites can have notes: the browser's own pages (settings, new tab), files opened from your computer and other browser pages can't.",
+    "description": "Help paragraph."
+  },
+  "help_shortcuts": {
+    "message": "Keyboard shortcuts",
+    "description": "Title of a Help fold-out."
+  },
+  "help_shortcuts_text": {
+    "message": "<kbd>$MOD$</kbd>+<kbd>Enter</kbd> adds or saves, <kbd>Esc</kbd> cancels an edit, and <kbd>$ALT$</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> opens the panel.",
+    "description": "Help paragraph. MOD is Ctrl (⌘ on macOS), ALT is Alt (⌥ on macOS). Keep the <kbd> tags; translate Enter, Esc and Shift as printed on keyboards.",
+    "placeholders": {
+      "mod": {
+        "content": "$1",
+        "example": "Ctrl"
+      },
+      "alt": {
+        "content": "$2",
+        "example": "Alt"
+      }
+    }
+  },
+  "settings_support_title": {
+    "message": "Support Notelet",
+    "description": "Settings section: tipping the author."
+  },
+  "settings_support_text": {
+    "message": "Notelet is free, with no ads and no tracking. If it helps you, you can leave a tip.",
+    "description": "Under \"Support Notelet\"."
+  },
+  "button_tip": {
+    "message": "Tip on Ko-fi",
+    "description": "Opens the author's Ko-fi page (a tipping site) in a new tab."
+  },
+  "error_open_tip": {
+    "message": "Couldn't open the tip page.",
+    "description": "Failed to open the Ko-fi page."
+  },
+  "error_theme": {
+    "message": "Couldn't change the appearance.",
+    "description": "Failed to save the Appearance option picked."
+  },
+  "count_none_open": {
+    "message": "none open",
+    "description": "Read by screen readers after the \"To-dos\" tab when every to-do is done, or there are none (\"To-dos, none open\")."
+  },
+  "button_back_to_notes": {
+    "message": "Back to notes",
+    "description": "Name and tooltip of the top-right button while Settings shows: goes back to the notes."
+  },
+  "button_settings": {
+    "message": "Settings",
+    "description": "Name and tooltip of the top-right button that opens Settings."
+  },
+  "error_load_notes": {
+    "message": "Couldn't load your notes.",
+    "description": "Failed to read the page's or site's notes and to-dos; the reason follows."
+  },
+  "error_list_site_pages": {
+    "message": "Couldn't list this site's pages.",
+    "description": "Failed to list \"Pages on this site\"; the reason follows."
+  },
+  "key_ctrl": {
+    "message": "Ctrl",
+    "description": "The Control key's label as printed on keyboards in this language (\"Strg\" in German), in shortcut hints. Not used on macOS (⌘)."
+  },
+  "key_alt": {
+    "message": "Alt",
+    "description": "The Alt key's label as printed on keyboards in this language, in shortcut hints. Not used on macOS (⌥)."
+  }
+}

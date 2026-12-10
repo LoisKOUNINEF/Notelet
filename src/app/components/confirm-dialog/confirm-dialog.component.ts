@@ -4,8 +4,10 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  translate,
 } from '../../../core/index.js';
 import { requireElement } from '../../lib/dom.js';
+// @ts-ignore : function used in HTML template
 import { delegateActions, removeOverlays } from '../../lib/overlays.js';
 import { confirmService, type IChoice, type IChooseOptions, type IConfirmDialog, type IConfirmOptions } from '../../services/confirm/confirm.service.js';
 

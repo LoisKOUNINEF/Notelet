@@ -1,15 +1,15 @@
 <section class="settings-panel" aria-labelledby="settings-title">
-  <h2 class="settings-panel__title" id="settings-title" tabindex="-1">Settings</h2>
+  <h2 class="settings-panel__title" id="settings-title" tabindex="-1">${translate('settings_title')}</h2>
 
   <div class="settings-panel__section">
     <h3 class="settings-panel__subtitle">
       <button class="settings-panel__toggle" type="button" tabindex="0" aria-expanded="${open.storage ? 'true' : 'false'}" aria-controls="settings-section-storage" data-section="storage" data-event="click:_toggleSection:@dataset:section">
-        <span class="settings-panel__subtitle-text">Where to keep your notes</span>
+        <span class="settings-panel__subtitle-text">${translate('settings_storage_title')}</span>
         <span class="settings-panel__chevron" aria-hidden="true"></span>
       </button>
     </h3>
     <div class="settings-panel__section-body" id="settings-section-storage" ${open.storage ? '' : raw('hidden')}>
-      <a11y-radio-group class="settings-panel__group" aria-label="Where to keep your notes" ${busy ? raw('disabled') : ''}>
+      <a11y-radio-group class="settings-panel__group" aria-label="${translate('settings_storage_title')}" ${busy ? raw('disabled') : ''}>
         ${areas.map((area) => html`
         <label class="settings-panel__option">
           <input type="radio" tabindex="0" name="storage-area" value="${area.value}" ${area.checked ? raw('checked') : ''} data-event="change:_setArea:@value">
@@ -21,12 +21,12 @@
       </a11y-radio-group>
       ${nutinIf(pending !== null, () => html`
       <div class="settings-panel__confirm" role="group" aria-labelledby="settings-confirm-text">
-        ${nutinIf(pending === 'local', () => html`<p class="settings-panel__confirm-text" id="settings-confirm-text">Remove your synced notes from all your devices? They'll be kept on this device only, and your other computers will lose them.</p>`)
-          .nutinElse(() => html`<p class="settings-panel__confirm-text" id="settings-confirm-text">Your notes will sync with ${syncedWith}: on every computer you sign in to, up to about 100 KB.</p>`)}
+        ${nutinIf(pending === 'local', () => html`<p class="settings-panel__confirm-text" id="settings-confirm-text">${translate('settings_storage_confirm_local')}</p>`)
+          .nutinElse(() => html`<p class="settings-panel__confirm-text" id="settings-confirm-text">${syncConfirm}</p>`)}
         <div class="settings-panel__confirm-actions">
-          ${nutinIf(pending === 'local', () => html`<button class="button button--danger settings-panel__confirm-remove" type="button" tabindex="0" data-event="click:_apply">Remove synced copy</button>`)
-            .nutinElse(() => html`<button class="button button--primary settings-panel__confirm-apply" type="button" tabindex="0" data-event="click:_apply">Apply</button>`)}
-          <button class="button settings-panel__confirm-cancel" type="button" tabindex="0" data-event="click:_cancel">Cancel</button>
+          ${nutinIf(pending === 'local', () => html`<button class="button button--danger settings-panel__confirm-remove" type="button" tabindex="0" data-event="click:_apply">${translate('button_remove_synced')}</button>`)
+            .nutinElse(() => html`<button class="button button--primary settings-panel__confirm-apply" type="button" tabindex="0" data-event="click:_apply">${translate('button_apply')}</button>`)}
+          <button class="button settings-panel__confirm-cancel" type="button" tabindex="0" data-event="click:_cancel">${translate('button_cancel')}</button>
         </div>
       </div>`)}
     </div>
@@ -35,15 +35,15 @@
   <div class="settings-panel__section">
     <h3 class="settings-panel__subtitle">
       <button class="settings-panel__toggle" type="button" tabindex="0" aria-expanded="${open.manage ? 'true' : 'false'}" aria-controls="settings-section-manage" data-section="manage" data-event="click:_toggleSection:@dataset:section">
-        <span class="settings-panel__subtitle-text">Manage notes and to-dos</span>
+        <span class="settings-panel__subtitle-text">${translate('settings_manage_title')}</span>
         <span class="settings-panel__chevron" aria-hidden="true"></span>
       </button>
     </h3>
     <div class="settings-panel__section-body" id="settings-section-manage" ${open.manage ? '' : raw('hidden')}>
       <div class="settings-panel__rows">
         <div class="settings-panel__row" role="group" aria-labelledby="manage-sites-label">
-          <p class="settings-panel__label" id="manage-sites-label">Notes by site</p>
-          <button class="button settings-panel__manage-sites" type="button" tabindex="0" data-event="click:_manageSites">Manage by site</button>
+          <p class="settings-panel__label" id="manage-sites-label">${translate('settings_manage_sites_label')}</p>
+          <button class="button settings-panel__manage-sites" type="button" tabindex="0" data-event="click:_manageSites">${translate('button_manage_sites')}</button>
         </div>
         <div data-component="delete-data"></div>
       </div>
@@ -53,7 +53,7 @@
   <div class="settings-panel__section">
     <h3 class="settings-panel__subtitle">
       <button class="settings-panel__toggle" type="button" tabindex="0" aria-expanded="${open.backup ? 'true' : 'false'}" aria-controls="settings-section-backup" data-section="backup" data-event="click:_toggleSection:@dataset:section">
-        <span class="settings-panel__subtitle-text">Backup</span>
+        <span class="settings-panel__subtitle-text">${translate('settings_backup_title')}</span>
         <span class="settings-panel__chevron" aria-hidden="true"></span>
       </button>
     </h3>
@@ -64,13 +64,39 @@
 
   <div class="settings-panel__section">
     <h3 class="settings-panel__subtitle">
+      <button class="settings-panel__toggle" type="button" tabindex="0" aria-expanded="${open.copy ? 'true' : 'false'}" aria-controls="settings-section-copy" data-section="copy" data-event="click:_toggleSection:@dataset:section">
+        <span class="settings-panel__subtitle-text">${translate('settings_copy_title')}</span>
+        <span class="settings-panel__chevron" aria-hidden="true"></span>
+      </button>
+    </h3>
+    <div class="settings-panel__section-body" id="settings-section-copy" ${open.copy ? '' : raw('hidden')}>
+      <div class="settings-panel__check">
+        <a11y-checkbox label="${translate('settings_copy_plain_text')}">
+          <input type="checkbox" tabindex="0" name="copy-plain-text" aria-describedby="settings-copy-plain-text-hint" ${copyPlainText ? raw('checked') : ''} data-event="change:_setCopyPlainText:@checked">
+        </a11y-checkbox>
+        <p class="settings-panel__option-hint" id="settings-copy-plain-text-hint">${translate('settings_copy_plain_text_hint')}</p>
+      </div>
+      <p class="settings-panel__color-text-font-regular" id="settings-zip-format-label">${translate('settings_zip_format')}</p>
+      <a11y-radio-group class="settings-panel__group" aria-labelledby="settings-zip-format-label" aria-describedby="settings-zip-format-hint">
+        ${nutinFor(zipFormats, (format) => html`
+        <label class="settings-panel__option">
+          <input type="radio" tabindex="0" name="zip-format" value="${format.value}" ${format.checked ? raw('checked') : ''} data-event="change:_setZipFormat:@value">
+          <span class="settings-panel__option-label">${format.label}</span>
+        </label>`)}
+      </a11y-radio-group>
+      <p class="settings-panel__option-hint" id="settings-zip-format-hint">${translate('settings_zip_format_hint')}</p>
+    </div>
+  </div>
+
+  <div class="settings-panel__section">
+    <h3 class="settings-panel__subtitle">
       <button class="settings-panel__toggle" type="button" tabindex="0" aria-expanded="${open.appearance ? 'true' : 'false'}" aria-controls="settings-section-appearance" data-section="appearance" data-event="click:_toggleSection:@dataset:section">
-        <span class="settings-panel__subtitle-text">Appearance</span>
+        <span class="settings-panel__subtitle-text">${translate('settings_appearance_title')}</span>
         <span class="settings-panel__chevron" aria-hidden="true"></span>
       </button>
     </h3>
     <div class="settings-panel__section-body" id="settings-section-appearance" ${open.appearance ? '' : raw('hidden')}>
-      <a11y-radio-group class="settings-panel__group" aria-label="Appearance">
+      <a11y-radio-group class="settings-panel__group" aria-label="${translate('settings_appearance_title')}">
         ${themes.map((theme) => html`
         <label class="settings-panel__option">
           <input type="radio" tabindex="0" name="theme" value="${theme.value}" ${theme.checked ? raw('checked') : ''} data-event="change:_setTheme:@value">
@@ -83,25 +109,25 @@
   <div class="settings-panel__section">
     <h3 class="settings-panel__subtitle">
       <button class="settings-panel__toggle" type="button" tabindex="0" aria-expanded="${open.panel ? 'true' : 'false'}" aria-controls="settings-section-panel" data-section="panel" data-event="click:_toggleSection:@dataset:section">
-        <span class="settings-panel__subtitle-text">Panel options</span>
+        <span class="settings-panel__subtitle-text">${translate('settings_panel_title')}</span>
         <span class="settings-panel__chevron" aria-hidden="true"></span>
       </button>
     </h3>
     <div class="settings-panel__section-body" id="settings-section-panel" ${open.panel ? '' : raw('hidden')}>
       <div class="settings-panel__subsections">
         <details class="settings-panel__subsection">
-          <summary>Panel side</summary>
+          <summary>${translate('settings_panel_side')}</summary>
           ${nutinIf(browser === 'firefox', () => html`
-          <p>Firefox decides whether the sidebar is on the left or the right. To switch, pick "Move sidebar to the right" (or left) in the sidebar's menu or in Firefox settings.</p>`).nutinElse(() => html`
-          <p>Chrome decides whether the side panel opens on the left or the right.</p>
-          <button class="button" type="button" tabindex="0" data-event="click:_openChromeSettings:'chrome://settings/appearance'">Change it in Chrome settings</button>`)}
+          <p>${translate('settings_panel_side_firefox')}</p>`).nutinElse(() => html`
+          <p>${translate('settings_panel_side_chrome')}</p>
+          <button class="button" type="button" tabindex="0" data-event="click:_openChromeSettings:'chrome://settings/appearance'">${translate('button_chrome_settings')}</button>`)}
         </details>
         <details class="settings-panel__subsection">
-          <summary>Keyboard shortcut</summary>
-          <p><kbd>${altModifierKey()}</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> opens and closes the panel, as does the toolbar button.</p>
+          <summary>${translate('settings_shortcut')}</summary>
+          <p>${translateHtml('settings_shortcut_text', altModifierKey())}</p>
           ${nutinIf(browser === 'firefox', () => html`
-          <p class="settings-panel__shortcut-help">To change it, open Add-ons and themes (<code>about:addons</code>), then ⚙ → Manage Extension Shortcuts.</p>`).nutinElse(() => html`
-          <button class="button" type="button" tabindex="0" data-event="click:_openChromeSettings:'chrome://extensions/shortcuts'">Change the shortcut</button>`)}
+          <p class="settings-panel__shortcut-help">${translateHtml('settings_shortcut_firefox')}</p>`).nutinElse(() => html`
+          <button class="button" type="button" tabindex="0" data-event="click:_openChromeSettings:'chrome://extensions/shortcuts'">${translate('button_change_shortcut')}</button>`)}
         </details>
       </div>
     </div>
@@ -110,69 +136,76 @@
   <div class="settings-panel__section">
     <h3 class="settings-panel__subtitle">
       <button class="settings-panel__toggle" type="button" tabindex="0" aria-expanded="${open.help ? 'true' : 'false'}" aria-controls="settings-section-help" data-section="help" data-event="click:_toggleSection:@dataset:section">
-        <span class="settings-panel__subtitle-text">Help</span>
+        <span class="settings-panel__subtitle-text">${translate('settings_help_title')}</span>
         <span class="settings-panel__chevron" aria-hidden="true"></span>
       </button>
     </h3>
     <div class="settings-panel__section-body" id="settings-section-help" ${open.help ? '' : raw('hidden')}>
       <div class="settings-panel__subsections">
         <details class="settings-panel__subsection">
-          <summary>Page or site? Notes or to-dos?</summary>
-          <p>The tabs on top pick the page or the whole site; the ones below pick its to-dos or its notes. The panel opens on the last tab you picked.</p>
-          <p>Click a note or a to-do to edit it (or use its "Edit"). Click a to-do's checkbox to mark it done. In its editor, a note can also get a name, shown above its text.</p>
-          <p>The arrow beside a note folds it down to its name, or its first line; a checklist's folds it down to its name and progress. It stays folded until you unfold it.</p>
-          <p>Page notes and to-dos show on that page only. Site notes show on every page of the site (note: a subdomain is a site of its own). "Move to this site" or "Move to this page", in a note's or to-do's "⋯" menu, switches it between the two.</p>
+          <summary>${translate('help_basics')}</summary>
+          <p>${translate('help_basics_tabs')}</p>
+          <p>${translate('help_basics_edit')}</p>
+          <p>${translate('help_basics_fold')}</p>
+          <p>${translate('help_basics_scope')}</p>
+          <p>${translate('help_basics_copy')}</p>
+          <p>${translate('help_basics_download')}</p>
         </details>
         <details class="settings-panel__subsection">
-          <summary>Checklists</summary>
-          <p>A to-do can be a checklist: several things to check off under one name. In the to-dos' field, write the name, press "Checklist", then one item per line (Enter adds the next one); Ctrl+Enter or "Add" adds the checklist.</p>
-          <p>Check its items right in the checklist: it moves to "Done" once they all are.</p>
-          <p>To put a to-do into a checklist, pick "Move into a checklist…" in its "⋯" menu. To get an item out, edit the checklist and press "Take out" next to it: once saved, it's a to-do of its own, right after the checklist.</p>
-          <p>To turn a single to-do into a checklist, press its "Edit" and add items; remove them all and it's single again.</p>
-          <p>If a checklist is added with only a name and no item, it'll be added as a to-do.</p>
+          <summary>${translate('help_markdown')}</summary>
+          <p>${translate('help_markdown_text')}</p>
+          ${markdownCheatSheet()}
         </details>
         <details class="settings-panel__subsection">
-          <summary>Reordering notes and to-dos</summary>
-          <p>Drag a note or a to-do by its handle. With the keyboard: Space on the handle picks it up, the arrow keys move it, Space drops it and Escape cancels.</p>
-          <p>New notes appear on top, and new to-dos at the bottom. Checked to-dos move to "Done", which "Delete all done" empties.</p>
+          <summary>${translate('help_checklists')}</summary>
+          <p>${translate('help_checklists_write')}</p>
+          <p>${translate('help_checklists_check')}</p>
+          <p>${translate('help_checklists_move')}</p>
+          <p>${translate('help_checklists_convert')}</p>
+          <p>${translate('help_checklists_empty')}</p>
         </details>
         <details class="settings-panel__subsection">
-          <summary>Finding notes on other pages</summary>
-          <p>On the "This site" tab, "Pages on this site" lists the site's pages that have notes or to-dos. Pick one to open it in the current tab. The page you're on is marked "(current)"; a path too long for one line is cut with "…", and its arrow shows all of it.</p>
-          <p>For every site at once, "Manage by site" here in Settings lists each site with notes or to-dos.</p>
+          <summary>${translate('help_reorder')}</summary>
+          <p>${translate('help_reorder_how')}</p>
+          <p>${translate('help_reorder_order')}</p>
         </details>
         <details class="settings-panel__subsection">
-          <summary>Deleted something by mistake?</summary>
-          <p>Use "Undo" in the message shown right after deleting a note, a to-do, or all of a list's done to-dos, to-dos or notes. Once that message is gone, there's no trash to restore from.</p>
-          <p>"Delete all older than" and the deletes in "Manage by site", here in Settings, can be undone the same way.</p>
-          <p>"Delete all notes and to-dos" can't be undone: export a backup first (Settings, "Backup") to keep a copy.</p>
+          <summary>${translate('help_find')}</summary>
+          <p>${translate('help_find_pages')}</p>
+          <p>${translate('help_find_sites')}</p>
         </details>
         <details class="settings-panel__subsection">
-          <summary>Text you haven't saved yet</summary>
-          <p>Notes being written and unsaved edits are kept when you switch tabs or close the panel, and come back when you return to that page. Quitting the browser discards them.</p>
+          <summary>${translate('help_undo')}</summary>
+          <p>${translate('help_undo_toast')}</p>
+          <p>${translate('help_undo_settings')}</p>
+          <p>${translate('help_undo_everything')}</p>
         </details>
         <details class="settings-panel__subsection">
-          <summary>Syncing between computers</summary>
-          <p>${browser === 'firefox' ? 'Firefox' : 'Chrome'} sync holds about 100 KB in total, and a few hundred pages and sites. Switching moves all your notes, and stopping sync removes the synced copy from every computer.</p>
-          <p>By default, notes are kept on this device only, which holds about 10 MB in total.</p>
+          <summary>${translate('help_drafts')}</summary>
+          <p>${translate('help_drafts_text')}</p>
         </details>
         <details class="settings-panel__subsection">
-          <summary>Why are notes unavailable on some pages?</summary>
-          <p>Only websites can have notes: the browser's own pages (settings, new tab), files opened from your computer and other browser pages can't.</p>
+          <summary>${translate('help_sync')}</summary>
+          <p>${translate('help_sync_quota', browser === 'firefox' ? 'Firefox' : 'Chrome')}</p>
+          <p>${translate('help_sync_local')}</p>
         </details>
         <details class="settings-panel__subsection">
-          <summary>Keyboard shortcuts</summary>
-          <p><kbd>${modifierKey()}</kbd>+<kbd>Enter</kbd> adds or saves, <kbd>Esc</kbd> cancels an edit, and <kbd>${altModifierKey()}</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> opens the panel.</p>
+          <summary>${translate('help_unavailable')}</summary>
+          <p>${translate('help_unavailable_text')}</p>
+        </details>
+        <details class="settings-panel__subsection">
+          <summary>${translate('help_shortcuts')}</summary>
+          <p>${translateHtml('help_shortcuts_text', modifierKey(), altModifierKey())}</p>
         </details>
       </div>
     </div>
   </div>
 
   <div class="settings-panel__section">
-    <h3 class="settings-panel__subtitle"><span class="settings-panel__subtitle-text">Support Notelet</span></h3>
+    <h3 class="settings-panel__subtitle"><span class="settings-panel__subtitle-text">${translate('settings_support_title')}</span></h3>
     <div class="settings-panel__section-body">
-      <p class="settings-panel__text">Notelet is free, with no ads and no tracking. If it helps you, you can leave a tip.</p>
-      <button class="button settings-panel__tip" type="button" tabindex="0" data-event="click:_openTip">Tip on Ko-fi</button>
+      <p class="settings-panel__text">${translate('settings_support_text')}</p>
+      <button class="button settings-panel__tip" type="button" tabindex="0" data-event="click:_openTip">${translate('button_tip')}</button>
     </div>
   </div>
 </section>

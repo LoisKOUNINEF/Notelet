@@ -1,4 +1,5 @@
 import type { TextareaElement } from 'a11y-elements/components/textarea/element';
+import { translate } from '../../core/index.js';
 
 /**
  * The element `selector` matches in `root`, for one its template always renders. Throws, naming
@@ -23,6 +24,25 @@ export function overflowsOneLine(element: HTMLElement): boolean {
   element.style.whiteSpace = whiteSpace;
   element.style.overflow = overflow;
   return overflows;
+}
+
+/**
+ * Makes each `selector` element in `root` that scrolls sideways (a wide table) reachable by
+ * keyboard, to scroll it with the arrow keys: a region named by `label`, in the Tab order. Only
+ * while it overflows: one that fits adds no Tab stop. Call again when the width changes.
+ */
+export function fitScrollers(root: ParentNode, selector: string, label: (element: HTMLElement) => string): void {
+  root.querySelectorAll<HTMLElement>(selector).forEach((element) => {
+    if (element.scrollWidth > element.clientWidth) {
+      element.tabIndex = 0;
+      element.setAttribute('role', 'region');
+      element.setAttribute('aria-label', label(element));
+    } else {
+      element.removeAttribute('tabindex');
+      element.removeAttribute('role');
+      element.removeAttribute('aria-label');
+    }
+  });
 }
 
 /**
@@ -131,8 +151,6 @@ export function fitHeight(textarea: HTMLTextAreaElement): void {
   textarea.style.height = `${textarea.scrollHeight + textarea.offsetHeight - textarea.clientHeight}px`;
 }
 
-// What a blank field says, spaces only included: as the browsers' own `required` message.
-const BLANK_MESSAGE = 'Please fill out this field.';
 
 /**
  * Makes `textarea` invalid while its text is blank, spaces only included (`required` alone lets
@@ -144,7 +162,8 @@ export function requireText(textarea: HTMLTextAreaElement): void {
   if (!host) throw new Error('requireText: the textarea is not in an <a11y-textarea>.');
   // Upgraded first: set on an element not upgraded yet, the property would hide its setter.
   customElements.upgrade(host);
-  host.validators = [(value) => (value.trim() ? null : BLANK_MESSAGE)];
+  // What a blank field says, spaces only included: as the browsers' own `required` message.
+  host.validators = [(value) => (value.trim() ? null : translate('error_field_blank'))];
 }
 
 /**

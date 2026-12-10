@@ -3,8 +3,11 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  // @ts-ignore : function used in HTML template
+  translate,
 } from '../../../core/index.js';
 import { isPlainEnter, lineField, requireElement } from '../../lib/dom.js';
+
 
 // What the field list passes to each field (see createCatalogComponents).
 export interface IChecklistFieldOptions {

@@ -1,11 +1,27 @@
+import 'a11y-elements/components/reorder';
 import { NoteListComponent } from '#root/dist/src/app/components/note-list/note-list.component.js';
 import { hasRequestedFocus } from '#root/dist/src/app/lib/focus.js';
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
-import { busListenerCounts, deferred, keydown, KEYS, layOut as layOutItems, pointer, settle, spoken, startPanel } from '../../testing/panel.js';
+import { localDate } from '#root/dist/src/app/lib/file-names.js';
+import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
+import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
+import { readZip } from '../../testing/unzip.js';
+import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
+import { busListenerCounts, deferred, keydown, KEYS, layOut as layOutItems, pointer, settle, resetAnnouncer, spoken, startPanel } from '../../testing/panel.js';
+
+// Isolated (nutin.config.js): <a11y-reorder> (every list's root) is defined in this file's own
+// jsdom window. a11y-elements listens with an AbortSignal: it has to be jsdom's, not Node's.
+globalThis.AbortController = window.AbortController;
 
 // The gestures themselves are covered with the to-dos (TodoListComponent - reordering):
-// this checks the notes list wires them up the same way.
+// this checks the notes list wires them up the same way. In jsdom, a <button> gets no click from
+// Space or Enter: a click stands for them.
+// Real timers: a re-render that removes the focused handle makes jsdom start a rendering-update
+// interval, cleared later by its id. The fake clock's ids restart at 1 on each useFakeTimers(),
+// so that stale id can delete an unrelated fake timer (the announcer's, once). See
+// tools/nutin-plans/FAKE_TIMER_ID_REUSE.md. In real time, messages only join when they fall in the
+// same short window: each announcement is read right after the step that makes it.
 describe('NoteListComponent - reordering', () => {
   let panel;
   let list;
@@ -33,41 +49,68 @@ describe('NoteListComponent - reordering', () => {
     now.restore();
     notes = (await scopeStoreService.load(KEYS)).page.notes;
     mount();
-    useFakeTimers();
+    await settle();
   });
 
   afterEach(async () => {
-    useRealTimers();
     list.destroy();
-    document.getElementById('app-announcer')?.remove();
+    resetAnnouncer();
     await panel.stop();
   });
 
-  it('gives each note a labelled handle, explained by the hidden help', () => {
-    expect(handle(notes[0]).getAttribute('aria-label')).toBe('Reorder: C');
-    expect(handle(notes[0]).getAttribute('aria-describedby')).toBe('note-reorder-help');
+  it('is an <a11y-reorder> keyed by the notes, each handle named after its note', () => {
+    expect(list.getElement().localName).toBe('a11y-reorder');
+    expect($$('[data-catalog="notes"] > li').map((li) => li.dataset.reorderItem)).toEqual(notes.map((note) => note.id));
+    expect(handle(notes[0]).getAttribute('aria-label')).toBe('Reorder C');
     expect(handle(notes[0]).getAttribute('aria-pressed')).toBe('false');
-    expect($('#note-reorder-help').textContent).toContain('Press Space to pick up');
+    const help = document.getElementById(handle(notes[0]).getAttribute('aria-describedby'));
+    expect(help.textContent).toContain('Press Space to pick up');
   });
 
-  it('shows no handle with a single note', () => {
+  it('names a long note by its first line, cut short', async () => {
+    list.destroy();
+    const long = await scopeStoreService.addNote('page', KEYS.page, `${'Word '.repeat(20)}\nSecond line`);
+    mount([long, ...notes]);
+    await settle();
+    expect(handle(long).getAttribute('aria-label')).toBe(`Reorder ${'Word '.repeat(12).trim()}…`);
+  });
+
+  it('shows no handle with a single note, and leaves nothing to reorder', async () => {
     list.destroy();
     mount([notes[0]]);
+    await settle();
     expect($('.note-item__handle')).toBeFalsy();
-    expect($('#note-reorder-help')).toBeFalsy();
+    expect($('[data-reorder-item]')).toBeFalsy();
+    expect($('.a11y-reorder__instructions')).toBeFalsy();
+  });
+
+  it('keeps a note being edited in the order, without its handle', async () => {
+    $(`[data-note-id="${notes[1].id}"] .note-item__edit`).click();
+    await settle();
+    expect(handle(notes[1])).toBeFalsy();
+    handle(notes[0]).focus();
+    handle(notes[0]).click();
+    keydown(handle(notes[0]), 'End');
+    await settle();
+    handle(notes[0]).click();
+    await settle();
+    expect(await stored()).toEqual(['B', 'A', 'C']);
+    expect($(`[data-note-id="${notes[1].id}"] .note-editor`)).toBeTruthy();
   });
 
   it('moves a note with the keyboard and saves the order', async () => {
     handle(notes[0]).focus();
-    keydown(handle(notes[0]), ' ');
+    handle(notes[0]).click();
+    await settle();
     expect(handle(notes[0]).getAttribute('aria-pressed')).toBe('true');
-    expect(await spoken()).toBe('Picked up C. Position 1 of 3.');
+    expect(await spoken()).toBe('C picked up. Position 1 of 3.');
 
     keydown(handle(notes[0]), 'End');
     expect(shown()).toEqual(['B', 'A', 'C']);
+    await settle();
     expect(document.activeElement).toBe(handle(notes[0]));
 
-    keydown(handle(notes[0]), ' ');
+    handle(notes[0]).click();
     await settle();
     expect(await stored()).toEqual(['B', 'A', 'C']);
     expect(document.activeElement).toBe(handle(notes[0]));
@@ -75,8 +118,9 @@ describe('NoteListComponent - reordering', () => {
 
   it('puts everything back with Escape', async () => {
     handle(notes[0]).focus();
-    keydown(handle(notes[0]), ' ');
+    handle(notes[0]).click();
     keydown(handle(notes[0]), 'ArrowDown');
+    await settle();
     keydown(handle(notes[0]), 'Escape');
     expect(shown()).toEqual(['C', 'B', 'A']);
     expect(await stored()).toEqual(['C', 'B', 'A']);
@@ -86,8 +130,8 @@ describe('NoteListComponent - reordering', () => {
     layOut();
     const items = () => $$('[data-catalog="notes"] > li');
     pointer('pointerdown', handle(notes[0]), 40);
-    expect(items()[0].classList.contains('note-list__item--dragging')).toBe(true);
     pointer('pointermove', handle(notes[0]), 130);
+    expect(items()[0].classList.contains('a11y-reorder-dragging')).toBe(true);
     pointer('pointerup', handle(notes[0]), 130);
     await settle();
 
@@ -97,7 +141,7 @@ describe('NoteListComponent - reordering', () => {
 
   it('holds updates from elsewhere until the note is dropped', async () => {
     handle(notes[0]).focus();
-    keydown(handle(notes[0]), ' ');
+    handle(notes[0]).click();
     const added = await scopeStoreService.addNote('page', KEYS.page, 'D');
     list.update([added, ...notes]);
     expect(shown()).toEqual(['C', 'B', 'A']);
@@ -110,9 +154,10 @@ describe('NoteListComponent - reordering', () => {
     const held = deferred();
     const set = spyOn(panel.fake.storage.local, 'set').andCallFake(() => held.promise);
     handle(notes[0]).focus();
-    keydown(handle(notes[0]), ' ');
+    handle(notes[0]).click();
     keydown(handle(notes[0]), 'ArrowDown');
-    keydown(handle(notes[0]), ' ');
+    await settle();
+    handle(notes[0]).click();
     await settle();
 
     list.destroy();
@@ -128,10 +173,11 @@ describe('NoteListComponent - reordering', () => {
 
   it('reports a failed save and shows the order as it still is', async () => {
     handle(notes[0]).focus();
-    keydown(handle(notes[0]), ' ');
+    handle(notes[0]).click();
     keydown(handle(notes[0]), 'ArrowDown');
+    await settle();
     panel.fake.storage.local.failNextSet = new Error('Quota exceeded.');
-    keydown(handle(notes[0]), ' ');
+    handle(notes[0]).click();
     await settle();
 
     expect(panel.toasts.at(-1)).toEqual({ message: 'Couldn\'t reorder the notes. Quota exceeded.', type: 'error', duration: 6000 });
@@ -234,6 +280,8 @@ describe('NoteListComponent - selecting', () => {
   const reload = async () => list.update(await stored());
   const box = (note) => $(`[data-note-id="${note.id}"] .note-item__select-box`);
   const count = () => $('.selection-bar__count').textContent;
+  // An action of the selection bar's "⋯" menu.
+  const action = (name) => document.getElementById('selection-menu').querySelector(`[data-action="${name}"]`);
 
   beforeEach(async () => {
     panel = await startPanel();
@@ -252,7 +300,7 @@ describe('NoteListComponent - selecting', () => {
   afterEach(async () => {
     useRealTimers();
     list.destroy();
-    document.getElementById('app-announcer')?.remove();
+    resetAnnouncer();
     await panel.stop();
   });
 
@@ -277,10 +325,14 @@ describe('NoteListComponent - selecting', () => {
     expect($('.note-list__delete-all')).toBeFalsy();
     expect(count()).toBe('0 notes selected');
     expect($('.selection-bar__delete').disabled).toBe(true);
-    expect($('.selection-bar__move').disabled).toBe(true);
-    expect($('.selection-bar__move').textContent).toBe('Move to this site');
+    expect($('.selection-bar__more').disabled).toBe(true);
+    // Always Delete, "⋯" and Cancel: the other actions are in the menu, in the items' menu order.
+    expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['⋯', 'Delete', 'Cancel']);
+    expect($('.selection-bar__more').getAttribute('aria-label')).toBe('More actions for the selected notes');
+    expect(document.getElementById('selection-menu').getAttribute('anchor')).toBe($('.selection-bar__more').id);
     // Notes can't be done.
-    expect($('.selection-bar__done')).toBeFalsy();
+    expect([...document.getElementById('selection-menu').querySelectorAll('[role="menuitem"]')].map((m) => m.textContent))
+      .toEqual(['Copy', 'Download as .txt', 'Download as .md', 'Download as separate files (.zip)', 'Move to this site']);
   });
 
   it('counts the selected notes in place, without re-rendering them', async () => {
@@ -294,11 +346,125 @@ describe('NoteListComponent - selecting', () => {
     expect(count()).toBe('1 note selected');
     expect(await spoken()).toBe('1 note selected');
     expect($('.selection-bar__delete').disabled).toBe(false);
-    expect($('.selection-bar__move').disabled).toBe(false);
+    expect($('.selection-bar__more').disabled).toBe(false);
 
     checkbox.click();
     expect(count()).toBe('0 notes selected');
     expect($('.selection-bar__delete').disabled).toBe(true);
+    expect($('.selection-bar__more').disabled).toBe(true);
+  });
+
+  it('copies the selected notes in the order shown, still selecting, focus kept on "⋯"', async () => {
+    const clipboard = installFakeClipboard();
+    try {
+      $('.note-list__select').click();
+      // Picked bottom first: copied as shown, C then A.
+      box(notes[2]).click();
+      box(notes[0]).click();
+      $('.selection-bar__more').focus();
+      action('copy').click();
+      await settle();
+
+      expect(clipboard.texts).toEqual(['C\n\nA']);
+      expect(panel.toasts.at(-1)).toEqual({ message: '2 notes copied.', type: 'success' });
+      expect(count()).toBe('2 notes selected');
+      expect(box(notes[0]).checked).toBe(true);
+      expect(document.activeElement).toBe($('.selection-bar__more'));
+      expect(await storedTexts()).toEqual(['C', 'B', 'A']);
+    } finally {
+      uninstallFakeClipboard();
+    }
+  });
+
+  it('says when the clipboard refused the selected notes, still selecting', async () => {
+    const clipboard = installFakeClipboard();
+    try {
+      clipboard.failNext = new Error('Document is not focused.');
+      $('.note-list__select').click();
+      box(notes[1]).click();
+      action('copy').click();
+      await settle();
+
+      expect(panel.toasts.at(-1).message).toBe('Couldn\'t copy to the clipboard. Document is not focused.');
+      expect(count()).toBe('1 note selected');
+    } finally {
+      uninstallFakeClipboard();
+    }
+  });
+
+  it('removes its "⋯" menu with the bar', () => {
+    $('.note-list__select').click();
+    expect(document.getElementById('selection-menu')).toBeTruthy();
+    $('.selection-bar__cancel').click();
+    expect(document.getElementById('selection-menu')).toBeFalsy();
+  });
+
+  it('downloads the selected notes as one file, in the order shown, still selecting', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      $('.note-list__select').click();
+      // Picked bottom first: downloaded as shown, C then A.
+      box(notes[2]).click();
+      box(notes[0]).click();
+      action('download-md').click();
+      await settle();
+
+      expect(await downloads.files()).toEqual([{ name: `notelet-notes-${localDate(new Date())}.md`, type: 'text/markdown;charset=utf-8', text: 'C\n\n---\n\nA\n' }]);
+      expect(panel.toasts.at(-1)).toEqual({ message: `Downloading 2 notes as “notelet-notes-${localDate(new Date())}.md”.`, type: 'success' });
+      expect(count()).toBe('2 notes selected');
+      expect(await storedTexts()).toEqual(['C', 'B', 'A']);
+    } finally {
+      uninstallFakeDownloads();
+    }
+  });
+
+  it('downloads the selected notes as a ZIP of one .md file each, in the order shown, still selecting', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      $('.note-list__select').click();
+      box(notes[2]).click();
+      box(notes[0]).click();
+      action('download-zip').click();
+      await settle();
+
+      const name = `notelet-notes-${localDate(new Date())}.zip`;
+      expect((await downloads.files()).map(({ name, type }) => ({ name, type }))).toEqual([{ name, type: 'application/zip' }]);
+      expect(readZip((await downloads.bytes())[0]).map(({ name, text }) => ({ name, text }))).toEqual([{ name: 'C.md', text: 'C\n' }, { name: 'A.md', text: 'A\n' }]);
+      expect(panel.toasts.at(-1)).toEqual({ message: `Downloading 2 notes as “${name}”.`, type: 'success' });
+      expect(count()).toBe('2 notes selected');
+    } finally {
+      uninstallFakeDownloads();
+    }
+  });
+
+  it('puts .txt files in the ZIP when Settings say so', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      await settingsService.setZipFormat('txt');
+      $('.note-list__select').click();
+      box(notes[1]).click();
+      action('download-zip').click();
+      await settle();
+
+      expect(readZip((await downloads.bytes())[0]).map((entry) => entry.name)).toEqual(['B.txt']);
+    } finally {
+      uninstallFakeDownloads();
+    }
+  });
+
+  it('names the file after the note when only one is selected', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      $('.note-list__select').click();
+      box(notes[1]).click();
+      action('download-txt').click();
+      await settle();
+
+      expect(await downloads.files()).toEqual([{ name: 'B.txt', type: 'text/plain;charset=utf-8', text: 'B\n' }]);
+      expect(panel.toasts.at(-1).message).toBe('Downloading 1 note as “B.txt”.');
+    } finally {
+      uninstallFakeDownloads();
+    }
   });
 
   it('selects a note with a click anywhere on it, not opening it', () => {
@@ -331,7 +497,7 @@ describe('NoteListComponent - selecting', () => {
   it('moves the selected notes to this site, with an undo', async () => {
     $('.note-list__select').click();
     box(notes[1]).click();
-    $('.selection-bar__move').click();
+    action('move').click();
     await settle();
 
     expect(await storedTexts('site')).toEqual(['B']);

@@ -3,16 +3,22 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  plural,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 import { editOnClick } from '../../lib/card-click.js';
+import { copyWithToast } from '../../lib/clipboard.js';
+import { downloadWithToast } from '../../lib/download.js';
+import { todosFile } from '../../lib/file-names.js';
 import { runAction } from '../../lib/actions.js';
 import { revealDoneGroup } from '../../lib/done-group.js';
 import { onWidthChange, overflowsOneLine } from '../../lib/dom.js';
 import { getEditDraft } from '../../lib/drafts.js';
 import { byData, clearRequestedFocus } from '../../lib/focus.js';
-import { quoted, sentence, todoRef } from '../../lib/labels.js';
+import { itemLabel, todoMessage } from '../../lib/labels.js';
+import { todoText } from '../../lib/plain-text.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { isChecklist, settingItems } from '../../services/scope-store/scope-items.js';
@@ -27,10 +33,8 @@ import { todoCatalog } from '../todo-list/todo-list.selectors.js';
 
 export interface ITodoItemOptions {
   group: 'open' | 'done';
-  // Shows the grab handle (when there are at least two). The list runs the gestures.
+  // Shows the grab handle (when there are at least two). The list's <a11y-reorder> runs the gestures.
   reorderable: boolean;
-  // The to-do picked up with the keyboard, if any.
-  grabbedId: string | null;
   // Where "Move to this site/page" sends it.
   keys: IScopeKeys;
   // There are checklists to move a single to-do into ("Move into a checklist…"), read when it's picked.
@@ -52,16 +56,15 @@ interface ITodoItemView {
   // name's first line and its progress.
   collapsed: boolean;
   reorderable: boolean;
-  grabbed: boolean;
   // The list is selecting items: a checkbox replaces the actions (see ReorderableList).
   selecting: boolean;
   selected: boolean;
 }
 
-type TodoMenuAction = 'mark-done' | 'mark-all-done' | 'move' | 'move-into-checklist';
+type TodoMenuAction = 'copy' | 'download-txt' | 'download-md' | 'mark-done' | 'mark-all-done' | 'move' | 'move-into-checklist';
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ todo, items, doneCount, editing, collapsed, reorderable, grabbed, selecting, selected }: ITodoItemView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ todo, items, doneCount, editing, collapsed, reorderable, selecting, selected }: ITodoItemView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
  * One to-do: a checkbox labelled by its text, and its actions.
@@ -102,7 +105,6 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
         editing: getEditDraft<ITodoEditDraft>('todo', todo.id) !== null,
         collapsed: !!todo.collapsed,
         reorderable: options.reorderable,
-        grabbed: options.grabbedId === todo.id,
         selecting: options.selecting,
         selected,
       },
@@ -194,19 +196,30 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     this.element.classList.toggle('todo-item--wrapped', overflows && !this.config.collapsed);
   }
 
-  // A to-do can be marked as done (a checklist: all its items at once); a single to-do can go into a
-  // checklist, when there's one; any to-do to the tab's other scope.
+  // Any to-do can be copied and downloaded. An open one can be marked as done (a checklist: all its items at once);
+  // a single one can go into a checklist, when there's one; any open one to the tab's other scope.
+  // A done one has only those: "Mark as undone" is its own button, and it can't be moved.
   private menuActions(): IMenuAction<TodoMenuAction>[] {
+    const text: IMenuAction<TodoMenuAction>[] = [
+      { value: 'copy', label: translate('action_copy') },
+      { value: 'download-txt', label: translate('action_download_txt') },
+      { value: 'download-md', label: translate('action_download_md') },
+    ];
+    if (this._todo.done) return text;
     const single = !isChecklist(this._todo);
     return [
-      single ? { value: 'mark-done' as const, label: 'Mark as done' } : { value: 'mark-all-done' as const, label: 'Mark all as done' },
-      ...(single && this._options.hasChecklists ? [{ value: 'move-into-checklist' as const, label: 'Move into a checklist…' }] : []),
-      { value: 'move', label: `Move to this ${this._todo.scope === 'page' ? 'site' : 'page'}` },
+      ...text,
+      single ? { value: 'mark-done' as const, label: translate('button_mark_done') } : { value: 'mark-all-done' as const, label: translate('button_mark_all_done') },
+      ...(single && this._options.hasChecklists ? [{ value: 'move-into-checklist' as const, label: translate('menu_move_into_checklist') }] : []),
+      { value: 'move', label: translate(this._todo.scope === 'page' ? 'action_move_to_site' : 'action_move_to_page') },
     ];
   }
 
   private onMenuAction(action: TodoMenuAction): void {
     switch (action) {
+      case 'copy': void copyWithToast(todoText(this._todo), todoMessage('toast_copied', this._todo)); break;
+      case 'download-txt': void downloadWithToast(todosFile([this._todo], 'txt')); break;
+      case 'download-md': void downloadWithToast(todosFile([this._todo], 'md')); break;
       case 'mark-done': void this._toggle(true); break;
       case 'mark-all-done': void this.markAllDone(); break;
       case 'move': void this.move(); break;
@@ -225,18 +238,17 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     // the folded group: focus stays among the open ones.
     if (done) await revealDoneGroup();
     const hidden = done && !settingsService.doneExpanded;
-    const ref = todoRef(this._todo);
-    const updated = await runAction(`Couldn't update ${ref}.`, () => scopeStoreService.update('todos', this._todo, { done }), {
+    const updated = await runAction(todoMessage('error_update', this._todo), () => scopeStoreService.update('todos', this._todo, { done }), {
       focus: hidden ? this.focusAfterLeaving() : [this.own('.todo-item__checkbox')],
       // The checkbox shows what's stored again.
       onError: () => this.render(),
     });
     if (updated && hidden) {
-      notifierService.undoable(`${sentence(ref)} marked as done.`, () => scopeStoreService.update('todos', updated, { done: false }), `Couldn't update ${ref}.`, 'success');
+      notifierService.undoable(todoMessage('toast_marked_done', updated), () => scopeStoreService.update('todos', updated, { done: false }), todoMessage('error_update', updated), 'success');
     }
     // Back among the open ones, it leaves "Done": Undo puts it back there.
     if (updated && !done) {
-      notifierService.undoable(`${sentence(ref)} marked as undone.`, () => scopeStoreService.update('todos', updated, { done: true }), `Couldn't update ${ref}.`, 'success');
+      notifierService.undoable(todoMessage('toast_marked_undone', updated), () => scopeStoreService.update('todos', updated, { done: true }), todoMessage('error_update', updated), 'success');
     }
   }
 
@@ -245,14 +257,13 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
   private async markAllDone(): Promise<void> {
     await revealDoneGroup();
     const hidden = !settingsService.doneExpanded;
-    const ref = todoRef(this._todo);
     const unchecked = (this._todo.items ?? []).filter((item) => !item.done).map((item) => item.id);
-    const updated = await runAction(`Couldn't update ${ref}.`, () => scopeStoreService.updateWith('todos', this._todo, settingItems(() => true)), {
+    const updated = await runAction(todoMessage('error_update', this._todo), () => scopeStoreService.updateWith('todos', this._todo, settingItems(() => true)), {
       focus: hidden ? this.focusAfterLeaving() : [this.own('.checklist-item__checkbox')],
     });
     if (updated) {
       const undo = settingItems((item) => (unchecked.includes(item.id) ? false : item.done));
-      notifierService.undoable(`${sentence(ref)} marked as done.`, () => scopeStoreService.updateWith('todos', updated, undo), `Couldn't update ${ref}.`, 'success');
+      notifierService.undoable(todoMessage('toast_marked_done', updated), () => scopeStoreService.updateWith('todos', updated, undo), todoMessage('error_update', updated), 'success');
     }
   }
 
@@ -261,12 +272,11 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
   // unchecked, which moves it back to the open ones; Undo checks them all again, as they were.
   private async _markUndone(): Promise<void> {
     if (!isChecklist(this._todo)) return this._toggle(false);
-    const ref = todoRef(this._todo);
-    const updated = await runAction(`Couldn't update ${ref}.`, () => scopeStoreService.updateWith('todos', this._todo, settingItems(() => false)), {
+    const updated = await runAction(todoMessage('error_update', this._todo), () => scopeStoreService.updateWith('todos', this._todo, settingItems(() => false)), {
       focus: [this.own('.checklist-item__checkbox')],
     });
     if (updated) {
-      notifierService.undoable(`${sentence(ref)} marked as undone.`, () => scopeStoreService.updateWith('todos', updated, settingItems(() => true)), `Couldn't update ${ref}.`, 'success');
+      notifierService.undoable(todoMessage('toast_marked_undone', updated), () => scopeStoreService.updateWith('todos', updated, settingItems(() => true)), todoMessage('error_update', updated), 'success');
     }
   }
 
@@ -277,7 +287,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     this.config = { ...this.config, collapsed };
     this.render();
     this.element.querySelector<HTMLElement>('.todo-item__toggle')?.focus();
-    await runAction(`Couldn't update ${todoRef(this._todo)}.`, () => scopeStoreService.setCollapsed('todos', this._todo, collapsed), {
+    await runAction(todoMessage('error_update', this._todo), () => scopeStoreService.setCollapsed('todos', this._todo, collapsed), {
       focus: [this.own('.todo-item__toggle')],
       onError: () => {
         this.config = { ...this.config, collapsed: !collapsed };
@@ -305,7 +315,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     // Comes back through `scope-content-changed` as a new list item, in view mode: this one goes
     // away with no draft to keep.
     this._editor?.close();
-    await runAction(`Couldn't save ${todoRef(this._todo)}.`, () => scopeStoreService.editTodo(this._todo, text, items, takenOut), {
+    await runAction(todoMessage('error_save', this._todo), () => scopeStoreService.editTodo(this._todo, text, items, takenOut), {
       focus: [this.own('.todo-item__edit'), this.own('.todo-item__delete')],
       onError: () => this._editor?.reopen(),
     });
@@ -321,17 +331,19 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
   private async moveIntoChecklist(): Promise<void> {
     const checklists = this._options.checklists();
     const checklistId = await confirmService.choose({
-      title: `Move “${this._todo.text}” into a checklist`,
-      message: 'It becomes the checklist\'s last item.',
+      title: translate('confirm_move_into_checklist_title', this._todo.text),
+      message: translate('confirm_move_into_checklist_message'),
       choices: checklists.map((checklist) => {
         const { items } = checklist;
-        return { value: checklist.id, label: `${checklist.text} · ${items.filter((item) => item.done).length} of ${items.length} done` };
+        return { value: checklist.id, label: `${checklist.text} · ${plural('checklist_progress', items.filter((item) => item.done).length, items.length)}` };
       }),
     });
     const checklist = checklists.find(({ id }) => id === checklistId);
     if (!checklist) return;
 
-    const moved = await runAction(`Couldn't move ${quoted(this._todo.text)} into ${quoted(checklist.text)}.`, () => scopeStoreService.moveIntoChecklist(this._todo, checklist), {
+    const item = itemLabel(this._todo.text);
+    const into = itemLabel(checklist.text);
+    const moved = await runAction(translate('error_move_into_checklist', item, into), () => scopeStoreService.moveIntoChecklist(this._todo, checklist), {
       focus: this.focusAfterLeaving(),
     });
     if (!moved) {
@@ -339,27 +351,26 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
       clearRequestedFocus();
       return;
     }
-    notifierService.undoable(`${quoted(this._todo.text)} moved into ${quoted(checklist.text)}.`, () => scopeStoreService.moveOutOfChecklist(this._todo, checklist, moved.itemId), `Couldn't move ${quoted(this._todo.text)} back.`);
+    notifierService.undoable(translate('toast_moved_into_checklist', item, into), () => scopeStoreService.moveOutOfChecklist(this._todo, checklist, moved.itemId), translate('error_move_out_of_checklist', item));
   }
 
   // @ts-ignore : function used in HTML template
   private async _delete(): Promise<void> {
     const todo = this._todo;
-    const deleted = await runAction(`Couldn't delete ${todoRef(todo)}.`, async () => {
+    const deleted = await runAction(todoMessage('error_delete', todo), async () => {
       await scopeStoreService.remove('todos', todo);
       return true;
     }, { focus: this.focusAfterLeaving() });
-    if (deleted) notifierService.undoable(`${sentence(todoRef(todo))} deleted.`, () => scopeStoreService.restore('todos', todo), `Couldn't restore ${todoRef(todo)}.`);
+    if (deleted) notifierService.undoable(todoMessage('toast_deleted', todo), () => scopeStoreService.restore('todos', todo), todoMessage('error_restore', todo));
   }
 
   private async move(): Promise<void> {
     const todo = this._todo;
-    const target = todo.scope === 'page' ? 'site' : 'page';
-    const moved = await runAction(`Couldn't move ${todoRef(todo)}.`, () => scopeStoreService.move('todos', todo, this._options.keys), {
+    const moved = await runAction(todoMessage('error_move', todo), () => scopeStoreService.move('todos', todo, this._options.keys), {
       focus: this.focusAfterLeaving(),
     });
     if (moved) {
-      notifierService.undoable(`${sentence(todoRef(todo))} moved to this ${target}.`, () => scopeStoreService.moveBack('todos', moved, todo), `Couldn't move ${todoRef(todo)} back.`, 'success');
+      notifierService.undoable(todoMessage(todo.scope === 'page' ? 'toast_moved_to_site' : 'toast_moved_to_page', todo), () => scopeStoreService.moveBack('todos', moved, todo), todoMessage('error_move_back', todo), 'success');
     }
   }
 

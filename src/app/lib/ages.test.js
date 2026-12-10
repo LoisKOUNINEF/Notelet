@@ -1,10 +1,15 @@
 import { AGES, DEFAULT_AGE, ageOption, cutoff, isAge } from '#root/dist/src/app/lib/ages.js';
+import { translate } from '#root/dist/src/core/index.js';
+import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
 describe('ages', () => {
+  beforeEach(() => installFakeChrome());
+  afterEach(() => uninstallFakeChrome());
+
   it('offers 1 to 3 weeks and 1 to 12 months, 1 month by default', () => {
-    expect(AGES.map((age) => age.label)).toEqual(['1 week', '2 weeks', '3 weeks', '1 month', '2 months', '3 months', '6 months', '12 months']);
+    expect(AGES.map((age) => translate(age.label))).toEqual(['1 week', '2 weeks', '3 weeks', '1 month', '2 months', '3 months', '6 months', '12 months']);
     expect(DEFAULT_AGE).toBe('1m');
-    expect(ageOption('1m').since).toBe('month');
+    expect(translate(ageOption('1m').since)).toBe('month');
     expect(isAge('2w')).toBe(true);
     expect(isAge('5y')).toBe(false);
   });

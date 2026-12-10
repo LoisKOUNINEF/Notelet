@@ -1,17 +1,28 @@
 import {
   Component,
   html,
+  joinList,
   // @ts-ignore : function used in HTML template
   nutinIf,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { editOnClick } from '../../lib/card-click.js';
-import { overflowsOneLine, requireElement } from '../../lib/dom.js';
+import { copyWithToast } from '../../lib/clipboard.js';
+import { downloadWithToast } from '../../lib/download.js';
+import { notesFile } from '../../lib/file-names.js';
+import { fitScrollers, onWidthChange, overflowsOneLine, requireElement } from '../../lib/dom.js';
 import { getEditDraft } from '../../lib/drafts.js';
-import { firstLine, noteRef, sentence } from '../../lib/labels.js';
+import { noteLine, noteMessage } from '../../lib/labels.js';
+import {
+  // @ts-ignore : function used in HTML template
+  renderMarkdown,
+  renderSummary,
+} from '../../lib/markdown.js';
 import { byData } from '../../lib/focus.js';
+import { noteText, type TextFormat } from '../../lib/plain-text.js';
 import {
   // @ts-ignore : function used in HTML template
   formatDateTime,
@@ -19,6 +30,7 @@ import {
 } from '../../lib/pipes.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
+import { settingsService } from '../../services/settings/settings.service.js';
 import { ItemMenuComponent } from '../item-menu/item-menu.component.js';
 import { NOTE_COMPOSER_INPUT } from '../note-composer/note-composer.component.js';
 import { NoteEditorComponent, type INoteEditDraft } from '../note-editor/note-editor.component.js';
@@ -28,7 +40,6 @@ interface INoteItemView {
   editing: boolean;
   edited: boolean;
   reorderable: boolean;
-  grabbed: boolean;
   // How the handle and the "⋯" trigger name this note (see noteLabel).
   name: string;
   // Folding the text hides lines after the first: its arrow always shows. A single line gets it only
@@ -37,8 +48,8 @@ interface INoteItemView {
   collapsed: boolean;
   // The name cut to one line, by its own arrow (shown while it doesn't fit on one, see fitArrows).
   nameCollapsed: boolean;
-  // Its text's first line: what a note shows (under its name, if any) when folded.
-  summary: string;
+  // Its text's first line, its Markdown rendered: what a note shows (under its name, if any) when folded.
+  summary: Nutin.Template;
   // More lines follow the summary: it ends with dots.
   more: boolean;
   // The list is selecting items: a checkbox replaces the actions (see ReorderableList).
@@ -50,18 +61,18 @@ interface INoteItemView {
 export interface INoteItemOptions {
   // Where "Move to this site/page" sends it.
   keys: IScopeKeys;
-  // Shows the grab handle (when there are at least two notes). The list runs the gestures.
+  // Shows the grab handle (when there are at least two notes). The list's <a11y-reorder> runs the gestures.
   reorderable: boolean;
-  // The note picked up with the keyboard, if any.
-  grabbedId: string | null;
   // The list is selecting items; whether this one is, and how to tell the list it changed.
   selecting: boolean;
   isSelected: (id: string) => boolean;
   onSelect: (id: string, selected: boolean) => void;
 }
 
+type NoteMenuAction = 'copy' | 'download-txt' | 'download-md' | 'move';
+
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ note, editing, edited, reorderable, grabbed, name, canCollapse, collapsed, nameCollapsed, summary, more, selecting, selected }: INoteItemView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ note, editing, edited, reorderable, name, canCollapse, collapsed, nameCollapsed, summary, more, selecting, selected }: INoteItemView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
  * One note: its name if it has one, its text, when it was last edited, and its actions (Edit,
@@ -76,6 +87,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
   private _options: INoteItemOptions;
   private _editor: NoteEditorComponent | null = null;
   private _resizeObserver: ResizeObserver | null = null;
+  private _stopFittingTables: () => void = () => {};
 
   constructor(mountTarget: HTMLElement, config: INote & { index: number }, options: INoteItemOptions) {
     const { index, ...note } = config;
@@ -106,13 +118,12 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
       canCollapse: lines.length > 1,
       collapsed: !!note.collapsed,
       nameCollapsed: !!note.nameCollapsed,
-      summary: (lines[0] ?? '').trim(),
+      summary: renderSummary(note.text),
       more: lines.length > 1,
       note,
       editing,
       edited: note.updatedAt !== note.createdAt,
       reorderable: options.reorderable,
-      grabbed: options.grabbedId === note.id,
       name: noteLabel(note),
       selecting: options.selecting,
       selected: options.selecting && options.isSelected(note.id),
@@ -133,17 +144,23 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     }
     return [{
       selector: 'item-menu',
-      factory: (el) => new ItemMenuComponent(el, {
+      factory: (el) => new ItemMenuComponent<NoteMenuAction>(el, {
         id: `note-${this._note.id}`,
         name: this.config.name,
-        actions: [{ value: 'move', label: `Move to this ${this._note.scope === 'page' ? 'site' : 'page'}` }],
-        onAction: () => void this.move(),
+        actions: [
+          { value: 'copy', label: translate('action_copy') },
+          { value: 'download-txt', label: translate('action_download_txt') },
+          { value: 'download-md', label: translate('action_download_md') },
+          { value: 'move', label: translate(this._note.scope === 'page' ? 'action_move_to_site' : 'action_move_to_page') },
+        ],
+        onAction: (action) => this.onMenuAction(action),
       }),
     }];
   }
 
   protected override onBeforeRender(): void {
     this._resizeObserver?.disconnect();
+    this._stopFittingTables();
     super.onBeforeRender();
   }
 
@@ -152,6 +169,10 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     if (this.config.editing) return;
     // While selecting, a click on it checks it instead.
     this.eventListeners.push(editOnClick(this.element, () => (this.config.selecting ? this.selectBox()?.click() : this._edit())));
+    if (this.element.querySelector(TABLE)) {
+      this.fitTables();
+      this._stopFittingTables = onWidthChange(this.element, () => this.fitTables());
+    }
     if (this.config.canCollapse && !this._note.name) return;
     this.fitArrows();
     // The article's width, which its arrows don't change: showing one can't undo the measure.
@@ -163,6 +184,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
 
   protected override onBeforeDestroy(): void {
     this._resizeObserver?.disconnect();
+    this._stopFittingTables();
     super.onBeforeDestroy();
   }
 
@@ -176,6 +198,12 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     const toggle = this.element.querySelector<HTMLElement>('.note-item__toggle');
     const line = this.element.querySelector<HTMLElement>('.note-item__text, .note-item__summary');
     if (toggle && line) toggle.hidden = !overflowsOneLine(line);
+  }
+
+  // A table too wide for the panel scrolls sideways: reachable by keyboard meanwhile, named after its columns.
+  private fitTables(): void {
+    fitScrollers(this.element, TABLE, (table) => translate('markdown_table_label', joinList(
+      [...table.querySelectorAll('th')].map((th) => th.textContent ?? ''), 'list')));
   }
 
   // @ts-ignore : function used in HTML template
@@ -206,7 +234,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     this.config = { ...this.config, collapsed };
     this.render();
     this.element.querySelector<HTMLElement>('.note-item__toggle')?.focus();
-    await runAction(`Couldn't update ${noteRef(this._note)}.`, () => scopeStoreService.setCollapsed('notes', this._note, collapsed), {
+    await runAction(noteMessage('error_update', this._note), () => scopeStoreService.setCollapsed('notes', this._note, collapsed), {
       focus: [this.own('.note-item__toggle')],
       onError: () => {
         this.config = { ...this.config, collapsed: !collapsed };
@@ -222,7 +250,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     this.config = { ...this.config, nameCollapsed };
     this.render();
     this.element.querySelector<HTMLElement>('.note-item__name-toggle')?.focus();
-    await runAction(`Couldn't update ${noteRef(this._note)}.`, () => scopeStoreService.setNameCollapsed(this._note, nameCollapsed), {
+    await runAction(noteMessage('error_update', this._note), () => scopeStoreService.setNameCollapsed(this._note, nameCollapsed), {
       focus: [this.own('.note-item__name-toggle')],
       onError: () => {
         this.config = { ...this.config, nameCollapsed: !nameCollapsed };
@@ -241,31 +269,50 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     // this one goes away with no draft to keep.
     this._editor?.close();
     // No name: none stored (storage drops `undefined`).
-    await runAction(`Couldn't save ${noteRef(this._note)}.`, () => scopeStoreService.update('notes', this._note, { text, name: name || undefined }), {
+    await runAction(noteMessage('error_save', this._note), () => scopeStoreService.update('notes', this._note, { text, name: name || undefined }), {
       focus: [this.own('.note-item__edit')],
       onError: () => this._editor?.reopen(),
     });
   }
 
+  private onMenuAction(action: NoteMenuAction): void {
+    switch (action) {
+      case 'copy': void this.copy(); break;
+      case 'download-txt': void this.download('txt'); break;
+      case 'download-md': void this.download('md'); break;
+      case 'move': void this.move(); break;
+    }
+  }
+
+  // "Copy": its name and text on the clipboard, as typed or without Markdown (see lib/plain-text.ts).
+  private async copy(): Promise<void> {
+    const note = this._note;
+    await copyWithToast(noteText(note, { plainText: settingsService.copyPlainText }), noteMessage('toast_copied', note));
+  }
+
+  // "Download as .txt / .md": a file named after it (see lib/file-names.ts).
+  private async download(format: TextFormat): Promise<void> {
+    await downloadWithToast(notesFile([this._note], format));
+  }
+
   private async move(): Promise<void> {
     const note = this._note;
-    const target = note.scope === 'page' ? 'site' : 'page';
-    const moved = await runAction(`Couldn't move ${noteRef(note)}.`, () => scopeStoreService.move('notes', note, this._options.keys), {
+    const moved = await runAction(noteMessage('error_move', note), () => scopeStoreService.move('notes', note, this._options.keys), {
       focus: this.focusAfterLeaving(),
     });
     if (moved) {
-      notifierService.undoable(`${sentence(noteRef(note))} moved to this ${target}.`, () => scopeStoreService.moveBack('notes', moved, note), `Couldn't move ${noteRef(note)} back.`, 'success');
+      notifierService.undoable(noteMessage(note.scope === 'page' ? 'toast_moved_to_site' : 'toast_moved_to_page', note), () => scopeStoreService.moveBack('notes', moved, note), noteMessage('error_move_back', note), 'success');
     }
   }
 
   // @ts-ignore : function used in HTML template
   private async _delete(): Promise<void> {
     const note = this._note;
-    const deleted = await runAction(`Couldn't delete ${noteRef(note)}.`, async () => {
+    const deleted = await runAction(noteMessage('error_delete', note), async () => {
       await scopeStoreService.remove('notes', note);
       return true;
     }, { focus: this.focusAfterLeaving() });
-    if (deleted) notifierService.undoable(`${sentence(noteRef(note))} deleted.`, () => scopeStoreService.restore('notes', note), `Couldn't restore ${noteRef(note)}.`);
+    if (deleted) notifierService.undoable(noteMessage('toast_deleted', note), () => scopeStoreService.restore('notes', note), noteMessage('error_restore', note));
   }
 
   // One of this note's controls, found again once the list has re-rendered it.
@@ -290,14 +337,18 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
   }
 }
 
+// A table's wrapper in the rendered text (see lib/markdown.ts).
+const TABLE = '.markdown__table';
+
 // Longest name read out for a note: a long note would otherwise be read in full on every control.
 const LABEL_LENGTH = 60;
 
 /**
  * How a note is named by its controls (Edit/Delete descriptions, the handle, the "⋯" trigger)
- * and while it's moved: its name if it has one, else its text's first line, cut to a readable length.
+ * and while it's moved: its name if it has one, else its text's first line (see noteLine), cut to a
+ * readable length.
  */
 export function noteLabel(note: INote): string {
-  const label = note.name || firstLine(note.text ?? '') || 'Note';
+  const label = note.name || noteLine(note.text ?? '') || translate('note_label_fallback');
   return label.length > LABEL_LENGTH ? `${label.slice(0, LABEL_LENGTH - 1).trimEnd()}…` : label;
 }

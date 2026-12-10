@@ -84,7 +84,29 @@ describe('NoteComposerComponent', () => {
     mount('page');
     expect($('.note-composer__checklist')).toBeFalsy();
     expect($('.checklist-field__input')).toBeFalsy();
-    expect($$('.note-composer button').map((b) => b.textContent)).toEqual(['Add note']);
+    expect($$('.note-composer button').map((b) => b.textContent)).toEqual(['Formatting', 'Add note']);
+  });
+
+  it('shows and hides the Markdown cheat sheet, in place, what\'s typed kept', () => {
+    mount('page');
+    typeInto(input(), 'Half written');
+    const toggle = $('.note-composer .markdown-toggle');
+    const sheet = () => document.getElementById(toggle.getAttribute('aria-controls'));
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(sheet().hidden).toBe(true);
+    expect(sheet().querySelector('.markdown-help')).toBeTruthy();
+
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(sheet().hidden).toBe(false);
+    expect(input().value).toBe('Half written');
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(sheet().hidden).toBe(true);
+    // Disabled with the rest while the list is selecting.
+    composer.setSelecting(true);
+    expect(toggle.matches(':disabled')).toBe(true);
+    typeInto(input(), '');
   });
 
   it('is disabled while the list is selecting, its text kept, the hint saying why', async () => {

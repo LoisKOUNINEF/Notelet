@@ -1,5 +1,6 @@
 import { ChecklistFieldsComponent } from '#root/dist/src/app/components/checklist-fields/checklist-fields.component.js';
 import { keydown } from '../../testing/panel.js';
+import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
 
 describe('ChecklistFieldsComponent', () => {
   let list;
@@ -21,12 +22,14 @@ describe('ChecklistFieldsComponent', () => {
   const values = () => fields().map((f) => f.value);
 
   beforeEach(() => {
+    installFakeChrome();
     calls = [];
   });
 
   afterEach(() => {
     list.destroy();
     document.getElementById('app').innerHTML = '';
+    uninstallFakeChrome();
   });
 
   it('renders nothing without items, and a labelled list with them', () => {

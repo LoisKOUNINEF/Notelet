@@ -2,26 +2,25 @@ import {
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
+  plural,
   // @ts-ignore : function used in HTML template
   raw,
+  translate,
+  // @ts-ignore : function used in HTML template
+  translateHtml,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
 import { AGES, DEFAULT_AGE, ageOption, cutoff, isAge, type Age } from '../../lib/ages.js';
 import { failureMessage } from '../../lib/errors.js';
 import { renderKeepingFocus } from '../../lib/focus.js';
 import { removeOverlays } from '../../lib/overlays.js';
-import { countList } from '../../lib/plural.js';
+import { countsText, countsTotal, type ICounts } from '../../lib/counts.js';
 import { kindOf } from '../../lib/scope-keys.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService, type IStoredItem } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
 import { AppComponent } from '../base/app-component.js';
-
-interface ICounts {
-  notes: number;
-  todos: number;
-}
 
 interface IDeleteDataView {
   ages: { value: Age; label: string; selected: boolean }[];
@@ -85,14 +84,16 @@ export class DeleteDataComponent extends AppComponent<HTMLElement, IDeleteDataVi
 
   private async load(): Promise<void> {
     const loadId = ++this._loadId;
+    // A newer load, or the panel closed meanwhile.
+    const stale = () => loadId !== this._loadId || this.isDestroyed;
     try {
       const items = await scopeStoreService.listEverything();
-      if (loadId !== this._loadId) return;
+      if (stale()) return;
       this._items = items;
     } catch (error) {
-      if (loadId !== this._loadId) return;
+      if (stale()) return;
       this._items = null;
-      notifierService.error(failureMessage('Couldn\'t count your notes.', error));
+      notifierService.error(failureMessage(translate('error_count_notes'), error));
     }
     this._loading = false;
     this.refresh();
@@ -111,23 +112,25 @@ export class DeleteDataComponent extends AppComponent<HTMLElement, IDeleteDataVi
     const age = ageOption(this._age);
     const old = this.oldCounts();
     const confirmed = await confirmService.ask({
-      title: `Delete what's older than ${age.label}?`,
-      message: `${old ? countText(old) : 'Every note and to-do'} not edited in the last ${age.since}, on every page and site.`,
-      confirmLabel: 'Delete',
+      title: translate('delete_older_title', translate(age.label)),
+      message: old
+        ? plural('delete_older_message', countsTotal(old), countsText(old), translate(age.since))
+        : translate('delete_older_message_unknown', translate(age.since)),
+      confirmLabel: translate('button_delete'),
     });
     if (!confirmed) return;
 
     // From the moment it's confirmed: the popup may have stayed open a while.
-    const removed = await runAction('Couldn\'t delete the older notes.', () => scopeStoreService.removeOlderThan(cutoff(this._age, Date.now())));
+    const removed = await runAction(translate('error_delete_older'), () => scopeStoreService.removeOlderThan(cutoff(this._age, Date.now())));
     if (!removed) return;
     const lists = Object.entries(removed);
     const notes = lists.filter(([key]) => kindOf(key) === 'notes').reduce((sum, [, items]) => sum + items.length, 0);
     const todos = lists.filter(([key]) => kindOf(key) === 'todos').reduce((sum, [, items]) => sum + items.length, 0);
     if (notes + todos === 0) {
-      notifierService.info(`Nothing older than ${age.label} to delete.`);
+      notifierService.info(translate('toast_older_nothing', translate(age.label)));
       return;
     }
-    notifierService.undoable(`${countText({ notes, todos })} deleted.`, () => scopeStoreService.restoreRemoved(removed), 'Couldn\'t restore them.');
+    notifierService.undoable(plural('toast_older_deleted', notes + todos, countsText({ notes, todos })), () => scopeStoreService.restoreRemoved(removed), translate('error_restore_them'));
   }
 
 // @ts-ignore : function used in HTML template
@@ -136,18 +139,21 @@ export class DeleteDataComponent extends AppComponent<HTMLElement, IDeleteDataVi
     const all = this.allCounts();
     const synced = settingsService.storageArea === 'sync';
     const confirmed = await confirmService.ask({
-      title: 'Delete all your notes and to-dos?',
-      message: `${all ? countText(all) : 'Every note and to-do'}, on every page and site.${synced ? ' They\'ll also be removed from your other computers.' : ''}`,
-      warning: 'This can\'t be undone.',
-      confirmLabel: 'Delete everything',
+      title: translate('delete_everything_title'),
+      message: [
+        all ? plural('delete_everything_message', countsTotal(all), countsText(all)) : translate('delete_everything_message_unknown'),
+        ...(synced ? [translate('delete_everything_synced')] : []),
+      ].join(' '),
+      warning: translate('delete_everything_warning'),
+      confirmLabel: translate('button_delete_everything_confirm'),
     });
     if (!confirmed) return;
 
-    const cleared = await runAction('Couldn\'t delete your notes.', async () => {
+    const cleared = await runAction(translate('error_delete_everything'), async () => {
       await scopeStoreService.clearEverything();
       return true;
     });
-    if (cleared) notifierService.success('All your notes and to-dos were deleted.');
+    if (cleared) notifierService.success(translate('toast_everything_deleted'));
   }
 
   // Null when unknown (still loading, or the load failed).
@@ -169,11 +175,11 @@ export class DeleteDataComponent extends AppComponent<HTMLElement, IDeleteDataVi
     // Nothing to say while counting (the buttons are disabled), or after a failed count.
     const known = (c: ICounts | null, text: (c: ICounts) => string) => (!this._loading && c ? text(c) : '');
     return {
-      ages: AGES.map(({ value, label }) => ({ value, label, selected: value === this._age })),
-      olderText: known(old, (c) => (none(c) ? '' : `${countText(c)} not edited in the last ${age.since}.`)),
-      allText: known(all, (c) => (none(c) ? '' : `${countText(c)}, on every page and site.`)),
-      olderNothing: !this._loading && none(old) ? `Nothing older than ${age.label}.` : null,
-      allNothing: !this._loading && none(all) ? 'No notes or to-dos yet.' : null,
+      ages: AGES.map(({ value, label }) => ({ value, label: translate(label), selected: value === this._age })),
+      olderText: known(old, (c) => (none(c) ? '' : plural('delete_older_tooltip', countsTotal(c), countsText(c), translate(age.since)))),
+      allText: known(all, (c) => (none(c) ? '' : plural('delete_everything_message', countsTotal(c), countsText(c)))),
+      olderNothing: !this._loading && none(old) ? translate('delete_older_nothing', translate(age.label)) : null,
+      allNothing: !this._loading && none(all) ? translate('delete_everything_nothing') : null,
       olderDisabled: this._busy || this._loading,
       allDisabled: this._busy || this._loading,
       busy: this._busy,
@@ -202,7 +208,3 @@ function counts(items: IStoredItem[]): ICounts {
   return { notes: items.length - todos, todos };
 }
 
-// "2 notes and 1 to-do", "3 to-dos"...: a kind with none isn't named.
-export function countText({ notes, todos }: ICounts): string {
-  return countList([[notes, 'note'], [todos, 'to-do']]) || 'No notes or to-dos';
-}
