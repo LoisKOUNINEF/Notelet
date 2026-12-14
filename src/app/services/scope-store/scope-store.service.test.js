@@ -357,32 +357,6 @@ describe('ScopeStoreService', () => {
     expect((await scopeStoreService.listSites()).map((s) => s.site).sort()).toEqual(['blog.example.com', 'example.com', 'example.org']);
   });
 
-  it('deletes a site\'s notes only, or its to-dos only, in one removal, and puts them back', async () => {
-    await scopeStoreService.addNote('site', 'example.com', 'Site note');
-    await scopeStoreService.addTodo('site', 'example.com', 'Site to-do');
-    await scopeStoreService.addNote('page', 'https://example.com/a', 'Page note');
-    await scopeStoreService.addTodo('page', 'https://example.com/a', 'Page to-do');
-    await scopeStoreService.addNote('page', 'https://example.org/a', 'Other site stays');
-    const remove = spyOn(fake.storage.local, 'remove');
-
-    const removed = await scopeStoreService.removeSiteKind('example.com', 'notes');
-    expect(remove.callCount).toBe(1);
-    remove.restore();
-    expect(Object.keys(removed).sort()).toEqual(['notes:page:https://example.com/a', 'notes:site:example.com']);
-    expect([...fake.storage.local.data.keys()].sort()).toEqual([
-      'notes:page:https://example.org/a', 'todos:page:https://example.com/a', 'todos:site:example.com',
-    ]);
-
-    await scopeStoreService.restoreRemoved(removed);
-    expect((await scopeStoreService.listSites()).find((s) => s.site === 'example.com')).toBeDefined();
-    const restored = (await scopeStoreService.listSites()).find((s) => s.site === 'example.com');
-    expect([restored.notes, restored.todos]).toEqual([2, 2]);
-
-    await scopeStoreService.removeSiteKind('example.com', 'todos');
-    const site = (await scopeStoreService.listSites()).find((s) => s.site === 'example.com');
-    expect([site.notes, site.todos]).toEqual([2, 0]);
-  });
-
   it('lists a site\'s non-empty lists, its own first, then its pages\' by key, read only', async () => {
     await scopeStoreService.addNote('page', 'https://example.com/b', 'Page B note');
     await scopeStoreService.addNote('page', 'https://example.com/a', 'Page A note');
@@ -401,6 +375,22 @@ describe('ScopeStoreService', () => {
       ['notes', 'page', 'https://example.com/a', ['Page A note']],
       ['notes', 'page', 'https://example.com/b', ['Page B note']],
     ]);
+  });
+
+  it('lists every site\'s lists in one read, grouped by site, as listSiteLists gives them', async () => {
+    await scopeStoreService.addNote('page', 'https://example.com/b', 'Page B note');
+    await scopeStoreService.addTodo('site', 'example.com', 'Site to-do');
+    await scopeStoreService.addNote('page', 'https://other.org/x', 'Other note');
+    await fake.storage.local.set({ 'todos:page:https://empty.net/a': [] });
+    const get = spyOn(fake.storage.local, 'get');
+
+    const sites = await scopeStoreService.listAllSiteLists();
+    expect(get.callCount).toBe(1);
+    get.restore();
+    const shown = (lists) => lists.map(({ kind, scope, key, items }) => [kind, scope, key, items.map((item) => item.text)]);
+    expect([...sites.keys()].sort()).toEqual(['example.com', 'other.org']);
+    expect(shown(sites.get('example.com'))).toEqual(shown(await scopeStoreService.listSiteLists('example.com')));
+    expect(shown(sites.get('other.org'))).toEqual([['notes', 'page', 'https://other.org/x', ['Other note']]]);
   });
 
   it('runs writes one at a time, so concurrent adds are all kept', async () => {

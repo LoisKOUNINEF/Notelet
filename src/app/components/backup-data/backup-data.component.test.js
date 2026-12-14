@@ -2,6 +2,9 @@ import { BackupDataComponent } from '#root/dist/src/app/components/backup-data/b
 import { MAX_BACKUP_SIZE } from '#root/dist/src/app/services/scope-store/backup.js';
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
+import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
+import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
+import { readZip } from '../../testing/unzip.js';
 import { KEYS, settle, startPanel } from '../../testing/panel.js';
 
 describe('BackupDataComponent', () => {
@@ -55,12 +58,85 @@ describe('BackupDataComponent', () => {
     expect(messages()).toContain('1 note and 1 to-do exported.');
   });
 
-  it('says there\'s nothing to export, rather than saving an empty file', async () => {
+  it('downloads every site\'s notes and to-dos as files in one ZIP, a folder per site, in the Format', async () => {
+    const zips = installFakeDownloads();
+    try {
+      await settingsService.setFormat('txt');
+      await scopeStoreService.addNote('page', KEYS.page, 'A note');
+      await scopeStoreService.addTodo('site', 'other.org', 'A to-do');
+      await mount();
+      // On its own line after Export and Import, its text before it, describing it.
+      expect($$('.backup-data__actions').map((row) => [...row.querySelectorAll('button')].map((button) => button.textContent))).toEqual([['Export to a file', 'Import a file…'], ['Download everything (.zip)']]);
+      const button = $('.backup-data__download-zip');
+      const text = document.getElementById(button.getAttribute('aria-describedby'));
+      expect(text.nextElementSibling.contains(button)).toBe(true);
+      expect(text.textContent).toContain('can\'t be imported');
+      $('.backup-data__download-zip').click();
+      await settle();
+
+      const [file] = await zips.files();
+      expect(/^notelet-everything-\d{4}-\d{2}-\d{2}\.zip$/.test(file.name)).toBe(true);
+      expect(readZip((await zips.bytes())[0]).map((entry) => entry.name)).toEqual(['example.com/notes/docs/A note.txt', 'other.org/todos/A to-do.txt']);
+      expect(messages().at(-1)).toBe(`Downloading 1 note and 1 to-do from 2 sites as “${file.name}”.`);
+      // Not a backup: Export's own download isn't used.
+      expect(downloads).toEqual([]);
+    } finally {
+      uninstallFakeDownloads();
+    }
+  });
+
+  it('reports a failed read for Download everything, the button usable again', async () => {
+    await scopeStoreService.addNote('page', KEYS.page, 'A note');
+    const zips = installFakeDownloads();
+    try {
+      await mount();
+      const get = spyOn(panel.fake.storage.local, 'get').andCallFake(async () => { throw new Error('Nope.'); });
+      await silenceConsole('error', async () => {
+        $('.backup-data__download-zip').click();
+        await settle();
+      });
+      get.restore();
+      expect(await zips.files()).toEqual([]);
+      expect(messages().at(-1)).toBe('Couldn\'t download the file. Nope.');
+      expect($('.backup-data__download-zip').disabled).toBe(false);
+    } finally {
+      uninstallFakeDownloads();
+    }
+  });
+
+  it('makes Export and Download everything unavailable while nothing is stored, saying why, Import still usable', async () => {
+    const zips = installFakeDownloads();
+    try {
+      await mount();
+      for (const button of [$('.backup-data__export'), $('.backup-data__download-zip')]) {
+        // Still focusable, so its tooltip can say why.
+        expect(button.getAttribute('aria-disabled')).toBe('true');
+        expect(button.disabled).toBe(false);
+        expect([...document.querySelectorAll('a11y-tooltip')].find((tip) => tip.getAttribute('anchor') === button.id).textContent).toBe('No notes or to-dos yet.');
+        button.click();
+        await settle();
+      }
+      expect(downloads).toEqual([]);
+      expect(await zips.files()).toEqual([]);
+      expect(messages()).toEqual([]);
+      expect($('.backup-data__import').hasAttribute('aria-disabled')).toBe(false);
+
+      // A note added: both usable, tooltips gone.
+      await scopeStoreService.addNote('page', KEYS.page, 'A note');
+      await settle();
+      expect($('.backup-data__export').hasAttribute('aria-disabled')).toBe(false);
+      expect($('.backup-data__download-zip').hasAttribute('aria-disabled')).toBe(false);
+      expect(document.querySelector('a11y-tooltip')).toBeFalsy();
+    } finally {
+      uninstallFakeDownloads();
+    }
+  });
+
+  it('leaves no tooltip behind when destroyed', async () => {
     await mount();
-    $('.backup-data__export').click();
-    await settle();
-    expect(downloads.length).toBe(0);
-    expect(messages()).toContain('No notes or to-dos to export yet.');
+    expect(document.querySelectorAll('a11y-tooltip').length).toBe(2);
+    component.destroy();
+    expect(document.querySelector('a11y-tooltip')).toBeFalsy();
   });
 
   it('imports a picked file once confirmed', async () => {
@@ -117,6 +193,7 @@ describe('BackupDataComponent', () => {
     component.update({ busy: true });
     expect($('.backup-data__export').disabled).toBe(true);
     expect($('.backup-data__import').disabled).toBe(true);
+    expect($('.backup-data__download-zip').disabled).toBe(true);
     component.update({ busy: false });
     expect($('.backup-data__export').disabled).toBe(false);
   });
@@ -137,6 +214,7 @@ describe('BackupDataComponent', () => {
   });
 
   it('reports a failed export', async () => {
+    await scopeStoreService.addNote('page', KEYS.page, 'A note');
     await mount();
     const exportAll = spyOn(scopeStoreService, 'exportAll').andCallFake(async () => { throw new Error('Gone.'); });
     $('.backup-data__export').click();

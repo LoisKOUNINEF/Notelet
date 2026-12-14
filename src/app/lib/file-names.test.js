@@ -1,4 +1,4 @@
-import { fileName, localDate, notesFile, notesZip, siteZip, todosFile, todosZip, uniqueNames } from '#root/dist/src/app/lib/file-names.js';
+import { everythingZip, fileName, localDate, notesFile, notesZip, siteZip, todosFile, todosZip, uniqueNames } from '#root/dist/src/app/lib/file-names.js';
 import { readZip } from '../testing/unzip.js';
 import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
@@ -109,5 +109,27 @@ describe('file-names', () => {
     expect(readZip(file.data).map((entry) => entry.name)).toEqual([
       'notes/Site.txt', 'notes/home/Home.txt', 'notes/a-b c/Deep.txt', 'notes/home (2)/Other home.txt', 'todos/a-b c/Do.txt',
     ]);
+  });
+
+  it('puts every site in its own folder, A to Z, each holding what its own ZIP holds', () => {
+    const sites = new Map([
+      ['other.org', [{ kind: 'todos', scope: 'site', key: 'other.org', items: [todo('Call')] }]],
+      ['example.com', [
+        { kind: 'notes', scope: 'site', key: 'example.com', items: [note('Site')] },
+        { kind: 'notes', scope: 'page', key: 'https://example.com/a', items: [note('Page')] },
+      ]],
+    ]);
+    const file = everythingZip(sites, 'md', DAY);
+    expect(file.name).toBe('notelet-everything-2026-12-07.zip');
+    expect(file.type).toBe('application/zip');
+    const entries = readZip(file.data);
+    expect(entries.map((entry) => entry.name)).toEqual(['example.com/notes/Site.md', 'example.com/notes/a/Page.md', 'other.org/todos/Call.md']);
+    expect(entries[2].text).toBe('- [ ] Call\n');
+  });
+
+  it('keeps sites whose folder names would clash apart', () => {
+    const lists = (text) => [{ kind: 'notes', scope: 'site', key: 'k', items: [note(text)] }];
+    const file = everythingZip(new Map([['a:b.com', lists('One')], ['a b.com', lists('Two')]]), 'txt', DAY);
+    expect(readZip(file.data).map((entry) => entry.name)).toEqual(['a b.com/notes/Two.txt', 'a b.com (2)/notes/One.txt']);
   });
 });

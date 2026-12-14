@@ -2175,26 +2175,6 @@
       }
     }
   },
-  "site_menu_delete_notes": {
-    "message": "Delete all notes ($COUNT$)",
-    "description": "Menu item of a site: deletes its notes (its pages' too). COUNT is how many.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "3"
-      }
-    }
-  },
-  "site_menu_delete_todos": {
-    "message": "Delete all to-dos ($COUNT$)",
-    "description": "Menu item of a site: deletes its to-dos (its pages' too). COUNT is how many.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "2"
-      }
-    }
-  },
   "error_move_site": {
     "message": "Couldn't move this site's notes.",
     "description": "Failed to move a site's notes and to-dos to the active tab's site or page."
@@ -2390,130 +2370,6 @@
       "counts": {
         "content": "$3",
         "example": "2 notes and 1 to-do"
-      }
-    }
-  },
-  "confirm_delete_site_notes_title": {
-    "message": "Delete all notes on $SITE$?",
-    "description": "Title of the confirmation before deleting a site's notes (its pages' too).",
-    "placeholders": {
-      "site": {
-        "content": "$1",
-        "example": "example.com"
-      }
-    }
-  },
-  "confirm_delete_site_todos_title": {
-    "message": "Delete all to-dos on $SITE$?",
-    "description": "Title of the confirmation before deleting a site's to-dos (its pages' too).",
-    "placeholders": {
-      "site": {
-        "content": "$1",
-        "example": "example.com"
-      }
-    }
-  },
-  "confirm_delete_site_notes_one": {
-    "message": "$COUNT$ note, on the site and its pages.",
-    "description": "Message of the confirmation before deleting a site's notes.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "1"
-      }
-    }
-  },
-  "confirm_delete_site_notes_other": {
-    "message": "$COUNT$ notes, on the site and its pages.",
-    "description": "Message of the confirmation before deleting a site's notes.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "3"
-      }
-    }
-  },
-  "confirm_delete_site_todos_one": {
-    "message": "$COUNT$ to-do, on the site and its pages.",
-    "description": "Message of the confirmation before deleting a site's to-dos.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "1"
-      }
-    }
-  },
-  "confirm_delete_site_todos_other": {
-    "message": "$COUNT$ to-dos, on the site and its pages.",
-    "description": "Message of the confirmation before deleting a site's to-dos.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "3"
-      }
-    }
-  },
-  "error_delete_site_notes": {
-    "message": "Couldn't delete this site's notes.",
-    "description": "Failed to delete a site's notes."
-  },
-  "error_delete_site_todos": {
-    "message": "Couldn't delete this site's to-dos.",
-    "description": "Failed to delete a site's to-dos."
-  },
-  "toast_site_notes_deleted_one": {
-    "message": "$SITE$: $COUNT$ note deleted.",
-    "description": "Toast after deleting a site's notes, with Undo.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "1"
-      },
-      "site": {
-        "content": "$2",
-        "example": "example.com"
-      }
-    }
-  },
-  "toast_site_notes_deleted_other": {
-    "message": "$SITE$: $COUNT$ notes deleted.",
-    "description": "Toast after deleting a site's notes, with Undo.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "3"
-      },
-      "site": {
-        "content": "$2",
-        "example": "example.com"
-      }
-    }
-  },
-  "toast_site_todos_deleted_one": {
-    "message": "$SITE$: $COUNT$ to-do deleted.",
-    "description": "Toast after deleting a site's to-dos, with Undo.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "1"
-      },
-      "site": {
-        "content": "$2",
-        "example": "example.com"
-      }
-    }
-  },
-  "toast_site_todos_deleted_other": {
-    "message": "$SITE$: $COUNT$ to-dos deleted.",
-    "description": "Toast after deleting a site's to-dos, with Undo.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "3"
-      },
-      "site": {
-        "content": "$2",
-        "example": "example.com"
       }
     }
   },
@@ -2743,11 +2599,55 @@
   },
   "backup_text": {
     "message": "Save every note and to-do in a file, or bring a saved file back. Importing adds to what's here and deletes nothing.",
-    "description": "Introduces the Backup section (Settings)."
+    "description": "Text of Settings' Backup section, before Export and Import."
+  },
+  "backup_download_text": {
+    "message": "Or save them as files to read elsewhere, a folder per site, in the Format picked under \"Copy and download\". These can't be imported.",
+    "description": "Text of Settings' Backup section, before \"Download everything (.zip)\" (button_download_everything). The quoted name is settings_copy_title."
   },
   "button_export": {
     "message": "Export to a file",
     "description": "Button (Settings, Backup): downloads every note and to-do as a file."
+  },
+  "button_download_everything": {
+    "message": "Download everything (.zip)",
+    "description": "Button (Settings, Backup): downloads every note and to-do as files in a ZIP, a folder per site, in the Format setting (settings_format). Not a backup: such a file can't be imported. Keep \".zip\" as is."
+  },
+  "toast_everything_downloading_one": {
+    "message": "Downloading $COUNTS$ from 1 site as “$NAME$”.",
+    "description": "Toast when \"Download everything (.zip)\" is pressed, shown on the click (before any \"Save as\" dialog). COUNT is the number of sites, COUNTS lists the notes and to-dos (\"2 notes and 1 to-do\"), NAME the file name.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "2 notes and 1 to-do"
+      },
+      "name": {
+        "content": "$3",
+        "example": "notelet-everything-2026-12-14.zip"
+      }
+    }
+  },
+  "toast_everything_downloading_other": {
+    "message": "Downloading $COUNTS$ from $COUNT$ sites as “$NAME$”.",
+    "description": "Toast when \"Download everything (.zip)\" is pressed, shown on the click (before any \"Save as\" dialog). COUNT is the number of sites, COUNTS lists the notes and to-dos (\"2 notes and 1 to-do\"), NAME the file name.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "2 notes and 1 to-do"
+      },
+      "name": {
+        "content": "$3",
+        "example": "notelet-everything-2026-12-14.zip"
+      }
+    }
   },
   "button_import": {
     "message": "Import a file…",
@@ -2757,9 +2657,9 @@
     "message": "Couldn't export your notes.",
     "description": "Failed to read the notes and to-dos to export."
   },
-  "export_nothing": {
-    "message": "No notes or to-dos to export yet.",
-    "description": "Toast after Export when there's nothing to export."
+  "backup_nothing": {
+    "message": "No notes or to-dos yet.",
+    "description": "Tooltip of \"Export to a file\" and \"Download everything (.zip)\" (Settings, Backup), unavailable while nothing is stored."
   },
   "toast_exported_one": {
     "message": "$COUNTS$ exported.",
@@ -3298,8 +3198,8 @@
     "description": "Help paragraph. The quoted names are scope_tab_site, site_pages_toggle and label_current."
   },
   "help_find_sites": {
-    "message": "For every site at once, \"Manage by site\" here in Settings lists each site with notes or to-dos. Its \"⋯\" menu can also download everything a site holds as a ZIP: one file per note or to-do, in a \"notes\" and a \"todos\" folder, with a folder for each page.",
-    "description": "Help paragraph. \"Manage by site\" is button_manage_sites. Keep \"ZIP\", \"notes\" and \"todos\" as is (they are folder names)."
+    "message": "For every site at once, \"Manage by site\" here in Settings lists each site with notes or to-dos. Its \"⋯\" menu can also download everything a site holds as a ZIP: one file per note or to-do, in a \"notes\" and a \"todos\" folder, with a folder for each page. To download every site at once, a folder each, use \"Download everything (.zip)\" under \"Backup\".",
+    "description": "Help paragraph. \"Manage by site\" is button_manage_sites. Keep \"ZIP\", \"notes\" and \"todos\" as is (they are folder names). \"Download everything (.zip)\" is button_download_everything, \"Backup\" settings_backup_title."
   },
   "help_undo": {
     "message": "Deleted something by mistake?",

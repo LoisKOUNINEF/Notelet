@@ -93,16 +93,31 @@ export function todosZip(todos: ITodo[], format: TextFormat, now: Date = new Dat
  * `lists` as listSiteLists() gives them. `notelet-<site>-YYYY-MM-DD.zip`.
  */
 export function siteZip(site: string, lists: ISiteList[], format: TextFormat, now: Date = new Date()): ITextFile {
+  return archive(`notelet-${cleanName(site) || 'site'}-${localDate(now)}.zip`, siteEntries(lists, format, now, ''));
+}
+
+/**
+ * Every site's ("Download everything (.zip)" in Settings → Backup): a folder per site, A to Z,
+ * named after it, holding what its own ZIP holds (siteZip). `notelet-everything-YYYY-MM-DD.zip`.
+ */
+export function everythingZip(sites: Map<string, ISiteList[]>, format: TextFormat, now: Date = new Date()): ITextFile {
+  const names = [...sites.keys()].sort((a, b) => a.localeCompare(b));
+  const folders = uniqueNames(names.map((site) => cleanName(site) || 'site'), false);
+  const entries = names.flatMap((site, index) => siteEntries(sites.get(site) ?? [], format, now, `${folders[index]}/`));
+  return archive(`notelet-everything-${localDate(now)}.zip`, entries);
+}
+
+// A site's files, under `prefix`: `notes/` then `todos/`, its own at their top, then a folder per page.
+function siteEntries(lists: ISiteList[], format: TextFormat, now: Date, prefix: string): IArchiveItem[] {
   const pageKeys = [...new Set(lists.filter((list) => list.scope === 'page').map((list) => list.key))];
   const folderNames = uniqueNames(pageKeys.map(pageFolder), false);
   const folders = new Map(pageKeys.map((key, index) => [key, folderNames[index] as string]));
-  const entries = (['notes', 'todos'] as const).flatMap((kind) => lists.filter((list) => list.kind === kind).flatMap((list) => {
-    const folder = `${kind}/${list.scope === 'page' ? `${folders.get(list.key)}/` : ''}`;
+  return (['notes', 'todos'] as const).flatMap((kind) => lists.filter((list) => list.kind === kind).flatMap((list) => {
+    const folder = `${prefix}${kind}/${list.scope === 'page' ? `${folders.get(list.key)}/` : ''}`;
     return list.kind === 'notes'
       ? list.items.map((note) => ({ folder, file: notesFile([note], format, now), modified: note.updatedAt }))
       : list.items.map((todo) => ({ folder, file: todosFile([todo], format, now), modified: todo.updatedAt }));
   }));
-  return archive(`notelet-${cleanName(site) || 'site'}-${localDate(now)}.zip`, entries);
 }
 
 // A page's folder in a site's ZIP: its path, "/" made "-" ("/docs/install" → "docs-install").
@@ -111,7 +126,13 @@ function pageFolder(key: string): string {
 }
 
 // Paths made unique (uniqueNames), each entry in its folder ('' or "notes/docs/").
-function archive(name: string, items: { folder: string; file: ITextFile; modified: number }[]): ITextFile {
+interface IArchiveItem {
+  folder: string;
+  file: ITextFile;
+  modified: number;
+}
+
+function archive(name: string, items: IArchiveItem[]): ITextFile {
   const paths = uniqueNames(items.map(({ folder, file }) => `${folder}${file.name}`));
   const encoder = new TextEncoder();
   return {

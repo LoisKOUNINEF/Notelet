@@ -34,6 +34,8 @@ declare namespace Nutin {
     "age_since_3w": [];
     "age_since_6m": [];
     "announce_opened_new_tab": [name: string | number];
+    "backup_download_text": [];
+    "backup_nothing": [];
     "backup_text": [];
     "button_add_checklist": [];
     "button_add_checklist_item": [];
@@ -54,6 +56,7 @@ declare namespace Nutin {
     "button_delete_everything": [];
     "button_delete_everything_confirm": [];
     "button_delete_older": [];
+    "button_download_everything": [];
     "button_edit": [];
     "button_export": [];
     "button_import": [];
@@ -86,9 +89,7 @@ declare namespace Nutin {
     "confirm_delete_all_todos_site": [];
     "confirm_delete_page_notes_message": [url: string | number];
     "confirm_delete_page_todos_message": [url: string | number];
-    "confirm_delete_site_notes_title": [site: string | number];
     "confirm_delete_site_title": [site: string | number];
-    "confirm_delete_site_todos_title": [site: string | number];
     "confirm_move_into_checklist_message": [];
     "confirm_move_into_checklist_title": [text: string | number];
     "count_no_items": [];
@@ -122,8 +123,6 @@ declare namespace Nutin {
     "error_delete_notes": [];
     "error_delete_older": [];
     "error_delete_site": [];
-    "error_delete_site_notes": [];
-    "error_delete_site_todos": [];
     "error_delete_todo": [label: string | number];
     "error_delete_todos": [];
     "error_download": [];
@@ -187,7 +186,6 @@ declare namespace Nutin {
     "error_update_note": [label: string | number];
     "error_update_todo": [label: string | number];
     "error_update_todos": [];
-    "export_nothing": [];
     "ext_action_title": [];
     "ext_description": [];
     "ext_name": [];
@@ -362,8 +360,6 @@ declare namespace Nutin {
     "site_manager_loading": [];
     "site_manager_order": [];
     "site_manager_title": [];
-    "site_menu_delete_notes": [count: string | number];
-    "site_menu_delete_todos": [count: string | number];
     "site_menu_download_zip": [count: string | number];
     "site_menu_move_to_page": [count: string | number];
     "site_menu_move_to_site": [count: string | number];
@@ -441,8 +437,6 @@ declare namespace Nutin {
     "confirm_delete_page_notes": [count: string | number, path: string | number];
     "confirm_delete_page_todos": [count: string | number, path: string | number];
     "confirm_delete_site": [count: string | number, counts: string | number];
-    "confirm_delete_site_notes": [count: string | number];
-    "confirm_delete_site_todos": [count: string | number];
     "count_characters": [count: string | number, number: string | number];
     "count_notes": [count: string | number];
     "count_open": [count: string | number];
@@ -460,6 +454,7 @@ declare namespace Nutin {
     "selection_count_notes": [count: string | number];
     "selection_count_todos": [count: string | number];
     "toast_done_todos_deleted": [count: string | number];
+    "toast_everything_downloading": [count: string | number, counts: string | number, name: string | number];
     "toast_exported": [count: string | number, counts: string | number];
     "toast_imported": [count: string | number, counts: string | number];
     "toast_notes_copied": [count: string | number];
@@ -476,8 +471,6 @@ declare namespace Nutin {
     "toast_site_downloading": [count: string | number, site: string | number, counts: string | number, name: string | number];
     "toast_site_moved_to_page": [count: string | number, site: string | number, counts: string | number];
     "toast_site_moved_to_site": [count: string | number, site: string | number, counts: string | number];
-    "toast_site_notes_deleted": [count: string | number, site: string | number];
-    "toast_site_todos_deleted": [count: string | number, site: string | number];
     "toast_todos_copied": [count: string | number];
     "toast_todos_deleted": [count: string | number];
     "toast_todos_downloading": [count: string | number, name: string | number];

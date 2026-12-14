@@ -22,7 +22,7 @@ import { activeTabService } from '../../services/active-tab/active-tab.service.j
 import { chromeApiService } from '../../services/chrome-api/chrome-api.service.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
-import { scopeStoreService, type IMovedSite, type RemovedItems } from '../../services/scope-store/scope-store.service.js';
+import { scopeStoreService, type IMovedSite } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
 import { ItemMenuComponent, type IMenuAction } from '../item-menu/item-menu.component.js';
 
@@ -42,7 +42,7 @@ interface ISiteRowView {
   url: string;
 }
 
-type SiteMenuAction = 'open-tab' | 'move-site' | 'move-page' | 'download-zip' | 'delete-notes' | 'delete-todos';
+type SiteMenuAction = 'open-tab' | 'move-site' | 'move-page' | 'download-zip';
 
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ site, counts, current, url }: ISiteRowView) => html`__TEMPLATE_PLACEHOLDER__`;
@@ -98,17 +98,14 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
   }
 
   // The current site is already open, and is where the others move to (none when the tab can't
-  // have notes); there's nothing to delete of a kind it has none of.
+  // have notes). Deleting is the row's own "Delete all" button.
   private menuActions(): IMenuAction<SiteMenuAction>[] {
-    const { notes, todos } = this._site;
-    const all = notes + todos;
+    const all = this._site.notes + this._site.todos;
     return [
       { value: 'open-tab', label: translate('menu_open_new_tab'), disabled: this.config.current },
       { value: 'move-site', label: translate('site_menu_move_to_site', all), disabled: !this._canMove },
       { value: 'move-page', label: translate('site_menu_move_to_page', all), disabled: !this._canMove },
       { value: 'download-zip', label: translate('site_menu_download_zip', all) },
-      { value: 'delete-notes', label: translate('site_menu_delete_notes', notes), disabled: notes === 0 },
-      { value: 'delete-todos', label: translate('site_menu_delete_todos', todos), disabled: todos === 0 },
     ];
   }
 
@@ -118,8 +115,6 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
       case 'move-site': void this.moveTo('site'); break;
       case 'move-page': void this.moveTo('page'); break;
       case 'download-zip': void this.downloadAll(); break;
-      case 'delete-notes': void this.deleteKind('notes'); break;
-      case 'delete-todos': void this.deleteKind('todos'); break;
     }
   }
 
@@ -187,27 +182,6 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
     if (removed) notifierService.undoable(plural('toast_site_deleted', total, site, counts), () => scopeStoreService.restoreRemoved(removed), translate('error_restore_them'));
   }
 
-  // "Delete all notes (n)" / "Delete all to-dos (n)": that kind only, the site's and its pages'.
-  private async deleteKind(kind: ScopeContentKind): Promise<void> {
-    const { site } = this._site;
-    const notes = kind === 'notes';
-    const confirmed = await confirmService.ask({
-      title: translate(notes ? 'confirm_delete_site_notes_title' : 'confirm_delete_site_todos_title', site),
-      message: plural(notes ? 'confirm_delete_site_notes' : 'confirm_delete_site_todos', this._site[kind]),
-      confirmLabel: translate('button_delete'),
-    });
-    if (!confirmed) return;
-
-    // The other kind left, the row stays (rebuilt with its new counts): back on its "⋯".
-    const others = this._site[notes ? 'todos' : 'notes'] > 0;
-    const removed = await runAction(translate(notes ? 'error_delete_site_notes' : 'error_delete_site_todos'), () => scopeStoreService.removeSiteKind(site, kind), {
-      focus: others ? [`[id="site-row-${site}-more"]`, ...this.focusAfterLeaving()] : this.focusAfterLeaving(),
-    });
-    if (removed) {
-      notifierService.undoable(plural(notes ? 'toast_site_notes_deleted' : 'toast_site_todos_deleted', removedCount(removed), site), () => scopeStoreService.restoreRemoved(removed), translate('error_restore_them'));
-    }
-  }
-
   // Once this row is gone, the next one takes its place (else the previous one, else the order).
   private focusAfterLeaving(): string[] {
     const index = Number(this.element.closest<HTMLElement>('[data-index]')?.dataset.index ?? 0);
@@ -215,11 +189,6 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
   }
 }
 
-
 function movedCounts({ notes, todos }: IMovedSite): ICounts {
   return { notes: notes.moved.length, todos: todos.moved.length };
-}
-
-function removedCount(removed: RemovedItems): number {
-  return Object.values(removed).reduce((total, items) => total + items.length, 0);
 }

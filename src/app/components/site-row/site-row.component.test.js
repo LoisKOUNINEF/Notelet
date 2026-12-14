@@ -48,26 +48,17 @@ describe('SiteRowComponent', () => {
       ['Move all to this site (3)', 'true'],
       ['Move all to this page (3)', 'true'],
       ['Download all as .zip (3)', null],
-      ['Delete all notes (2)', null],
-      ['Delete all to-dos (1)', null],
     ]);
   });
 
-  it('disables what there\'s nothing to do for: opening the current site, deleting a kind it has none of', () => {
-    site.todos = 0;
-    try {
-      mount('example.com');
-    } finally {
-      site.todos = 1;
-    }
+  it('disables opening the current site, and moving to it', () => {
+    mount('example.com');
     expect($('.site-row__open')).toBeFalsy();
     expect(items().map((el) => [el.textContent, el.getAttribute('aria-disabled')])).toEqual([
       ['Open in a new tab', 'true'],
-      ['Move all to this site (2)', 'true'],
-      ['Move all to this page (2)', 'true'],
-      ['Download all as .zip (2)', null],
-      ['Delete all notes (2)', null],
-      ['Delete all to-dos (0)', 'true'],
+      ['Move all to this site (3)', 'true'],
+      ['Move all to this page (3)', 'true'],
+      ['Download all as .zip (3)', null],
     ]);
   });
 

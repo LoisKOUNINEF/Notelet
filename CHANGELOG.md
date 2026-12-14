@@ -33,6 +33,7 @@
 
 - One setting for Copy and Download.
   - Settings → "Copy and download" → "Format" (Markdown .md, or plain text .txt) is used by every download and by "Copy to clipboard". It replaces "Copy notes as plain text" and "Files in a ZIP download". With .txt, notes are copied without their Markdown marks. To-dos are still copied as a "- " list.
+- Settings → Backup → "Download everything (.zip)": every note and to-do as files, a folder per site (A to Z), in the Format setting.
 
 ## 1.1.0
 
