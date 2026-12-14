@@ -453,6 +453,22 @@ describe('TodoItemComponent - actions menu', () => {
     expect(count(todos[1])).toBe(0);
   });
 
+  it('measures again whether it fits once the text size changes', () => {
+    const toggle = () => item(todos[0]).querySelector('.todo-item__toggle');
+    expect(toggle().hidden).toBe(true);
+    // Larger text: it no longer fits (jsdom lays nothing out, so the overflow is faked).
+    Object.defineProperty(HTMLSpanElement.prototype, 'scrollWidth', { configurable: true, get: () => 500 });
+    Object.defineProperty(HTMLSpanElement.prototype, 'clientWidth', { configurable: true, get: () => 100 });
+    try {
+      panel.bus.emit('text-size-changed');
+      expect(toggle().hidden).toBe(false);
+      expect(item(todos[0]).classList.contains('todo-item--wrapped')).toBe(true);
+    } finally {
+      delete HTMLSpanElement.prototype.scrollWidth;
+      delete HTMLSpanElement.prototype.clientWidth;
+    }
+  });
+
   it('offers to fold a to-do too long for one line, its actions on a row of their own while unfolded', async () => {
     const toggle = (todo) => item(todo).querySelector('.todo-item__toggle');
     // One that fits: no arrow, its actions beside it.

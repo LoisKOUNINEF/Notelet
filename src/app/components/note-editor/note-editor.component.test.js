@@ -31,9 +31,162 @@ describe('NoteEditorComponent', () => {
     await panel.stop();
   });
 
+  const toolbar = () => $('.note-editor a11y-toolbar');
+  const button = (label) => $$('.note-editor .format-toolbar__button').find((b) => b.getAttribute('aria-label') === label);
+  const select = (start, end = start) => textarea().setSelectionRange(start, end);
+
+  // Its role and single Tab stop come from <a11y-toolbar> (tested in a11y-elements, not defined here).
+  it('toolbar: is named, and controls the field below it', () => {
+    expect(toolbar().getAttribute('aria-label')).toBe('Format text');
+    expect(toolbar().getAttribute('aria-controls')).toBe(textarea().id);
+    expect(textarea().id).toBe(`note-${note.id}-input`);
+    expect(toolbar().closest('.format-toolbar').nextElementSibling).toBe(textarea());
+  });
+
+  it('toolbar: names each button\'s shortcut and marks in its tooltip', () => {
+    const tip = (label) => $$('a11y-tooltip').find((t) => t.getAttribute('anchor') === button(label).id)?.textContent;
+    expect(tip('Bold')).toBe('Bold (Ctrl+B): **text**');
+    expect(tip('Italic')).toBe('Italic (Ctrl+I): *text*');
+    expect(tip('Bulleted list')).toBe('Bulleted list (Ctrl+Shift+8): - item');
+    expect(tip('Numbered list')).toBe('Numbered list (Ctrl+Shift+7): 1. item');
+    expect(tip('Heading')).toBe('Heading: # text');
+    expect(tip('Preview')).toBe('Preview');
+    expect(tip('Formatting help')).toBe('Formatting help');
+  });
+
+  it('toolbar: previews the text until pressed again, the edit, its selection and undo kept', () => {
+    typeInto(textarea(), 'Trip to **Rome**');
+    textarea().setSelectionRange(8, 16);
+    const preview = $('.note-editor .markdown-preview');
+    button('Preview').click();
+    expect(button('Preview').getAttribute('aria-pressed')).toBe('true');
+    expect(textarea().hidden).toBe(true);
+    expect(preview.getAttribute('role')).toBe('region');
+    expect(preview.getAttribute('aria-label')).toBe('Preview of the note');
+    expect(preview.innerHTML).toBe('<p>Trip to <strong>Rome</strong></p>');
+    // The format buttons do nothing meanwhile, nor do their keys.
+    expect(button('Bold').disabled).toBe(true);
+    button('Bold').click();
+    expect(textarea().value).toBe('Trip to **Rome**');
+    button('Preview').click();
+    expect(textarea().hidden).toBe(false);
+    expect(preview.hidden).toBe(true);
+    expect(button('Bold').disabled).toBe(false);
+    expect(textarea().value).toBe('Trip to **Rome**');
+    expect([textarea().selectionStart, textarea().selectionEnd]).toEqual([8, 16]);
+  });
+
+  it('toolbar: says so when there is nothing to preview, and shows the field again when it\'s refused empty', () => {
+    typeInto(textarea(), '  ');
+    button('Preview').click();
+    expect($('.note-editor .markdown-preview').textContent).toBe('Nothing to preview yet.');
+    textarea().dispatchEvent(new window.Event('invalid'));
+    expect(textarea().hidden).toBe(false);
+    expect(button('Preview').getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('toolbar: saves bold and italic with the spaces typed inside their marks tidied', async () => {
+    typeInto(textarea(), '**Trip **to *Rome *now, ** spaced **');
+    await save();
+    expect((await stored()).text).toBe('**Trip** to *Rome* now, ** spaced **');
+  });
+
+  it('toolbar: puts a space before a letter typed right after bold marks', () => {
+    typeInto(textarea(), '**Trip**');
+    textarea().setSelectionRange(8, 8);
+    const type = (data) => {
+      const event = new window.InputEvent('beforeinput', { inputType: 'insertText', data, bubbles: true, cancelable: true });
+      textarea().dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(type(',')).toBe(false);
+    expect(type('x')).toBe(true);
+    expect(textarea().value).toBe('**Trip** x');
+    expect(textarea().selectionStart).toBe(10);
+  });
+
+  it('toolbar: formats the selection, the focus and selection back in the field, as an input', () => {
+    let inputs = 0;
+    textarea().addEventListener('input', () => inputs++);
+    select(0, 4);
+    button('Bold').focus();
+    button('Bold').click();
+    expect(textarea().value).toBe('**Trip**');
+    expect(document.activeElement).toBe(textarea());
+    expect([textarea().selectionStart, textarea().selectionEnd]).toEqual([2, 6]);
+    expect(inputs).toBe(1);
+    button('Bold').click();
+    expect(textarea().value).toBe('Trip');
+    button('Bulleted list').click();
+    expect(textarea().value).toBe('- Trip');
+    button('Numbered list').click();
+    expect(textarea().value).toBe('1. Trip');
+  });
+
+  it('toolbar: keeps the field\'s focus when a button is pressed with the mouse', () => {
+    const press = new window.MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    button('Italic').dispatchEvent(press);
+    expect(press.defaultPrevented).toBe(true);
+  });
+
+  it('toolbar: sets a heading from its menu, and takes it off', () => {
+    const item = (label) => $$(`#note-${note.id}-format-heading-menu [role="menuitem"]`).find((m) => m.textContent === label);
+    select(2);
+    item('Medium heading').click();
+    expect(textarea().value).toBe('## Trip');
+    expect(document.activeElement).toBe(textarea());
+    item('Normal text').click();
+    expect(textarea().value).toBe('Trip');
+  });
+
+  it('toolbar: has the shortcuts in the field, and Ctrl+Enter still saves', async () => {
+    select(0, 4);
+    keydown(textarea(), 'b', { code: 'KeyB', ctrlKey: true });
+    expect(textarea().value).toBe('**Trip**');
+    keydown(textarea(), 'i', { code: 'KeyI', ctrlKey: true });
+    expect(textarea().value).toBe('***Trip***');
+    keydown(textarea(), '*', { code: 'Digit8', ctrlKey: true, shiftKey: true });
+    expect(textarea().value).toBe('- ***Trip***');
+    keydown(textarea(), '&', { code: 'Digit7', ctrlKey: true, shiftKey: true });
+    expect(textarea().value).toBe('1. ***Trip***');
+    // Ctrl+8 without Shift, Cmd+B on another system, Alt: nothing.
+    keydown(textarea(), '8', { code: 'Digit8', ctrlKey: true });
+    keydown(textarea(), 'b', { code: 'KeyB', metaKey: true });
+    keydown(textarea(), 'b', { code: 'KeyB', ctrlKey: true, altKey: true });
+    expect(textarea().value).toBe('1. ***Trip***');
+    keydown(textarea(), 'Enter', { ctrlKey: true });
+    await settle();
+    expect(editor()).toBeFalsy();
+    expect((await stored()).text).toBe('1. ***Trip***');
+  });
+
+  it('toolbar: goes on with a list on Enter, ends it on an empty item, and leaves other lines alone', () => {
+    typeInto(textarea(), '- milk');
+    select(6);
+    const enter = () => {
+      const event = new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      textarea().dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(enter()).toBe(true);
+    expect(textarea().value).toBe('- milk\n- ');
+    expect(textarea().selectionStart).toBe(9);
+    expect(enter()).toBe(true);
+    expect(textarea().value).toBe('- milk\n');
+    expect(enter()).toBe(false);
+  });
+
+  it('toolbar: leaves no tooltip or menu behind once the edit is over', async () => {
+    const own = () => $$('a11y-tooltip, a11y-dropdown').filter((o) => o.getAttribute('anchor')?.startsWith(`note-${note.id}-format`));
+    expect(own().length).toBe(8);
+    $('.note-editor__actions button[type="button"]').click();
+    await settle();
+    expect(own().length).toBe(0);
+  });
+
   it('shows and hides the Markdown cheat sheet, in place, the edit kept', () => {
     textarea().value = 'Trip to **Rome**';
-    const toggle = $('.note-editor .markdown-toggle');
+    const toggle = $('.note-editor .format-toolbar__help');
     const sheet = () => document.getElementById(toggle.getAttribute('aria-controls'));
     expect(sheet().id).toBe(`note-${note.id}-markdown-help`);
     expect(sheet().hidden).toBe(true);
@@ -49,7 +202,8 @@ describe('NoteEditorComponent', () => {
     expect(document.activeElement).toBe(textarea());
     expect(textarea().value).toBe('Trip');
     expect($('.checklist-field__input')).toBeFalsy();
-    expect($$('.note-editor button').map((b) => b.textContent)).toEqual(['Save', 'Cancel', 'Formatting']);
+    expect($$('.note-editor button:not(.format-toolbar__button)').map((b) => b.textContent)).toEqual(['Save', 'Cancel']);
+    expect($$('.note-editor .format-toolbar__button').map((b) => b.getAttribute('aria-label'))).toEqual(['Bold', 'Italic', 'Bulleted list', 'Numbered list', 'Heading', 'Preview', 'Formatting help']);
   });
 
   it('saves the trimmed text', async () => {

@@ -114,6 +114,12 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
       const time = this.element.querySelector('.note-item__meta time');
       if (time) time.textContent = formatTimeAgo(this._note.updatedAt);
     });
+    // A new text size changes what fits: its arrows and wide tables are measured again.
+    this.listen('text-size-changed', () => {
+      if (this.config.editing) return;
+      if (this.element.querySelector(TABLE)) this.fitTables();
+      if (!this.config.canCollapse || this._note.name) this.fitArrows();
+    });
   }
 
   private static viewOf(note: INote, options: INoteItemOptions, editing: boolean): INoteItemView {

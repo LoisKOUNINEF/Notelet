@@ -1,0 +1,15 @@
+// Compact, above the field: buttons without a border until hovered, so the row reads as part of the field.
+.format-toolbar__button:not(:hover, :focus-visible, [aria-pressed='true']) {
+  border-color: transparent;
+  background: transparent;
+}
+
+// Preview and help apart, at the row's end: they show the text, they don't change it.
+.format-toolbar__preview {
+  margin-inline-start: auto;
+}
+
+.format-toolbar__preview[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}

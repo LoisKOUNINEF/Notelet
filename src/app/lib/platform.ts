@@ -27,3 +27,13 @@ export function altModifierKey(): string {
 export function submitShortcut(): string {
   return `${modifierKey()}+${translate('key_enter')}`;
 }
+
+// Shift, as the keyboard shows it: "⇧" on macOS, "Shift" elsewhere.
+export function shiftKey(): string {
+  return isMac() ? '⇧' : translate('key_shift');
+}
+
+// A Ctrl/⌘ shortcut for a hint or tooltip: "Ctrl+B", "Ctrl+Shift+8", "⌘+⇧+8".
+export function modifierShortcut(key: string, { shift = false }: { shift?: boolean } = {}): string {
+  return [modifierKey(), ...(shift ? [shiftKey()] : []), key].join('+');
+}

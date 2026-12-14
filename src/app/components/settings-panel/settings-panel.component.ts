@@ -17,6 +17,8 @@ import {
   // @ts-ignore : function used in HTML template
   markdownCheatSheet,
 } from '../../lib/markdown-help.js';
+// @ts-ignore : function used in HTML template
+import { formatShortcut } from '../../lib/format-keys.js';
 import type { TextFormat } from '../../lib/plain-text.js';
 import {
   // @ts-ignore : function used in HTML template
@@ -45,6 +47,12 @@ interface IThemeOption {
   checked: boolean;
 }
 
+interface ITextSizeOption {
+  value: TextSize;
+  label: string;
+  checked: boolean;
+}
+
 // The sections that fold behind their name, all folded when Settings opens. "Support Notelet" always shows.
 const SECTIONS = ['storage', 'manage', 'backup', 'copy', 'appearance', 'panel', 'help'] as const;
 export type SettingsSection = (typeof SECTIONS)[number];
@@ -53,6 +61,7 @@ interface ISettingsPanelView {
   open: Record<SettingsSection, boolean>;
   areas: IAreaOption[];
   themes: IThemeOption[];
+  textSizes: ITextSizeOption[];
   // "Copy notes as plain text" (see lib/plain-text.ts).
   copyPlainText: boolean;
   // "Files in a ZIP download": .md or .txt (see lib/file-names.ts).
@@ -66,7 +75,7 @@ interface ISettingsPanelView {
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ open, areas, themes, copyPlainText, zipFormats, busy, pending, browser, syncConfirm }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ open, areas, themes, textSizes, copyPlainText, zipFormats, busy, pending, browser, syncConfirm }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Where the focus goes when the settings open, and back from "Manage by site".
 export const SETTINGS_TITLE = '#settings-title';
@@ -97,6 +106,12 @@ const THEME_OPTIONS: { value: ThemeName; label: Nutin.MessageKey }[] = [
   { value: 'system', label: 'theme_system' },
   { value: 'light', label: 'theme_light' },
   { value: 'dark', label: 'theme_dark' },
+];
+
+const TEXT_SIZE_OPTIONS: { value: TextSize; label: Nutin.MessageKey }[] = [
+  { value: 'small', label: 'text_size_small' },
+  { value: 'default', label: 'text_size_default' },
+  { value: 'large', label: 'text_size_large' },
 ];
 
 interface IZipFormatOption {
@@ -146,6 +161,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
     // A theme or option picked in another window (or a failed save): checked in place, so focus and open help stay.
     this.listen('settings-changed', () => {
       this.showTheme(settingsService.theme);
+      this.showTextSize(settingsService.textSize);
       this.showCopyPlainText(settingsService.copyPlainText);
       this.showZipFormat(settingsService.zipFormat);
     });
@@ -176,6 +192,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
       syncConfirm: translate(SYNC_MESSAGES[browser].confirm),
       areas: areaOptions(browser).map((area) => ({ ...area, checked: area.value === selected })),
       themes: THEME_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.theme })),
+      textSizes: TEXT_SIZE_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.textSize })),
       copyPlainText: settingsService.copyPlainText,
       zipFormats: ZIP_FORMAT_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.zipFormat })),
     };
@@ -213,6 +230,21 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
   private showTheme(theme: ThemeName): void {
     for (const input of this.element.querySelectorAll<HTMLInputElement>('input[name="theme"]')) {
       input.checked = input.value === theme;
+    }
+  }
+
+  // @ts-ignore : function used in HTML template
+  private async _setTextSize(value: string): Promise<void> {
+    const size = TEXT_SIZE_OPTIONS.find((option) => option.value === value)?.value;
+    if (!size) return;
+    await runAction(translate('error_text_size'), () => settingsService.setTextSize(size), {
+      onError: () => { if (!this.isDestroyed) this.showTextSize(settingsService.textSize); },
+    });
+  }
+
+  private showTextSize(size: TextSize): void {
+    for (const input of this.element.querySelectorAll<HTMLInputElement>('input[name="text-size"]')) {
+      input.checked = input.value === size;
     }
   }
 

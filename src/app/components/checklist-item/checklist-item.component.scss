@@ -22,6 +22,7 @@ $first-line: 1.5rem;
 // Not part of the checkbox's <label>: a click on it opens the checklist's editor (see lib/card-click.ts).
 .checklist-item__text {
   flex: 1 1 0;
+  font-size: var(--content-font-size);
   min-width: 0;
   padding-block: calc(($first-line - 1lh) / 2);
   overflow-wrap: anywhere;

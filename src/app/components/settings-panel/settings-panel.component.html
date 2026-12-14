@@ -96,11 +96,20 @@
       </button>
     </h3>
     <div class="settings-panel__section-body" id="settings-section-appearance" ${open.appearance ? '' : raw('hidden')}>
-      <a11y-radio-group class="settings-panel__group" aria-label="${translate('settings_appearance_title')}">
-        ${themes.map((theme) => html`
+      <p class="settings-panel__color-text-font-regular" id="settings-theme-label">${translate('settings_theme')}</p>
+      <a11y-radio-group class="settings-panel__group" aria-labelledby="settings-theme-label">
+        ${nutinFor(themes, (theme) => html`
         <label class="settings-panel__option">
           <input type="radio" tabindex="0" name="theme" value="${theme.value}" ${theme.checked ? raw('checked') : ''} data-event="change:_setTheme:@value">
           <span class="settings-panel__option-label">${theme.label}</span>
+        </label>`)}
+      </a11y-radio-group>
+      <p class="settings-panel__color-text-font-regular" id="settings-text-size-label">${translate('settings_text_size')}</p>
+      <a11y-radio-group class="settings-panel__group" aria-labelledby="settings-text-size-label">
+        ${nutinFor(textSizes, (size) => html`
+        <label class="settings-panel__option">
+          <input type="radio" tabindex="0" name="text-size" value="${size.value}" ${size.checked ? raw('checked') : ''} data-event="change:_setTextSize:@value">
+          <span class="settings-panel__option-label">${size.label}</span>
         </label>`)}
       </a11y-radio-group>
     </div>
@@ -154,6 +163,7 @@
         <details class="settings-panel__subsection">
           <summary>${translate('help_markdown')}</summary>
           <p>${translate('help_markdown_text')}</p>
+          <p>${translate('help_markdown_toolbar', formatShortcut('bold'), formatShortcut('italic'), formatShortcut('bullets'), formatShortcut('numbers'))}</p>
           ${markdownCheatSheet()}
         </details>
         <details class="settings-panel__subsection">

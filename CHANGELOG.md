@@ -4,11 +4,22 @@
 
 ### Features
 
-- A note's length, in words and characters: "12 words · 68 characters".
+- A note's length, in words and characters: "11 words · 42 characters".
   - Under the field while a note is written or edited, updated as you type. The composer shows it from the first character typed.
   - Hovering a note shows its count in a tooltip, after a short delay.
   - Counts the text as typed: characters as a reader sees them (an emoji is one), spaces included, line breaks not, Markdown marks included. Words are counted the language's way, so punctuation and marks such as `**` or `#` aren't words. A note's name isn't counted.
   - Explained in Settings → Help ("Word and character count").
+
+- Formatting buttons above the note composer's and editor's field: Bold, Italic, Bulleted list, Numbered list, and a Heading menu (large, medium, small, normal text). They add the Markdown marks for you, and take them off when pressed again.
+  - They work on the selected text, or the word at the cursor. Taking bold or italic off part of a longer bold or italic phrase keeps the rest formatted, and adding it next to some joins them up.
+  - Bold or Italic at the end of bold or italic text moves the cursor out of it, so what's typed next is plain. Pressed again, it moves back in.
+  - Each button's tooltip shows its shortcut and the marks it adds. Every change can be undone like typing (Ctrl+Z).
+  - In a list, Enter starts the next item (numbered ones count up), and Enter on an empty item ends the list.
+  - `Preview`, at the end of the row, shows the note as it will look once added or saved, in place of the field, until pressed again.
+  - The "Formatting" cheat sheet now opens from the "?" button at the end of the row, and starts by explaining that formatting is written with marks (Markdown) and shows once the note is added or saved.
+  - A letter typed right after closing marks gets a space first, and spaces typed inside the marks on one side are moved out when the note is added or saved, so the formatting shows. Marks spaced on both sides, as in `7 * 3 * 2`, stay as typed.
+  - Explained in Settings → Help → "Formatting notes".
+  - Settings → Appearance → "Text size": Small, Default or Large, for the notes' and to-dos' text and the fields they're written in. Buttons, tabs and hints keep their size. Fold arrows and wide tables adjust to the new size.
 
 ## 1.1.0
 

@@ -473,7 +473,7 @@ describe('NoteItemComponent - actions menu', () => {
   it('removes its menu with the note, and with edit mode', async () => {
     item().querySelector('.note-item__edit').click();
     expect(menu()).toBeFalsy();
-    item().querySelector('.note-editor button[type="button"]').click();
+    item().querySelector('.note-editor__actions button[type="button"]').click();
     expect(menu()).toBeTruthy();
 
     await scopeStoreService.remove('notes', note);
@@ -929,7 +929,7 @@ describe('NoteItemComponent - length tooltip', () => {
   it('has none while editing, and one again once the edit is over', () => {
     item().querySelector('.note-item__edit').click();
     expect(tooltips().length).toBe(0);
-    item().querySelector('.note-editor button[type="button"]').click();
+    item().querySelector('.note-editor__actions button[type="button"]').click();
     expect(tooltips().length).toBe(1);
   });
 

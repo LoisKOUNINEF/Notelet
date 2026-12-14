@@ -59,6 +59,10 @@
     "message": "Enter",
     "description": "The Enter key's name, in shortcut hints (Ctrl+Enter)."
   },
+  "key_shift": {
+    "message": "Shift",
+    "description": "The Shift key's name as printed on keyboards in this language, in shortcut hints (Ctrl+Shift+8). Not used on macOS (⇧)."
+  },
   "size_kilobytes": {
     "message": "$SIZE$ KB",
     "description": "A size in kilobytes, in sync storage errors.",
@@ -2957,7 +2961,7 @@
   },
   "settings_appearance_title": {
     "message": "Appearance",
-    "description": "Settings section: light or dark colours."
+    "description": "Settings section: light or dark colours, and the text size."
   },
   "theme_system": {
     "message": "Use device theme",
@@ -2970,6 +2974,26 @@
   "theme_dark": {
     "message": "Dark",
     "description": "Appearance option."
+  },
+  "settings_theme": {
+    "message": "Theme",
+    "description": "Label of a Settings radio group, in Appearance: light or dark colours (theme_system, theme_light, theme_dark)."
+  },
+  "settings_text_size": {
+    "message": "Text size (notes and to-dos)",
+    "description": "Label of a Settings radio group, in Appearance: the size of the notes' and to-dos' text, and of the fields they're written in."
+  },
+  "text_size_small": {
+    "message": "Small",
+    "description": "Option of settings_text_size."
+  },
+  "text_size_default": {
+    "message": "Default",
+    "description": "Option of settings_text_size: the usual size."
+  },
+  "text_size_large": {
+    "message": "Large",
+    "description": "Option of settings_text_size."
   },
   "settings_panel_title": {
     "message": "Panel options",
@@ -3021,9 +3045,105 @@
     "message": "Help",
     "description": "Settings section: how Notelet works."
   },
-  "markdown_toggle": {
-    "message": "Formatting",
-    "description": "Small button beside the keyboard hint of the note composer and editor: shows or hides the cheat sheet of the formatting (Markdown) notes understand."
+  "format_toolbar_label": {
+    "message": "Format text",
+    "description": "Name of the row of formatting buttons above a note's text field (read by screen readers). Not the same as markdown_toggle, the cheat sheet button."
+  },
+  "format_bold": {
+    "message": "Bold",
+    "description": "Formatting button: makes the selected text bold (adds ** around it)."
+  },
+  "format_italic": {
+    "message": "Italic",
+    "description": "Formatting button: makes the selected text italic (adds * around it)."
+  },
+  "format_bullets": {
+    "message": "Bulleted list",
+    "description": "Formatting button: makes the selected lines a bulleted list (adds \"- \")."
+  },
+  "format_numbers": {
+    "message": "Numbered list",
+    "description": "Formatting button: makes the selected lines a numbered list (adds \"1. \", \"2. \"...)."
+  },
+  "format_heading": {
+    "message": "Heading",
+    "description": "Formatting button opening a menu of heading sizes for the selected lines (format_heading_large...)."
+  },
+  "format_heading_large": {
+    "message": "Large heading",
+    "description": "Item of the format_heading menu: the line becomes a large heading (\"# \")."
+  },
+  "format_heading_medium": {
+    "message": "Medium heading",
+    "description": "Item of the format_heading menu: the line becomes a medium heading (\"## \")."
+  },
+  "format_heading_small": {
+    "message": "Small heading",
+    "description": "Item of the format_heading menu: the line becomes a small heading (\"### \")."
+  },
+  "format_heading_none": {
+    "message": "Normal text",
+    "description": "Item of the format_heading menu: the line is no longer a heading."
+  },
+  "format_tooltip": {
+    "message": "$NAME$ ($SHORTCUT$): $EXAMPLE$",
+    "description": "Tooltip of a formatting button: its name, its keyboard shortcut, then the marks it adds around an example word (\"Bold (Ctrl+B): **text**\"). Keep the example as it is.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Bold"
+      },
+      "shortcut": {
+        "content": "$2",
+        "example": "Ctrl+B"
+      },
+      "example": {
+        "content": "$3",
+        "example": "**text**"
+      }
+    }
+  },
+  "format_tooltip_plain": {
+    "message": "$NAME$: $EXAMPLE$",
+    "description": "Tooltip of a formatting button without a shortcut (Heading): its name, then the marks it adds (\"Heading: # text\").",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Heading"
+      },
+      "example": {
+        "content": "$2",
+        "example": "# text"
+      }
+    }
+  },
+  "format_example_text": {
+    "message": "text",
+    "description": "Example word inside the marks shown in the formatting buttons' tooltips (\"**text**\"). Lowercase, one short word."
+  },
+  "format_example_item": {
+    "message": "item",
+    "description": "Example list item shown in the list buttons' tooltips (\"- item\", \"1. item\"). Lowercase, one short word."
+  },
+  "format_preview": {
+    "message": "Preview",
+    "description": "Toggle button at the end of the formatting toolbar: shows the note as it will look once added or saved, in place of the text field, until pressed again."
+  },
+  "format_help": {
+    "message": "Formatting help",
+    "description": "\"?\" button at the end of the formatting toolbar: shows or hides the list of formatting marks (Markdown) notes understand."
+  },
+  "preview_label": {
+    "message": "Preview of the note",
+    "description": "Name read by screen readers for the area showing the note's formatted text while Preview is on."
+  },
+  "preview_empty": {
+    "message": "Nothing to preview yet.",
+    "description": "Shown in the preview area when the note's text is empty."
+  },
+  "markdown_help_intro": {
+    "message": "Formatting is written with marks (Markdown), and shows once the note is added or saved. Preview shows it before.",
+    "description": "First line of the formatting cheat sheet in the note composer and editor: why marks such as ** appear in the text, and when they turn into formatting. \"Preview\" is the format_preview button."
   },
   "markdown_example_bold": {
     "message": "Bold",
@@ -3104,8 +3224,30 @@
     "description": "Title of a Help fold-out."
   },
   "help_markdown_text": {
-    "message": "Notes understand a little Markdown: type the marks below and the note shows the formatting once saved. Line breaks and blank lines stay as you typed them, links open in a new tab, and a backslash before a mark keeps it as typed. Tables work too: a row of column names, then a line such as | --- | --- |, then one row per line. To-dos and checklists stay plain text.",
+    "message": "Formatting is written with marks (Markdown): type the marks below, or use the buttons above the text, and the note shows the formatting once it's added or saved. Preview, at the end of the buttons, shows it before. Line breaks and blank lines stay as you typed them, links open in a new tab, and a backslash before a mark keeps it as typed. Tables work too: a row of column names, then a line such as | --- | --- |, then one row per line. To-dos and checklists stay plain text.",
     "description": "Help paragraph, followed by the Markdown cheat sheet."
+  },
+  "help_markdown_toolbar": {
+    "message": "The buttons add the marks for you, on the selected text or the word at the cursor: bold ($BOLD$), italic ($ITALIC$), bulleted list ($BULLETS$), numbered list ($NUMBERS$), and headings. Pressed again, they take the formatting off. At the end of bold or italic text, Bold or Italic moves the cursor out of it, so what you type next is plain. In a list, Enter starts the next item, and Enter on an empty item ends the list.",
+    "description": "Help paragraph about the formatting buttons and their keyboard shortcuts, in \"Formatting notes\".",
+    "placeholders": {
+      "bold": {
+        "content": "$1",
+        "example": "Ctrl+B"
+      },
+      "italic": {
+        "content": "$2",
+        "example": "Ctrl+I"
+      },
+      "bullets": {
+        "content": "$3",
+        "example": "Ctrl+Shift+8"
+      },
+      "numbers": {
+        "content": "$4",
+        "example": "Ctrl+Shift+7"
+      }
+    }
   },
   "help_count": {
     "message": "Word and character count",
@@ -3250,6 +3392,10 @@
   "error_theme": {
     "message": "Couldn't change the appearance.",
     "description": "Failed to save the Appearance option picked."
+  },
+  "error_text_size": {
+    "message": "Couldn't change the text size.",
+    "description": "Failed to save the Text size option picked."
   },
   "count_none_open": {
     "message": "none open",

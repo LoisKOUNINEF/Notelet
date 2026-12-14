@@ -188,6 +188,28 @@ describe('SettingsService', () => {
     expect(settingsService.theme).toBe('light');
   });
 
+  it('keeps the default text size until another is picked, and saves it', async () => {
+    await settingsService.init();
+    expect(settingsService.textSize).toBe('default');
+
+    await settingsService.setTextSize('large');
+    expect(settingsService.textSize).toBe('large');
+    expect(fake.storage.local.data.get('settings:textSize')).toBe('large');
+
+    settingsService.dispose();
+    await settingsService.init();
+    expect(settingsService.textSize).toBe('large');
+  });
+
+  it('ignores a stored text size it doesn\'t know, and follows another window\'s', async () => {
+    fake.storage.local.data.set('settings:textSize', 'huge');
+    await settingsService.init();
+    expect(settingsService.textSize).toBe('default');
+
+    await fake.storage.local.set({ 'settings:textSize': 'small' });
+    expect(settingsService.textSize).toBe('small');
+  });
+
   it('copies notes as typed by default, and saves "Copy notes as plain text"', async () => {
     await settingsService.init();
     expect(settingsService.copyPlainText).toBe(false);

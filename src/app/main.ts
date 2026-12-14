@@ -5,6 +5,7 @@ import 'a11y-elements/components/reorder';
 import 'a11y-elements/components/select';
 import 'a11y-elements/components/spinner';
 import 'a11y-elements/components/textarea';
+import 'a11y-elements/components/toolbar';
 import 'a11y-elements/components/visually-hidden';
 import 'a11y-elements/overlays/dropdown';
 import 'a11y-elements/overlays/modal';
@@ -15,6 +16,7 @@ import { SidebarComponent } from './components/sidebar/sidebar.component.js';
 import { initDrafts } from './lib/drafts.js';
 import { failureMessage } from './lib/errors.js';
 import { applyDocumentLocale } from './lib/i18n.js';
+import { initTextSize } from './lib/text-size.js';
 import { initTheme } from './lib/theme.js';
 import { registerAppPipes } from './lib/pipes.js';
 import { activeTabService } from './services/active-tab/active-tab.service.js';
@@ -46,8 +48,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyDocumentLocale();
   // Settings first: they say which storage area the notes are in.
   await start('error_start_settings', () => settingsService.init());
-  // Before the panel mounts: it shows in the chosen theme from the start.
+  // Before the panel mounts: it shows in the chosen theme and text size from the start.
   initTheme();
+  initTextSize();
   await start('error_start_watch', () => scopeStoreService.init());
   await start('error_start_tab', () => activeTabService.init());
   // Unsaved text from the panel's last opening.

@@ -25,6 +25,12 @@ describe('SettingsPanelComponent', () => {
   const toggle = (title) => section(title).querySelector('.settings-panel__toggle');
 
   const themeRadio = (value) => $(`input[name="theme"][value="${value}"]`);
+  const textSizeRadio = (value) => $(`input[name="text-size"][value="${value}"]`);
+  const pickTextSize = async (value) => {
+    textSizeRadio(value).checked = true;
+    textSizeRadio(value).dispatchEvent(new window.Event('change', { bubbles: true }));
+    await settle();
+  };
   const copyBox = () => $('input[name="copy-plain-text"]');
   const checkCopy = async (checked) => {
     copyBox().checked = checked;
@@ -423,8 +429,8 @@ describe('SettingsPanelComponent', () => {
   });
 
   it('appearance: offers the device theme, light and dark, in a labelled group', () => {
-    const group = $('a11y-radio-group[aria-label="Appearance"]');
-    expect(group).toBeTruthy();
+    const group = themeRadio('system').closest('a11y-radio-group');
+    expect(document.getElementById(group.getAttribute('aria-labelledby')).textContent).toBe('Theme');
     expect($$('input[name="theme"]').map((input) => input.closest('label').textContent.trim()))
       .toEqual(['Use device theme', 'Light', 'Dark']);
     expect(themeRadio('system').checked).toBe(true);
@@ -445,6 +451,37 @@ describe('SettingsPanelComponent', () => {
     await panel.fake.storage.local.set({ 'settings:theme': 'light' });
     expect(themeRadio('light').checked).toBe(true);
     expect(themeRadio('system').checked).toBe(false);
+  });
+
+  it('appearance: offers small, default and large text in a labelled group, default first checked', () => {
+    const group = textSizeRadio('default').closest('a11y-radio-group');
+    expect(document.getElementById(group.getAttribute('aria-labelledby')).textContent).toBe('Text size (notes and to-dos)');
+    expect($$('input[name="text-size"]').map((input) => input.closest('label').textContent.trim())).toEqual(['Small', 'Default', 'Large']);
+    expect(textSizeRadio('default').checked).toBe(true);
+  });
+
+  it('appearance: saves the text size picked right away, keeping the focus on it', async () => {
+    toggle('Appearance').click();
+    textSizeRadio('large').focus();
+    await pickTextSize('large');
+    expect(settingsService.textSize).toBe('large');
+    expect(panel.fake.storage.local.data.get('settings:textSize')).toBe('large');
+    expect(document.activeElement).toBe(textSizeRadio('large'));
+    expect(panel.toasts).toEqual([]);
+  });
+
+  it('appearance: follows a text size picked in another window', async () => {
+    await panel.fake.storage.local.set({ 'settings:textSize': 'small' });
+    expect(textSizeRadio('small').checked).toBe(true);
+    expect(textSizeRadio('default').checked).toBe(false);
+  });
+
+  it('appearance: says when the text size couldn\'t be saved, and goes back to the one in use', async () => {
+    panel.fake.storage.local.failNextSet = new Error('Quota exceeded');
+    await silenceConsole('error', () => pickTextSize('small'));
+    expect(settingsService.textSize).toBe('default');
+    expect(textSizeRadio('default').checked).toBe(true);
+    expect(panel.toasts.at(-1).message).toContain('Couldn\'t change the text size.');
   });
 
   it('appearance: says when the theme couldn\'t be saved, and goes back to the one in use', async () => {

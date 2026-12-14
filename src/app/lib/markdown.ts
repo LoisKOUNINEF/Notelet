@@ -194,7 +194,8 @@ type Inline =
   // A link's text without its link, when its target isn't one to open.
   | { kind: 'label'; children: Inline[] }
   // A run of * or _ that may open or close emphasis; what's left of it renders as text.
-  | { kind: 'delimiter'; char: '*' | '_'; count: number; length: number; canOpen: boolean; canClose: boolean };
+  // `at`: where the run starts in the line, for emphasisSpans().
+  | { kind: 'delimiter'; char: '*' | '_'; at: number; count: number; length: number; canOpen: boolean; canClose: boolean };
 
 type Delimiter = Extract<Inline, { kind: 'delimiter' }>;
 
@@ -237,7 +238,7 @@ function linkAt(line: string, start: number): { textEnd: number; href: string; e
 }
 
 // A run of * or _ at `start`: which of opening and closing its neighbours allow.
-function delimiter(line: string, start: number, char: '*' | '_'): Delimiter {
+function delimiter(line: string, start: number, char: '*' | '_', base: number): Delimiter {
   let end = start;
   while (line[end] === char) end++;
   const before = line[start - 1] ?? ' ';
@@ -246,14 +247,16 @@ function delimiter(line: string, start: number, char: '*' | '_'): Delimiter {
   const right = !WHITESPACE.test(before) && (!PUNCTUATION.test(before) || WHITESPACE.test(after) || PUNCTUATION.test(after));
   // Inside a word (flanking on both sides), neither * nor _ formats: `5*3*2`, `file_name_v2`.
   return {
-    kind: 'delimiter', char, count: end - start, length: end - start,
+    kind: 'delimiter', char, at: base + start, count: end - start, length: end - start,
     canOpen: left && (!right || PUNCTUATION.test(before)),
     canClose: right && (!left || PUNCTUATION.test(after)),
   };
 }
 
 // One line's inline nodes, emphasis not resolved yet.
-function tokenize(line: string, links: boolean): Inline[] {
+// `base`: where `line` starts in the line it's from (a link's text), and `spans`, where emphasis
+// found in a link's text is listed (see emphasisSpans).
+function tokenize(line: string, links: boolean, base = 0, spans?: IEmphasisSpan[]): Inline[] {
   const nodes: Inline[] = [];
   let text = '';
   const push = (node: Inline): void => {
@@ -291,7 +294,7 @@ function tokenize(line: string, links: boolean): Inline[] {
       const link = linkAt(line, i) as { textEnd: number; href: string; end: number };
       const label = line.slice(i + 1, link.textEnd);
       if (label.trim()) {
-        const children = resolveEmphasis(tokenize(label, false));
+        const children = resolveEmphasis(tokenize(label, false, base + i + 1, spans), spans);
         push(SAFE_URL.test(link.href) ? { kind: 'link', href: link.href, children } : { kind: 'label', children });
         i = link.end;
       } else {
@@ -308,7 +311,7 @@ function tokenize(line: string, links: boolean): Inline[] {
         i++;
       }
     } else if (char === '*' || char === '_') {
-      const run = delimiter(line, i, char);
+      const run = delimiter(line, i, char, base);
       push(run);
       i += run.length;
     } else {
@@ -321,7 +324,7 @@ function tokenize(line: string, links: boolean): Inline[] {
 }
 
 // Pairs * and _ runs into <em> and <strong>, as CommonMark does (its "rule of 3" included).
-function resolveEmphasis(nodes: Inline[]): Inline[] {
+function resolveEmphasis(nodes: Inline[], spans?: IEmphasisSpan[]): Inline[] {
   for (let closer = 0; closer < nodes.length; closer++) {
     const close = nodes[closer] as Inline;
     if (close.kind !== 'delimiter' || !close.canClose) continue;
@@ -337,6 +340,10 @@ function resolveEmphasis(nodes: Inline[]): Inline[] {
       if (opener < 0) break;
       const open = nodes[opener] as Delimiter;
       const used = open.count >= 2 && close.count >= 2 ? 2 : 1;
+      // The opener's marks used are its last ones (next to the text), the closer's its first.
+      const openEnd = open.at + open.count;
+      const closeStart = close.at + close.length - close.count;
+      spans?.push({ kind: used === 2 ? 'strong' : 'em', openStart: openEnd - used, openEnd, closeStart, closeEnd: closeStart + used });
       open.count -= used;
       close.count -= used;
       const wrapped: Inline = { kind: used === 2 ? 'strong' : 'em', children: nodes.slice(opener + 1, closer) };
@@ -383,6 +390,49 @@ function plainNodes(nodes: Inline[]): string {
 }
 
 // --- Public ---------------------------------------------------------------------------------
+
+// One bold or italic span of a line, as offsets in it: its opening marks, then its closing ones.
+export interface IEmphasisSpan {
+  kind: 'em' | 'strong';
+  openStart: number;
+  openEnd: number;
+  closeStart: number;
+  closeEnd: number;
+}
+
+/**
+ * Where a line's bold and italic are, as the notes render it (the text of a list item, quote or
+ * heading, after its marker): for the toolbar's edits (lib/markdown-edit.ts), which check what
+ * they write renders as meant.
+ */
+export function emphasisSpans(line: string): IEmphasisSpan[] {
+  const spans: IEmphasisSpan[] = [];
+  resolveEmphasis(tokenize(line, true, 0, spans), spans);
+  return spans;
+}
+
+/**
+ * A line's text with its links and code marked, bold and italic left out (their marks too, once
+ * paired): lib/markdown-edit.ts checks an edit keeps it, so marks put in a link's address, or that
+ * break a link or code, are refused.
+ */
+export function inlineShape(line: string): string {
+  return shapeOf(parseInline(line));
+}
+
+function shapeOf(nodes: Inline[]): string {
+  return nodes.map((node) => {
+    switch (node.kind) {
+      case 'text': return node.text;
+      case 'delimiter': return node.char.repeat(node.count);
+      case 'code': return `\u0001code\u0002${node.text}\u0001`;
+      case 'em':
+      case 'strong': return shapeOf(node.children);
+      case 'label': return `\u0001label\u0002${shapeOf(node.children)}\u0001`;
+      case 'link': return `\u0001link\u0002${node.href}\u0002${shapeOf(node.children)}\u0001`;
+    }
+  }).join('');
+}
 
 // One line's inline Markdown (bold, italic, code, links), as a template.
 export function renderInline(line: string): Nutin.Template {

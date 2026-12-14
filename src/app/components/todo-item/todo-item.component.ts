@@ -115,6 +115,10 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     this._index = index;
     this._group = options.group;
     this._options = options;
+    // A new text size changes what fits on one line: measured again (only its width is watched).
+    this.listen('text-size-changed', () => {
+      if (!this.config.editing) this.fit();
+    });
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {

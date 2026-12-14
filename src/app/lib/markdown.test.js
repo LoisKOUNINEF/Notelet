@@ -1,4 +1,4 @@
-import { escapeMarkdown, portableMarkdown, renderInline, renderMarkdown, renderSummary, stripMarkdown } from '#root/dist/src/app/lib/markdown.js';
+import { emphasisSpans, escapeMarkdown, portableMarkdown, renderInline, renderMarkdown, renderSummary, stripMarkdown } from '#root/dist/src/app/lib/markdown.js';
 
 // The markup a template renders to, as the page would parse it.
 const markup = (template) => {
@@ -276,5 +276,18 @@ describe('markdown', () => {
     it('leaves plain text as it is', () => {
       expect(escapeMarkdown('Call back about the invoice, 3 p.m. #1')).toBe('Call back about the invoice, 3 p.m. #1');
     });
+  });
+});
+
+describe('emphasisSpans', () => {
+  it('gives where each bold and italic opens and closes, nested and in links too', () => {
+    expect(emphasisSpans('**a** b')).toEqual([{ kind: 'strong', openStart: 0, openEnd: 2, closeStart: 3, closeEnd: 5 }]);
+    // Bold inside, italic around, as rendered: <em><strong>.
+    expect(emphasisSpans('***x***')).toEqual([
+      { kind: 'strong', openStart: 1, openEnd: 3, closeStart: 4, closeEnd: 6 },
+      { kind: 'em', openStart: 0, openEnd: 1, closeStart: 6, closeEnd: 7 },
+    ]);
+    expect(emphasisSpans('[*a*](https://x.io)')).toEqual([{ kind: 'em', openStart: 1, openEnd: 2, closeStart: 3, closeEnd: 4 }]);
+    expect(emphasisSpans('`*a*` 5*3*2 \\*b*')).toEqual([]);
   });
 });

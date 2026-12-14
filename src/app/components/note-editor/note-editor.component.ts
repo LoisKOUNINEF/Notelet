@@ -8,13 +8,15 @@ import {
 import { announce } from 'a11y-elements/core';
 import { formKeys, isPlainEnter, lineField, requireElement, requireText } from '../../lib/dom.js';
 import { keepDraftsOf, setEditDraft } from '../../lib/drafts.js';
+import { formatKeys } from '../../lib/format-keys.js';
+import { tidyEmphasis } from '../../lib/markdown-edit.js';
 import {
   // @ts-ignore : function used in HTML template
   markdownCheatSheet,
-  toggleCheatSheet,
 } from '../../lib/markdown-help.js';
 import { submitShortcut } from '../../lib/platform.js';
 import { liveCount, statsText, textStats } from '../../lib/text-stats.js';
+import { FormatToolbarComponent } from '../format-toolbar/format-toolbar.component.js';
 
 // What an edit in progress holds, kept as a draft if the editor goes away unsaved.
 export interface INoteEditDraft {
@@ -78,6 +80,19 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
     this._closed = false;
   }
 
+  public override registerChildren(): Nutin.ComponentConfig[] {
+    const id = this._note.id;
+    return [{
+      selector: 'format-toolbar',
+      factory: (el) => new FormatToolbarComponent(el, {
+        id: `note-${id}`,
+        fieldId: `note-${id}-input`,
+        field: () => this.element.querySelector<HTMLTextAreaElement>('.note-editor__input'),
+        helpId: `note-${id}-markdown-help`,
+      }),
+    }];
+  }
+
   protected override onBeforeRender(): void {
     this._stopCounting();
     super.onBeforeRender();
@@ -110,6 +125,8 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
       ...lineField(requireElement<HTMLTextAreaElement>(this.element, '.note-editor__name'), { submitOn: 'ctrl-enter' }),
       ...formKeys(requireElement<HTMLFormElement>(this.element, 'form'), { onEscape: () => this._cancel() }),
     );
+    // Its formatting shortcuts, and Enter going on with a list (see the toolbar above it).
+    this.eventListeners.push(...formatKeys(this.textarea));
     const count = liveCount(this.textarea, requireElement(this.element, '.note-editor__count'));
     this.eventListeners.push(...count.listeners);
     this._stopCounting = count.stop;
@@ -140,7 +157,8 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
 
   // @ts-ignore : function used in HTML template
   private _save(): void {
-    const text = this.textarea.value.trim();
+    // Bold and italic marks typed with a space inside, which wouldn't render, tidied (see tidyEmphasis).
+    const text = tidyEmphasis(this.textarea.value).trim();
     // Nothing left to keep: deleting a note is its own action.
     if (!text) return;
     this._onSave(text, requireElement<HTMLTextAreaElement>(this.element, '.note-editor__name').value.trim());
@@ -150,9 +168,5 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
     this._onCancel();
   }
 
-  // @ts-ignore : function used in HTML template
-  private _toggleMarkdownHelp(toggle: HTMLElement): void {
-    toggleCheatSheet(toggle);
-  }
 
 }

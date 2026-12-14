@@ -178,6 +178,7 @@ declare namespace Nutin {
     "error_sync_too_large": [size: string | number, max: string | number];
     "error_sync_too_many_lists": [count: string | number, max: string | number];
     "error_sync_too_many_writes": [];
+    "error_text_size": [];
     "error_theme": [];
     "error_update_checklist": [label: string | number];
     "error_update_item": [label: string | number];
@@ -188,6 +189,22 @@ declare namespace Nutin {
     "ext_action_title": [];
     "ext_description": [];
     "ext_name": [];
+    "format_bold": [];
+    "format_bullets": [];
+    "format_example_item": [];
+    "format_example_text": [];
+    "format_heading": [];
+    "format_heading_large": [];
+    "format_heading_medium": [];
+    "format_heading_none": [];
+    "format_heading_small": [];
+    "format_help": [];
+    "format_italic": [];
+    "format_numbers": [];
+    "format_preview": [];
+    "format_toolbar_label": [];
+    "format_tooltip": [name: string | number, shortcut: string | number, example: string | number];
+    "format_tooltip_plain": [name: string | number, example: string | number];
     "help_basics": [];
     "help_basics_copy": [];
     "help_basics_download": [];
@@ -210,6 +227,7 @@ declare namespace Nutin {
     "help_find_sites": [];
     "help_markdown": [];
     "help_markdown_text": [];
+    "help_markdown_toolbar": [bold: string | number, italic: string | number, bullets: string | number, numbers: string | number];
     "help_reorder": [];
     "help_reorder_how": [];
     "help_reorder_order": [];
@@ -235,6 +253,7 @@ declare namespace Nutin {
     "key_alt": [];
     "key_ctrl": [];
     "key_enter": [];
+    "key_shift": [];
     "kind_tab_notes": [];
     "kind_tab_todos": [];
     "kind_tabs_label": [];
@@ -249,8 +268,8 @@ declare namespace Nutin {
     "markdown_example_link": [];
     "markdown_example_numbered": [];
     "markdown_example_quote": [];
+    "markdown_help_intro": [];
     "markdown_table_label": [columns: string | number];
-    "markdown_toggle": [];
     "menu_move_into_checklist": [];
     "menu_open_new_tab": [];
     "note_composer_blocked": [];
@@ -267,6 +286,8 @@ declare namespace Nutin {
     "notes_list_site": [];
     "page_unavailable_text": [];
     "page_unavailable_title": [];
+    "preview_empty": [];
+    "preview_label": [];
     "scope_location_page": [];
     "scope_location_site": [];
     "scope_tab_page": [];
@@ -301,6 +322,8 @@ declare namespace Nutin {
     "settings_storage_title": [];
     "settings_support_text": [];
     "settings_support_title": [];
+    "settings_text_size": [];
+    "settings_theme": [];
     "settings_title": [];
     "settings_zip_format": [];
     "settings_zip_format_hint": [];
@@ -330,6 +353,9 @@ declare namespace Nutin {
     "site_pages_toggle": [count: string | number];
     "size_kilobytes": [size: string | number];
     "stats_line": [words: string | number, characters: string | number];
+    "text_size_default": [];
+    "text_size_large": [];
+    "text_size_small": [];
     "theme_dark": [];
     "theme_light": [];
     "theme_system": [];

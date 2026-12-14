@@ -12,6 +12,8 @@ interface ISettings {
   sitesOrder: SitesOrder;
   // "Appearance": follow the device, or always light or dark.
   theme: ThemeName;
+  // "Text size": the notes' and to-dos' text, smaller or larger (see lib/text-size.ts).
+  textSize: TextSize;
   // "Copy notes as plain text": Copy leaves out their Markdown marks (see lib/plain-text.ts).
   copyPlainText: boolean;
   // "Files in a ZIP download": the format of each file in "Download as separate files (.zip)".
@@ -24,7 +26,7 @@ type SettingName = keyof ISettings;
 const SETTINGS_AREA: StorageAreaName = 'local';
 // Each setting is its own storage item (`settings:storageArea`...)
 const KEY_PREFIX = 'settings:';
-const DEFAULTS: ISettings = { storageArea: 'local', doneExpanded: false, contentKind: 'notes', sitesOrder: 'recent', theme: 'system', copyPlainText: false, zipFormat: 'md' };
+const DEFAULTS: ISettings = { storageArea: 'local', doneExpanded: false, contentKind: 'notes', sitesOrder: 'recent', theme: 'system', textSize: 'default', copyPlainText: false, zipFormat: 'md' };
 const NAMES = Object.keys(DEFAULTS) as SettingName[];
 
 // What each setting may hold: anything else stored (a hand edit, an older version) is ignored.
@@ -34,6 +36,7 @@ const VALID: { [N in SettingName]: (value: unknown) => value is ISettings[N] } =
   contentKind: (value): value is ScopeContentKind => value === 'notes' || value === 'todos',
   sitesOrder: (value): value is SitesOrder => value === 'recent' || value === 'oldest' || value === 'az' || value === 'za',
   theme: (value): value is ThemeName => value === 'system' || value === 'light' || value === 'dark',
+  textSize: (value): value is TextSize => value === 'small' || value === 'default' || value === 'large',
   copyPlainText: (value): value is boolean => typeof value === 'boolean',
   zipFormat: (value): value is TextFormat => value === 'md' || value === 'txt',
 };
@@ -70,6 +73,10 @@ export class SettingsService extends Service<SettingsService> {
 
   public get theme(): ThemeName {
     return this._settings.theme;
+  }
+
+  public get textSize(): TextSize {
+    return this._settings.textSize;
   }
 
   public get copyPlainText(): boolean {
@@ -122,6 +129,10 @@ export class SettingsService extends Service<SettingsService> {
 
   public setTheme(theme: ThemeName): Promise<void> {
     return this.save('theme', theme);
+  }
+
+  public setTextSize(textSize: TextSize): Promise<void> {
+    return this.save('textSize', textSize);
   }
 
   public setCopyPlainText(copyPlainText: boolean): Promise<void> {

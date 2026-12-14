@@ -147,21 +147,62 @@ describe('NoteComposerComponent', () => {
     expect((await scopeStoreService.load(KEYS)).page.notes.map((n) => n.text)).toEqual(['From the button']);
   });
 
+  it('has the formatting toolbar, disabled with the rest while the list is selecting', () => {
+    mount('page');
+    const buttons = () => $$('.note-composer .format-toolbar__button');
+    expect($('.note-composer a11y-toolbar').getAttribute('aria-controls')).toBe(input().id);
+    input().value = 'milk';
+    input().setSelectionRange(0, 4);
+    buttons()[0].click();
+    expect(input().value).toBe('**milk**');
+    composer.setSelecting(true);
+    expect(buttons().every((b) => b.matches(':disabled'))).toBe(true);
+    input().setSelectionRange(0, 8);
+    keydown(input(), 'b', { code: 'KeyB', ctrlKey: true });
+    expect(input().value).toBe('**milk**');
+  });
+
+  it('previews the text in place of the field, and is back to it once the note is added', async () => {
+    mount('page');
+    const preview = $('.note-composer .markdown-preview');
+    const toggle = $('.note-composer .format-toolbar__preview');
+    expect(preview.hidden).toBe(true);
+    expect(toggle.getAttribute('aria-controls')).toBe(preview.id);
+    typeInto(input(), '**Milk **and bread');
+    toggle.click();
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+    expect(input().hidden).toBe(true);
+    expect(preview.hidden).toBe(false);
+    // As it will be added: the space inside the marks tidied.
+    expect(preview.innerHTML).toBe('<p><strong>Milk</strong> and bread</p>');
+    expect($$('.note-composer .format-toolbar__format').every((b) => b.disabled)).toBe(true);
+    expect($('.note-composer .format-toolbar__help').disabled).toBe(false);
+    keydown(toggle, 'Enter', { ctrlKey: true });
+    await settle();
+    expect((await scopeStoreService.load(KEYS)).page.notes[0].text).toBe('**Milk** and bread');
+    expect(input().hidden).toBe(false);
+    expect(input().value).toBe('');
+    expect(preview.hidden).toBe(true);
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+  });
+
   it('is text only: lists of things to check off are checklists', () => {
     mount('page');
     expect($('.note-composer__checklist')).toBeFalsy();
     expect($('.checklist-field__input')).toBeFalsy();
-    expect($$('.note-composer button').map((b) => b.textContent)).toEqual(['Formatting', 'Add note']);
+    expect($$('.note-composer button:not(.format-toolbar__button)').map((b) => b.textContent)).toEqual(['Add note']);
+    expect($$('.note-composer .format-toolbar__button').map((b) => b.getAttribute('aria-label'))).toEqual(['Bold', 'Italic', 'Bulleted list', 'Numbered list', 'Heading', 'Preview', 'Formatting help']);
   });
 
   it('shows and hides the Markdown cheat sheet, in place, what\'s typed kept', () => {
     mount('page');
     typeInto(input(), 'Half written');
-    const toggle = $('.note-composer .markdown-toggle');
+    const toggle = $('.note-composer .format-toolbar__help');
     const sheet = () => document.getElementById(toggle.getAttribute('aria-controls'));
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(sheet().hidden).toBe(true);
     expect(sheet().querySelector('.markdown-help')).toBeTruthy();
+    expect(sheet().querySelector('.markdown-help__intro').textContent).toContain('shows once the note is added or saved');
 
     toggle.click();
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
