@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+### Features
+
+- A note's length, in words and characters: "12 words · 68 characters".
+  - Under the field while a note is written or edited, updated as you type. The composer shows it from the first character typed.
+  - Hovering a note shows its count in a tooltip, after a short delay.
+  - Counts the text as typed: characters as a reader sees them (an emoji is one), spaces included, line breaks not, Markdown marks included. Words are counted the language's way, so punctuation and marks such as `**` or `#` aren't words. A note's name isn't counted.
+  - Explained in Settings → Help ("Word and character count").
+
 ## 1.1.0
 
 ### Features

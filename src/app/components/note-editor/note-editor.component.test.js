@@ -1,6 +1,6 @@
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
-import { KEYS, keydown, settle, startPanel } from '../../testing/panel.js';
+import { KEYS, keydown, settle, startPanel, typeInto } from '../../testing/panel.js';
 import { refusesBlank } from '../../testing/fields.js';
 
 // Opened from its note's Edit button, in the panel.
@@ -152,6 +152,38 @@ describe('NoteEditorComponent', () => {
     await save();
     expect((await stored()).name).toBeFalsy();
     expect($('.note-item__name')).toBeFalsy();
+  });
+
+  it('shows the text\'s length beside the buttons, described with the field', () => {
+    const count = $('.note-editor__count');
+    expect(count.textContent).toBe('1 word · 4 characters');
+    expect(count.id).toBe(`note-${note.id}-count`);
+    expect(textarea().getAttribute('aria-describedby').split(' ')).toContain(count.id);
+    expect(count.getAttribute('aria-live')).toBe(null);
+    expect(count.nextElementSibling.matches('button[type="submit"]')).toBe(true);
+  });
+
+  it('counts as you type, in place: the field keeps its focus', () => {
+    useFakeTimers();
+    try {
+      const field = textarea();
+      field.focus();
+      typeInto(field, 'Trip to **Rome**\nand back');
+      runAllTimers();
+      expect($('.note-editor__count').textContent).toBe('5 words · 24 characters');
+      expect(textarea()).toBe(field);
+      expect(document.activeElement).toBe(field);
+    } finally {
+      useRealTimers();
+    }
+  });
+
+  it('counts a restored draft from the start', () => {
+    typeInto(textarea(), 'Trip to Rome');
+    $('#scope-tab-site').click();
+    $('#scope-tab-page').click();
+    expect(textarea().value).toBe('Trip to Rome');
+    expect($('.note-editor__count').textContent).toBe('3 words · 12 characters');
   });
 
   it('keeps an unsaved name as a draft across a tab switch', () => {

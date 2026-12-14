@@ -15,6 +15,14 @@ import {
   toggleCheatSheet,
 } from '../../lib/markdown-help.js';
 import { submitShortcut } from '../../lib/platform.js';
+import {
+  // @ts-ignore : function used in HTML template
+  statsText,
+  // @ts-ignore : function used in HTML template
+  textStats,
+  liveCount,
+  type ILiveCount,
+} from '../../lib/text-stats.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 
 export interface INoteComposerConfig {
@@ -26,13 +34,15 @@ interface INoteComposerView {
   label: string;
   // The Markdown cheat sheet's id: one composer per scope.
   helpId: string;
+  // The text's length: shown once something is typed (see liveCount).
+  countId: string;
   draft: string;
   // The note list is selecting notes: nothing can be added meanwhile (see setSelecting).
   blocked: boolean;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ label, helpId, draft, blocked }: INoteComposerView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ label, helpId, countId, draft, blocked }: INoteComposerView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Its text field: where the focus goes once a note leaves the list.
 export const NOTE_COMPOSER_INPUT = '.note-composer__input';
@@ -49,6 +59,7 @@ function hint(blocked: boolean): string {
 export class NoteComposerComponent extends Component<HTMLElement, INoteComposerView> {
   private _scope: NoteScope;
   private _key: string;
+  private _count: ILiveCount | null = null;
 
   constructor(mountTarget: HTMLElement, { scope, key }: INoteComposerConfig) {
     super({
@@ -57,6 +68,7 @@ export class NoteComposerComponent extends Component<HTMLElement, INoteComposerV
       config: {
         label: translate(scope === 'page' ? 'note_composer_label_page' : 'note_composer_label_site'),
         helpId: `note-composer-${scope}-markdown-help`,
+        countId: `note-composer-${scope}-count`,
         draft: getDraft(draftId(scope, key)),
         blocked: false,
       },
@@ -69,10 +81,23 @@ export class NoteComposerComponent extends Component<HTMLElement, INoteComposerV
     return requireElement(this.element, NOTE_COMPOSER_INPUT);
   }
 
+  protected override onBeforeRender(): void {
+    this._count?.stop();
+    super.onBeforeRender();
+  }
+
+  protected override onBeforeDestroy(): void {
+    this._count?.stop();
+    super.onBeforeDestroy();
+  }
+
   protected override onAfterRender(): void {
     super.onAfterRender();
     const input = this.input;
     requireText(input);
+    // Hidden while there's nothing to count: the composer stays quiet until it's used.
+    this._count = liveCount(input, requireElement(this.element, '.note-composer__count'), { hideWhenEmpty: true });
+    this.eventListeners.push(...this._count.listeners);
     const onInput = () => setDraft(draftId(this._scope, this._key), input.value);
     input.addEventListener('input', onInput);
     // Plain Enter adds a line; Ctrl/Cmd+Enter adds the note, from the button too.
@@ -102,11 +127,13 @@ export class NoteComposerComponent extends Component<HTMLElement, INoteComposerV
 
     // Ready for the next note right away; restored if the save fails.
     input.value = '';
+    this._count?.refresh();
     setDraft(draftId(this._scope, this._key), '');
     await runAction(noteMessage('error_add', { text }), () => scopeStoreService.addNote(this._scope, this._key, text), {
       focus: [NOTE_COMPOSER_INPUT],
       onError: () => {
         input.value = typed;
+        this._count?.refresh();
         setDraft(draftId(this._scope, this._key), typed);
       },
     });

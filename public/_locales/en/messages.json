@@ -1609,6 +1609,76 @@
       }
     }
   },
+  "count_words_one": {
+    "message": "$NUMBER$ word",
+    "description": "A note's word count, under the note field and in the note's tooltip. $NUMBER$ is the count as written in this language (\"1,204\"); $COUNT$ only picks the form and isn't shown.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "number": {
+        "content": "$2",
+        "example": "1"
+      }
+    }
+  },
+  "count_words_other": {
+    "message": "$NUMBER$ words",
+    "description": "A note's word count, under the note field and in the note's tooltip. $NUMBER$ is the count as written in this language (\"1,204\"); $COUNT$ only picks the form and isn't shown.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1204"
+      },
+      "number": {
+        "content": "$2",
+        "example": "1,204"
+      }
+    }
+  },
+  "count_characters_one": {
+    "message": "$NUMBER$ character",
+    "description": "A note's character count (spaces included, line breaks not), under the note field and in the note's tooltip. $NUMBER$ is the count as written in this language; $COUNT$ only picks the form and isn't shown.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "number": {
+        "content": "$2",
+        "example": "1"
+      }
+    }
+  },
+  "count_characters_other": {
+    "message": "$NUMBER$ characters",
+    "description": "A note's character count (spaces included, line breaks not), under the note field and in the note's tooltip. $NUMBER$ is the count as written in this language; $COUNT$ only picks the form and isn't shown.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "68"
+      },
+      "number": {
+        "content": "$2",
+        "example": "68"
+      }
+    }
+  },
+  "stats_line": {
+    "message": "$WORDS$ · $CHARACTERS$",
+    "description": "A note's length: its word count, then its character count (\"12 words · 68 characters\").",
+    "placeholders": {
+      "words": {
+        "content": "$1",
+        "example": "12 words"
+      },
+      "characters": {
+        "content": "$2",
+        "example": "68 characters"
+      }
+    }
+  },
   "count_todos_done_one": {
     "message": "$COUNT$ to-do done",
     "description": "How many to-dos a page has, when they're all done (\"Pages on this site\").",
@@ -3036,6 +3106,14 @@
   "help_markdown_text": {
     "message": "Notes understand a little Markdown: type the marks below and the note shows the formatting once saved. Line breaks and blank lines stay as you typed them, links open in a new tab, and a backslash before a mark keeps it as typed. Tables work too: a row of column names, then a line such as | --- | --- |, then one row per line. To-dos and checklists stay plain text.",
     "description": "Help paragraph, followed by the Markdown cheat sheet."
+  },
+  "help_count": {
+    "message": "Word and character count",
+    "description": "Title of a Help fold-out."
+  },
+  "help_count_text": {
+    "message": "While you write or edit a note, the count of its words and characters shows under the field. Hover a note to see its count. Everything you type counts, line breaks aside, including Markdown marks such as ** for bold or # for a heading.",
+    "description": "Help paragraph about the note length count."
   },
   "help_checklists": {
     "message": "Checklists",

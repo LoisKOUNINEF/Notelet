@@ -52,6 +52,73 @@ describe('NoteComposerComponent', () => {
     expect(hasRequestedFocus()).toBe(false);
   });
 
+  const count = () => $('.note-composer__count');
+  // Runs `test` with the frames the count waits for under control: `frame()` runs them.
+  const withFrames = async (test) => {
+    useFakeTimers();
+    try {
+      await test(() => runAllTimers());
+    } finally {
+      useRealTimers();
+    }
+  };
+
+  it('shows the text\'s length only once something is typed, described with the field', () => withFrames((frame) => {
+    mount('page');
+    expect(count().hidden).toBe(true);
+    expect(count().textContent).toBe('');
+    expect(count().id).toBe('note-composer-page-count');
+    expect(input().getAttribute('aria-describedby').split(' ')).toContain(count().id);
+
+    typeInto(input(), 'Buy milk');
+    frame();
+    expect(count().hidden).toBe(false);
+    expect(count().textContent).toBe('2 words · 8 characters');
+  }));
+
+  it('hides the length again once the note is added', async () => {
+    await withFrames((frame) => {
+      mount('page');
+      typeInto(input(), 'Buy milk');
+      frame();
+      $('button[type="submit"]').click();
+      expect(count().hidden).toBe(true);
+      expect(count().textContent).toBe('');
+    });
+    await settle();
+  });
+
+  it('counts the text given back after a failed save', async () => {
+    mount('page');
+    typeInto(input(), 'Keep me');
+    panel.fake.storage.local.failNextSet = new Error('Quota exceeded.');
+    $('button[type="submit"]').click();
+    await settle();
+    expect(input().value).toBe('Keep me');
+    expect(count().hidden).toBe(false);
+    expect(count().textContent).toBe('2 words · 7 characters');
+  });
+
+  it('counts a draft from the start', () => {
+    mount('page');
+    typeInto(input(), 'Unsent');
+    composer.destroy();
+    mount('page');
+    expect(count().hidden).toBe(false);
+    expect(count().textContent).toBe('1 word · 6 characters');
+    typeInto(input(), '');
+  });
+
+  it('keeps its length while the list is selecting', () => withFrames((frame) => {
+    mount('page');
+    typeInto(input(), 'Buy milk');
+    frame();
+    composer.setSelecting(true);
+    expect(count().textContent).toBe('2 words · 8 characters');
+    composer.setSelecting(false);
+    typeInto(input(), '');
+  }));
+
   it('starts from the draft left on the same scope and page', () => {
     mount('page');
     typeInto(input(), 'Unsent');

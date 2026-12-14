@@ -21,6 +21,14 @@
   gap: var(--space-3);
 }
 
+// The text's length, live (see liveCount): first, the rest of the row kept to the end.
+.note-composer__count {
+  margin: 0;
+  margin-inline-end: auto;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+}
+
 .note-composer__hint {
   color: var(--color-text-muted);
   font-size: 0.75rem;

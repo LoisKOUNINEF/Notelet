@@ -201,6 +201,8 @@ declare namespace Nutin {
     "help_checklists_empty": [];
     "help_checklists_move": [];
     "help_checklists_write": [];
+    "help_count": [];
+    "help_count_text": [];
     "help_drafts": [];
     "help_drafts_text": [];
     "help_find": [];
@@ -327,6 +329,7 @@ declare namespace Nutin {
     "site_pages_loading": [];
     "site_pages_toggle": [count: string | number];
     "size_kilobytes": [size: string | number];
+    "stats_line": [words: string | number, characters: string | number];
     "theme_dark": [];
     "theme_light": [];
     "theme_system": [];
@@ -387,10 +390,12 @@ declare namespace Nutin {
     "confirm_delete_site": [count: string | number, counts: string | number];
     "confirm_delete_site_notes": [count: string | number];
     "confirm_delete_site_todos": [count: string | number];
+    "count_characters": [count: string | number, number: string | number];
     "count_notes": [count: string | number];
     "count_open": [count: string | number];
     "count_todos": [count: string | number];
     "count_todos_done": [count: string | number];
+    "count_words": [count: string | number, number: string | number];
     "delete_everything_message": [count: string | number, counts: string | number];
     "delete_older_message": [count: string | number, counts: string | number, since: string | number];
     "delete_older_tooltip": [count: string | number, counts: string | number, since: string | number];

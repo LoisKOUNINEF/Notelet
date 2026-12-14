@@ -22,12 +22,14 @@ import {
   renderSummary,
 } from '../../lib/markdown.js';
 import { byData } from '../../lib/focus.js';
+import { removeOverlays } from '../../lib/overlays.js';
 import { noteText, type TextFormat } from '../../lib/plain-text.js';
 import {
   // @ts-ignore : function used in HTML template
   formatDateTime,
   formatTimeAgo,
 } from '../../lib/pipes.js';
+import { statsText, textStats } from '../../lib/text-stats.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
@@ -55,6 +57,8 @@ interface INoteItemView {
   // The list is selecting items: a checkbox replaces the actions (see ReorderableList).
   selecting: boolean;
   selected: boolean;
+  // Its length, in the tooltip shown on hovering its text (not while editing: the editor counts live).
+  stats: string;
 }
 
 // What the note list passes to each item, besides the note (see createCatalogComponents).
@@ -72,7 +76,7 @@ export interface INoteItemOptions {
 type NoteMenuAction = 'copy' | 'download-txt' | 'download-md' | 'move';
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ note, editing, edited, reorderable, name, canCollapse, collapsed, nameCollapsed, summary, more, selecting, selected }: INoteItemView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ note, editing, edited, reorderable, name, canCollapse, collapsed, nameCollapsed, summary, more, selecting, selected, stats }: INoteItemView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
  * One note: its name if it has one, its text, when it was last edited, and its actions (Edit,
@@ -127,6 +131,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
       name: noteLabel(note),
       selecting: options.selecting,
       selected: options.selecting && options.isSelected(note.id),
+      stats: editing || options.selecting ? '' : statsText(textStats(note.text)),
     };
   }
 
@@ -159,6 +164,8 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
   }
 
   protected override onBeforeRender(): void {
+    // The length tooltip is an overlay on <body> (see lib/overlays.ts).
+    removeOverlays(this.element, OVERLAYS);
     this._resizeObserver?.disconnect();
     this._stopFittingTables();
     super.onBeforeRender();
@@ -183,6 +190,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
   }
 
   protected override onBeforeDestroy(): void {
+    removeOverlays(this.element, OVERLAYS);
     this._resizeObserver?.disconnect();
     this._stopFittingTables();
     super.onBeforeDestroy();
@@ -336,6 +344,9 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     this.render();
   }
 }
+
+// The wrapper of its overlays: the length tooltip.
+const OVERLAYS = '.note-item__overlays';
 
 // A table's wrapper in the rendered text (see lib/markdown.ts).
 const TABLE = '.markdown__table';

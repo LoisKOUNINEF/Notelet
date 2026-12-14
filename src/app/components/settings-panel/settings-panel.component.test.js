@@ -70,6 +70,14 @@ describe('SettingsPanelComponent', () => {
     expect(section('Support Notelet').querySelector('.settings-panel__tip').textContent).toBe('Tip on Ko-fi');
   });
 
+  it('explains the word and character count in Help, right after formatting', () => {
+    const entries = [...section('Help').querySelectorAll('details')];
+    const index = entries.findIndex((details) => details.querySelector('summary').textContent === 'Word and character count');
+    expect(index).toBeGreaterThan(0);
+    expect(entries[index - 1].querySelector('summary').textContent).toBe('Formatting notes');
+    expect(entries[index].querySelector('p').textContent).toContain('including Markdown marks');
+  });
+
   it('explains the Markdown notes understand in Help, with its cheat sheet', () => {
     const entry = [...section('Help').querySelectorAll('details')].find((details) => details.querySelector('summary').textContent === 'Formatting notes');
     expect(entry).toBeTruthy();

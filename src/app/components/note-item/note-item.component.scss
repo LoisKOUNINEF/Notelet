@@ -136,3 +136,8 @@
 .note-item__summary--more::after {
   content: '…' / '';
 }
+
+// Holds the length tooltip until it moves to <body> (see lib/overlays.ts): no row of its own in the card's grid.
+.note-item__overlays {
+  display: contents;
+}

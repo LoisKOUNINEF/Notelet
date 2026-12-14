@@ -14,6 +14,7 @@ import {
   toggleCheatSheet,
 } from '../../lib/markdown-help.js';
 import { submitShortcut } from '../../lib/platform.js';
+import { liveCount, statsText, textStats } from '../../lib/text-stats.js';
 
 // What an edit in progress holds, kept as a draft if the editor goes away unsaved.
 export interface INoteEditDraft {
@@ -36,10 +37,12 @@ interface INoteEditorView {
   text: string;
   name: string;
   restored: boolean;
+  // The text's length when the editor opens; kept up to date in place (see liveCount).
+  count: string;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ id, text, name, restored }: INoteEditorView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ id, text, name, restored, count }: INoteEditorView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // A note in edit mode: its optional name and its text, in place of the note until saved or cancelled.
 export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView> {
@@ -52,11 +55,12 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
   private _closed = false;
   // Also kept when the panel closes (see keepDraftsOf).
   private readonly _stopKeeping = keepDraftsOf(() => this.saveDraft());
+  private _stopCounting: () => void = () => {};
 
   constructor(mountTarget: HTMLElement, { note, draft, onSave, onCancel }: INoteEditorConfig) {
     const text = draft?.text ?? note.text;
     const name = draft?.name ?? note.name ?? '';
-    super({ templateFn, mountTarget, config: { id: note.id, text, name, restored: !!draft } });
+    super({ templateFn, mountTarget, config: { id: note.id, text, name, restored: !!draft, count: statsText(textStats(text)) } });
     this._note = note;
     this._restored = !!draft;
     this._onSave = onSave;
@@ -74,7 +78,13 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
     this._closed = false;
   }
 
+  protected override onBeforeRender(): void {
+    this._stopCounting();
+    super.onBeforeRender();
+  }
+
   protected override onBeforeDestroy(): void {
+    this._stopCounting();
     this._stopKeeping();
     this.saveDraft();
     super.onBeforeDestroy();
@@ -100,6 +110,9 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
       ...lineField(requireElement<HTMLTextAreaElement>(this.element, '.note-editor__name'), { submitOn: 'ctrl-enter' }),
       ...formKeys(requireElement<HTMLFormElement>(this.element, 'form'), { onEscape: () => this._cancel() }),
     );
+    const count = liveCount(this.textarea, requireElement(this.element, '.note-editor__count'));
+    this.eventListeners.push(...count.listeners);
+    this._stopCounting = count.stop;
     if (this._restored && !this._announced) {
       this._announced = true;
       announce(translate('editor_restored'));

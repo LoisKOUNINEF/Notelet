@@ -33,4 +33,8 @@ ${nutinIf(editing, () => html`<div data-component="note-editor"></div>`).nutinEl
     <button class="button button--small button--danger note-item__delete" type="button" tabindex="0" aria-describedby="note-${note.id}-${note.name ? 'name' : collapsed ? 'summary' : 'text'}" data-event="click:_delete">${translate('button_delete')}</button>
     <span data-component="item-menu"></span>
   </div>`)}
-</div>`)}
+</div>
+${nutinIf(!selecting, () => html`
+<div class="note-item__overlays">
+  <a11y-tooltip anchor="note-${note.id}-content" placement="top-start" show-delay="600">${stats}</a11y-tooltip>
+</div>`)}`)}

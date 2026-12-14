@@ -895,3 +895,61 @@ describe('NoteItemComponent - folding', () => {
     expect(item(named).querySelector('.note-item__text')).toBeTruthy();
   });
 });
+
+describe('NoteItemComponent - length tooltip', () => {
+  let panel;
+  let sidebar;
+  let note;
+
+  const item = () => $(`[data-note-id="${note.id}"]`);
+  const tooltips = () => [...document.querySelectorAll('a11y-tooltip')].filter((tip) => tip.getAttribute('anchor') === `note-${note.id}-content`);
+
+  beforeEach(async () => {
+    panel = await startPanel();
+    note = await scopeStoreService.addNote('page', KEYS.page, 'Trip to **Rome**\nand back');
+    sidebar = new SidebarComponent('#app');
+    sidebar.render();
+    await settle();
+  });
+
+  afterEach(async () => {
+    sidebar.destroy();
+    await panel.stop();
+  });
+
+  it('shows the note\'s length on hovering its text, after a delay', () => {
+    expect(tooltips().length).toBe(1);
+    const [tip] = tooltips();
+    expect(tip.textContent.trim()).toBe('5 words · 24 characters');
+    expect(tip.getAttribute('placement')).toBe('top-start');
+    expect(tip.getAttribute('show-delay')).toBe('600');
+    expect(document.getElementById(`note-${note.id}-content`).closest('.note-item')).toBe(item());
+  });
+
+  it('has none while editing, and one again once the edit is over', () => {
+    item().querySelector('.note-item__edit').click();
+    expect(tooltips().length).toBe(0);
+    item().querySelector('.note-editor button[type="button"]').click();
+    expect(tooltips().length).toBe(1);
+  });
+
+  it('follows an edit of the text', async () => {
+    await scopeStoreService.update('notes', note, { text: 'Rome' });
+    await settle();
+    expect(tooltips().length).toBe(1);
+    expect(tooltips()[0].textContent.trim()).toBe('1 word · 4 characters');
+  });
+
+  it('has none while the list is selecting', async () => {
+    $('.note-list__select').click();
+    await settle();
+    expect(item().querySelector('.note-item__select-box')).toBeTruthy();
+    expect(tooltips().length).toBe(0);
+  });
+
+  it('goes away with its note', async () => {
+    await scopeStoreService.remove('notes', note);
+    await settle();
+    expect(tooltips().length).toBe(0);
+  });
+});
