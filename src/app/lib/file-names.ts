@@ -1,7 +1,8 @@
+import { translate } from '../../core/index.js';
 import { isChecklist } from '../services/scope-store/scope-items.js';
 import type { ISiteList } from '../services/scope-store/scope-store.service.js';
 import { firstLine, noteLine } from './labels.js';
-import { notesFileText, todosFileText, type TextFormat } from './plain-text.js';
+import { notesFileText, placesFileText, todosFileText, type IKindLabels, type IPlace, type TextFormat } from './plain-text.js';
 import { pageLabelOf } from './scope-keys.js';
 import { zip } from './zip.js';
 
@@ -101,10 +102,55 @@ export function siteZip(site: string, lists: ISiteList[], format: TextFormat, no
  * named after it, holding what its own ZIP holds (siteZip). `notelet-everything-YYYY-MM-DD.zip`.
  */
 export function everythingZip(sites: Map<string, ISiteList[]>, format: TextFormat, now: Date = new Date()): ITextFile {
-  const names = [...sites.keys()].sort((a, b) => a.localeCompare(b));
+  const names = sortedSites(sites);
   const folders = uniqueNames(names.map((site) => cleanName(site) || 'site'), false);
   const entries = names.flatMap((site, index) => siteEntries(sites.get(site) ?? [], format, now, `${folders[index]}/`));
   return archive(`notelet-everything-${localDate(now)}.zip`, entries);
+}
+
+/**
+ * Everything a site holds as one readable file ("Download as one file" in Manage by site): its own
+ * items, then each page's, under their labels ("example.com", "example.com/docs"), notes then
+ * to-dos (see placesFileText). `notelet-<site>-YYYY-MM-DD.md` (or `.txt`).
+ */
+export function siteFile(site: string, lists: ISiteList[], format: TextFormat, now: Date = new Date()): ITextFile {
+  return {
+    name: `notelet-${cleanName(site) || 'site'}-${localDate(now)}.${format}`,
+    data: placesFileText([{ title: null, places: placesOf(site, lists) }], format, kindLabels()),
+    type: TYPES[format],
+  };
+}
+
+// Every site's, in one file ("Download as one file" in Settings → Backup): a title per site, A to
+// Z, then what its own file holds. `notelet-everything-YYYY-MM-DD.md` (or `.txt`).
+export function everythingFile(sites: Map<string, ISiteList[]>, format: TextFormat, now: Date = new Date()): ITextFile {
+  const groups = sortedSites(sites).map((site) => ({ title: site, places: placesOf(site, sites.get(site) ?? []) }));
+  return {
+    name: `notelet-everything-${localDate(now)}.${format}`,
+    data: placesFileText(groups, format, kindLabels()),
+    type: TYPES[format],
+  };
+}
+
+function sortedSites(sites: Map<string, ISiteList[]>): string[] {
+  return [...sites.keys()].sort((a, b) => a.localeCompare(b));
+}
+
+// A site's lists as places, in their order (its own first, then its pages'), a page's notes and to-dos together.
+function placesOf(site: string, lists: ISiteList[]): IPlace[] {
+  const places = new Map<string, IPlace>();
+  for (const list of lists) {
+    const label = list.scope === 'site' ? site : `${site}${pageLabelOf(list.key)}`;
+    const place = places.get(`${list.scope}:${list.key}`) ?? { label, notes: [], todos: [] };
+    if (list.kind === 'notes') place.notes.push(...list.items);
+    else place.todos.push(...list.items);
+    places.set(`${list.scope}:${list.key}`, place);
+  }
+  return [...places.values()];
+}
+
+function kindLabels(): IKindLabels {
+  return { notes: translate('file_label_notes'), todos: translate('file_label_todos') };
 }
 
 // A site's files, under `prefix`: `notes/` then `todos/`, its own at their top, then a folder per page.

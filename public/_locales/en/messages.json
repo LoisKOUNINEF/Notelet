@@ -315,6 +315,10 @@
     "message": "Download",
     "description": "Menu item: downloads a note or to-do (or the selected ones, as one file) in the Format picked in Settings (settings_format): Markdown (.md) or plain text (.txt)."
   },
+  "action_download_one_file": {
+    "message": "Download as one file",
+    "description": "Selection-bar menu item: downloads the selected notes or to-dos as one file, in the Format setting (settings_format). Next to action_download_zip."
+  },
   "action_download_zip": {
     "message": "Download as separate files (.zip)",
     "description": "Selection-bar menu item: downloads the selected notes or to-dos as a ZIP archive holding one file per item. Keep \".zip\" as is."
@@ -2166,8 +2170,18 @@
     }
   },
   "site_menu_download_zip": {
-    "message": "Download all as .zip ($COUNT$)",
+    "message": "Download as separate files (.zip) ($COUNT$)",
     "description": "Menu item of a site: downloads its notes and to-dos (its pages' too) as a ZIP holding one file each. COUNT is how many. Keep \".zip\" as is.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "site_menu_download_file": {
+    "message": "Download as one file ($COUNT$)",
+    "description": "Menu item of a site: downloads its notes and to-dos (its pages' too) as one readable file, a heading per page, in the Format setting. COUNT is how many.",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -2601,17 +2615,17 @@
     "message": "Save every note and to-do in a file, or bring a saved file back. Importing adds to what's here and deletes nothing.",
     "description": "Text of Settings' Backup section, before Export and Import."
   },
-  "backup_download_text": {
-    "message": "Or save them as files to read elsewhere, a folder per site, in the Format picked under \"Copy and download\". These can't be imported.",
-    "description": "Text of Settings' Backup section, before \"Download everything (.zip)\" (button_download_everything). The quoted name is settings_copy_title."
-  },
   "button_export": {
     "message": "Export to a file",
     "description": "Button (Settings, Backup): downloads every note and to-do as a file."
   },
-  "button_download_everything": {
-    "message": "Download everything (.zip)",
-    "description": "Button (Settings, Backup): downloads every note and to-do as files in a ZIP, a folder per site, in the Format setting (settings_format). Not a backup: such a file can't be imported. Keep \".zip\" as is."
+  "button_download_one_file": {
+    "message": "Download as one file",
+    "description": "Button (Settings, Copy and download): downloads every note and to-do as one readable file, a heading per site and page, in the Format setting (settings_format). Not a backup: such a file can't be imported."
+  },
+  "button_download_separate_files": {
+    "message": "Download as separate files (.zip)",
+    "description": "Button (Settings, Copy and download): downloads every note and to-do as files in a ZIP, a folder per site, in the Format setting (settings_format). Not a backup: such a file can't be imported. Keep \".zip\" as is."
   },
   "toast_everything_downloading_one": {
     "message": "Downloading $COUNTS$ from 1 site as “$NAME$”.",
@@ -2659,7 +2673,7 @@
   },
   "backup_nothing": {
     "message": "No notes or to-dos yet.",
-    "description": "Tooltip of \"Export to a file\" and \"Download everything (.zip)\" (Settings, Backup), unavailable while nothing is stored."
+    "description": "Tooltip of \"Export to a file\" (Settings, Backup), \"Download as one file\" and \"Download as separate files (.zip)\" (Settings, Copy and download), unavailable while nothing is stored."
   },
   "toast_exported_one": {
     "message": "$COUNTS$ exported.",
@@ -2829,7 +2843,7 @@
   },
   "settings_copy_title": {
     "message": "Copy and download",
-    "description": "Title of a Settings section: the format of notes and to-dos copied to the clipboard and downloaded as files."
+    "description": "Title of a Settings section: the format of notes and to-dos copied to the clipboard and downloaded as files, and the downloads of every note and to-do (readable copies, not backups)."
   },
   "settings_format": {
     "message": "Format",
@@ -2846,6 +2860,14 @@
   "settings_format_hint": {
     "message": "Downloads use this format. \"Copy to clipboard\": with .txt, notes are copied without their Markdown marks.",
     "description": "Hint under settings_format. The quoted name is action_copy. Keep \".txt\" and \"- \" as is."
+  },
+  "download_label": {
+    "message": "Download everything",
+    "description": "Label (Settings, \"Copy and download\", after Format) of the group holding \"Download as one file\" and \"Download as separate files (.zip)\": every note and to-do, as readable files."
+  },
+  "download_text": {
+    "message": "Download every note and to-do in this format, to read elsewhere: as one file, or as separate files with a folder per site. They can't be imported: to keep a copy you can bring back, use \"Export to a file\" under \"Backup\".",
+    "description": "Text in Settings' \"Copy and download\" section, after the Format choice, before \"Download as one file\" and \"Download as separate files (.zip)\" (button_download_one_file, button_download_separate_files). The quoted names are button_export and settings_backup_title."
   },
   "settings_appearance_title": {
     "message": "Appearance",
@@ -3094,8 +3116,8 @@
     "description": "Help paragraph. The quoted names are action_copy, button_select, settings_format, settings_format_txt and settings_copy_title. Keep \"- \" as is."
   },
   "help_basics_download": {
-    "message": "\"Download\", in the same menu, saves it as a file, in the \"Format\" picked in Settings (\"Copy and download\"): Markdown (.md) or plain text (.txt). To download several as one file, select them, then pick \"Download\" in the \"⋯\" menu beside \"Delete\". \"Download as separate files (.zip)\", in that menu, saves one file per item, together in a ZIP, in the same format. A .txt file holds plain text, without Markdown marks. A .md file keeps them, for apps that read Markdown, and shows done to-dos checked (\"- [x] \").",
-    "description": "Help paragraph. The quoted names are action_download, settings_format, settings_copy_title, settings_format_md, settings_format_txt and action_download_zip. Keep \".txt\", \".md\", \"ZIP\" and \"- [x] \" as is."
+    "message": "\"Download\", in the same menu, saves it as a file, in the \"Format\" picked in Settings (\"Copy and download\"): Markdown (.md) or plain text (.txt). To download several as one file, select them, then pick \"Download as one file\" in the \"⋯\" menu beside \"Delete\". \"Download as separate files (.zip)\", in that menu, saves one file per item, together in a ZIP, in the same format. A .txt file holds plain text, without Markdown marks. A .md file keeps them, for apps that read Markdown, and shows done to-dos checked (\"- [x] \").",
+    "description": "Help paragraph. The quoted names are action_download, action_download_one_file, settings_format, settings_copy_title, settings_format_md, settings_format_txt and action_download_zip. Keep \".txt\", \".md\", \"ZIP\" and \"- [x] \" as is."
   },
   "markdown_table_label": {
     "message": "Table: $COLUMNS$",
@@ -3198,8 +3220,8 @@
     "description": "Help paragraph. The quoted names are scope_tab_site, site_pages_toggle and label_current."
   },
   "help_find_sites": {
-    "message": "For every site at once, \"Manage by site\" here in Settings lists each site with notes or to-dos. Its \"⋯\" menu can also download everything a site holds as a ZIP: one file per note or to-do, in a \"notes\" and a \"todos\" folder, with a folder for each page. To download every site at once, a folder each, use \"Download everything (.zip)\" under \"Backup\".",
-    "description": "Help paragraph. \"Manage by site\" is button_manage_sites. Keep \"ZIP\", \"notes\" and \"todos\" as is (they are folder names). \"Download everything (.zip)\" is button_download_everything, \"Backup\" settings_backup_title."
+    "message": "For every site at once, \"Manage by site\" here in Settings lists each site with notes or to-dos. Its \"⋯\" menu can also download everything a site holds: \"Download as one file\", a heading for each page, or \"Download as separate files (.zip)\", one file per note or to-do in a \"notes\" and a \"todos\" folder, with a folder for each page. To download every site at once, use the same two buttons under \"Copy and download\".",
+    "description": "Help paragraph. The quoted names are site_menu_download_file and site_menu_download_zip (without their count), and settings_copy_title. Keep \"notes\" and \"todos\" as is (folder names)."
   },
   "help_undo": {
     "message": "Deleted something by mistake?",
@@ -3492,5 +3514,13 @@
   "key_alt": {
     "message": "Alt",
     "description": "The Alt key's label as printed on keyboards in this language, in shortcut hints. Not used on macOS (⌥)."
+  },
+  "file_label_notes": {
+    "message": "Notes",
+    "description": "Label above a page's notes, inside a downloaded file holding a whole site or every site (\"Download as one file\")."
+  },
+  "file_label_todos": {
+    "message": "To-dos",
+    "description": "Label above a page's to-dos, inside a downloaded file holding a whole site or every site (\"Download as one file\")."
   }
 }

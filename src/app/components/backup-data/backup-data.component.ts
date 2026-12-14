@@ -8,9 +8,9 @@ import {
   translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/actions.js';
-import { downloadFile, downloadWithToast } from '../../lib/download.js';
+import { downloadFile } from '../../lib/download.js';
 import { failureMessage } from '../../lib/errors.js';
-import { everythingZip, localDate } from '../../lib/file-names.js';
+import { localDate } from '../../lib/file-names.js';
 import { countsText, countsTotal } from '../../lib/counts.js';
 import { renderKeepingFocus } from '../../lib/focus.js';
 import { removeOverlays } from '../../lib/overlays.js';
@@ -19,16 +19,15 @@ import { notifierService } from '../../services/notifier/notifier.service.js';
 import { MAX_BACKUP_SIZE } from '../../services/scope-store/backup.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 import { InvalidBackupError } from '../../services/scope-store/store-errors.js';
-import { settingsService } from '../../services/settings/settings.service.js';
 import { AppComponent } from '../base/app-component.js';
 
 interface IBackupDataView {
   // Exporting or importing, or the notes moving between storage areas: the buttons are disabled.
   busy: boolean;
-  // Counting the notes and to-dos: Export and Download everything are disabled.
+  // Counting the notes and to-dos: Export is disabled.
   loading: boolean;
-  // None stored: Export and Download everything are aria-disabled (still focusable), their
-  // tooltips say why, as Delete everything's (see delete-data).
+  // None stored: Export is aria-disabled (still focusable), its tooltip says why, as Delete
+  // everything's (see delete-data). Import stays usable.
   nothing: string | null;
 }
 
@@ -36,7 +35,7 @@ interface IBackupDataView {
 const templateFn = ({ busy, loading, nothing }: IBackupDataView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // The controls whose focus survives a re-render (busy or not), in fallback order.
-const FOCUSABLE = ['.backup-data__export', '.backup-data__import', '.backup-data__download-zip'];
+const FOCUSABLE = ['.backup-data__export', '.backup-data__import'];
 
 export class BackupDataComponent extends AppComponent<HTMLElement, IBackupDataView> {
   // Disabled from outside: the settings moving the notes to another storage area.
@@ -101,22 +100,6 @@ export class BackupDataComponent extends AppComponent<HTMLElement, IBackupDataVi
       if (counts.notes + counts.todos === 0) return;
       this._download(`notelet-${localDate(new Date())}.json`, JSON.stringify(backup, null, 2), 'application/json');
       notifierService.success(plural('toast_exported', countsTotal(counts), countsText(counts)));
-    });
-  }
-
-  // "Download everything (.zip)": every site's notes and to-dos as files, a folder per site, in
-  // the Format setting (see everythingZip). Not a backup: only Export's file can be imported.
-  // @ts-ignore : function used in HTML template
-  private async _downloadZip(): Promise<void> {
-    if (this.config.nothing) return;
-    await this.work(async () => {
-      const sites = await runAction(translate('error_download'), () => scopeStoreService.listAllSiteLists());
-      if (!sites) return;
-      const counts = { notes: 0, todos: 0 };
-      for (const lists of sites.values()) for (const list of lists) counts[list.kind] += list.items.length;
-      if (countsTotal(counts) === 0) return;
-      const file = everythingZip(sites, settingsService.format);
-      await downloadWithToast(file, plural('toast_everything_downloading', sites.size, countsText(counts), file.name));
     });
   }
 

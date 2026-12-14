@@ -1,4 +1,4 @@
-import { everythingZip, fileName, localDate, notesFile, notesZip, siteZip, todosFile, todosZip, uniqueNames } from '#root/dist/src/app/lib/file-names.js';
+import { everythingFile, everythingZip, fileName, siteFile, localDate, notesFile, notesZip, siteZip, todosFile, todosZip, uniqueNames } from '#root/dist/src/app/lib/file-names.js';
 import { readZip } from '../testing/unzip.js';
 import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
@@ -125,6 +125,18 @@ describe('file-names', () => {
     const entries = readZip(file.data);
     expect(entries.map((entry) => entry.name)).toEqual(['example.com/notes/Site.md', 'example.com/notes/a/Page.md', 'other.org/todos/Call.md']);
     expect(entries[2].text).toBe('- [ ] Call\n');
+  });
+
+  it('fits a named note\'s smallest heading under a site, a page and its name: "######"', () => {
+    const named = { ...note('# Large\n## Medium\n### Small', 'Plan') };
+    const sites = new Map([['example.com', [{ kind: 'notes', scope: 'page', key: 'https://example.com/a', items: [named] }]]]);
+    expect(everythingFile(sites, 'md', DAY).data).toBe("# example.com\n\n## example.com/a\n\n**Notes**\n\n### Plan\n\n#### Large\n\n##### Medium\n\n###### Small\n");
+    expect(siteFile('example.com', sites.get('example.com'), 'md', DAY).data).toBe("# example.com/a\n\n**Notes**\n\n## Plan\n\n### Large\n\n#### Medium\n\n##### Small\n");
+  });
+
+  it('escapes Markdown in site and page headings, and leaves out a kind a place has none of', () => {
+    const lists = [{ kind: 'todos', scope: 'page', key: 'https://example.com/a_b_c/#x', items: [todo('*Do*')] }];
+    expect(siteFile('example.com', lists, 'md', DAY).data).toBe("# example.com/a\\_b\\_c/\n\n**To-dos**\n\n- [ ] \\*Do\\*\n");
   });
 
   it('keeps sites whose folder names would clash apart', () => {

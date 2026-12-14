@@ -50,7 +50,7 @@ const templateFn = ({ count, moreLabel, moveBlockedHint, actions }: ISelectionBa
 /**
  * What a list's footer shows while items are being selected: how many, and what to do with them.
  * Always the same three buttons, in the order of a site's in "Manage by site": a "⋯" menu with
- * the other actions (Copy to clipboard, Download, Download as separate files (.zip), Mark as done for to-dos,
+ * the other actions (Copy to clipboard, Download as one file, Download as separate files (.zip), Mark as done for to-dos,
  * Move to the tab's other scope, in the items' menu order), Delete, and Cancel. The list keeps it while selecting and hands it each new count through update(),
  * which patches it in place: the focus stays on the checkbox that was just toggled.
  * The menu is an a11y-elements overlay, which moves itself to <body>: the bar removes it before
@@ -70,7 +70,7 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
         moveBlockedHint: bar.moveBlockedHint,
         actions: [
           { value: 'copy', label: translate('action_copy') },
-          { value: 'download', label: translate('action_download') },
+          { value: 'download', label: translate('action_download_one_file') },
           { value: 'download-zip', label: translate('action_download_zip') },
           ...(bar.onDone ? [{ value: 'mark-done' as const, label: translate('button_mark_done') }] : []),
           { value: 'move', label: translate(bar.target === 'site' ? 'action_move_to_site' : 'action_move_to_page') },

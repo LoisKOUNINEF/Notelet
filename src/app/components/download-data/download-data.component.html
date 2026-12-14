@@ -1,0 +1,13 @@
+<div class="download-data" role="group" aria-labelledby="download-data-label">
+  <p class="download-data__label" id="download-data-label">${translate('download_label')}</p>
+  <p class="download-data__text" id="download-data-text">${translate('download_text')}</p>
+  <div class="download-data__actions">
+    <button class="button download-data__file" id="download-data-file" type="button" tabindex="0" aria-describedby="download-data-text" ${nothing ? raw('aria-disabled="true"') : ''} ${busy || loading ? raw('disabled') : ''} data-event="click:_downloadFile">${translate('button_download_one_file')}</button>
+    <button class="button download-data__zip" id="download-data-zip" type="button" tabindex="0" aria-describedby="download-data-text" ${nothing ? raw('aria-disabled="true"') : ''} ${busy || loading ? raw('disabled') : ''} data-event="click:_downloadZip">${translate('button_download_separate_files')}</button>
+  </div>
+  <div class="download-data__overlays">
+    ${nutinIf(nothing !== null, () => html`
+    <a11y-tooltip anchor="download-data-file" placement="top">${nothing ?? ''}</a11y-tooltip>
+    <a11y-tooltip anchor="download-data-zip" placement="top">${nothing ?? ''}</a11y-tooltip>`)}
+  </div>
+</div>

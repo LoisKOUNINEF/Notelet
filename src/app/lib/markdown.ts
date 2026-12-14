@@ -552,9 +552,10 @@ function plainTable({ align, header, rows }: Extract<Block, { kind: 'table' }>, 
 }
 
 export interface IPortableOptions {
-  // The note has a name, written as the file's "# " heading: its own headings go one level down,
-  // as in the panel, where the name is the <h2> and "#" an <h3>.
-  shiftHeadings?: boolean;
+  // How many heading levels sit above the note in its file: its own headings go that many levels
+  // down. 1 for a named note, its name the file's "# " heading (as in the panel, where the name is
+  // the <h2> and "#" an <h3>); more in a file of several places (see placesFileText). Capped at "######".
+  headingDepth?: number;
 }
 
 /**
@@ -570,7 +571,7 @@ export interface IPortableOptions {
  * Left as differences: HTML (shown as typed here, rendered elsewhere), emphasis inside a word
  * ("5*3*2"), and a run of blank lines, which CommonMark makes one.
  */
-export function portableMarkdown(text: string, { shiftHeadings = false }: IPortableOptions = {}): string {
+export function portableMarkdown(text: string, { headingDepth = 0 }: IPortableOptions = {}): string {
   const out: Lines = [];
   let apart = true;
   for (const block of parseBlocks(text)) {
@@ -580,15 +581,15 @@ export function portableMarkdown(text: string, { shiftHeadings = false }: IPorta
       continue;
     }
     if (!apart) out.push('');
-    out.push(...portableBlock(block, shiftHeadings));
+    out.push(...portableBlock(block, headingDepth));
     apart = false;
   }
   return out.join('\n');
 }
 
-function portableBlock(block: Exclude<Block, { kind: 'gap' }>, shiftHeadings: boolean): Lines {
+function portableBlock(block: Exclude<Block, { kind: 'gap' }>, headingDepth: number): Lines {
   switch (block.kind) {
-    case 'heading': return [`${'#'.repeat(Math.min(block.level - (shiftHeadings ? 1 : 2), 6))} ${block.text.trim()}`];
+    case 'heading': return [`${'#'.repeat(Math.min(block.level - 2 + headingDepth, 6))} ${block.text.trim()}`];
     case 'rule': return ['---'];
     case 'code': {
       // Longer than any run of backticks starting one of its lines (a ```` fence may hold ```).

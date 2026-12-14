@@ -14,6 +14,7 @@ declare namespace Nutin {
     "a11y_reorder_picked_up": [];
     "action_copy": [];
     "action_download": [];
+    "action_download_one_file": [];
     "action_download_zip": [];
     "action_move_to_page": [];
     "action_move_to_site": [];
@@ -34,7 +35,6 @@ declare namespace Nutin {
     "age_since_3w": [];
     "age_since_6m": [];
     "announce_opened_new_tab": [name: string | number];
-    "backup_download_text": [];
     "backup_nothing": [];
     "backup_text": [];
     "button_add_checklist": [];
@@ -56,7 +56,8 @@ declare namespace Nutin {
     "button_delete_everything": [];
     "button_delete_everything_confirm": [];
     "button_delete_older": [];
-    "button_download_everything": [];
+    "button_download_one_file": [];
+    "button_download_separate_files": [];
     "button_edit": [];
     "button_export": [];
     "button_import": [];
@@ -105,6 +106,8 @@ declare namespace Nutin {
     "delete_older_message_unknown": [since: string | number];
     "delete_older_nothing": [age: string | number];
     "delete_older_title": [age: string | number];
+    "download_label": [];
+    "download_text": [];
     "edited": [];
     "editor_restored": [];
     "error_add_checklist": [label: string | number];
@@ -189,6 +192,8 @@ declare namespace Nutin {
     "ext_action_title": [];
     "ext_description": [];
     "ext_name": [];
+    "file_label_notes": [];
+    "file_label_todos": [];
     "format_bold": [];
     "format_bullets": [];
     "format_example_item": [];
@@ -360,6 +365,7 @@ declare namespace Nutin {
     "site_manager_loading": [];
     "site_manager_order": [];
     "site_manager_title": [];
+    "site_menu_download_file": [count: string | number];
     "site_menu_download_zip": [count: string | number];
     "site_menu_move_to_page": [count: string | number];
     "site_menu_move_to_site": [count: string | number];

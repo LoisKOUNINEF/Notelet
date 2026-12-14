@@ -5,13 +5,7 @@
     <button class="button backup-data__import" type="button" tabindex="0" ${busy ? raw('disabled') : ''} data-event="click:_pickFile">${translate('button_import')}</button>
     <input class="backup-data__file" type="file" accept="application/json,.json" tabindex="-1" aria-hidden="true" hidden data-event="change:_import:@target">
   </div>
-  <p class="backup-data__text" id="backup-data-download-text">${translate('backup_download_text')}</p>
-  <div class="backup-data__actions">
-    <button class="button backup-data__download-zip" id="backup-data-download-zip" type="button" tabindex="0" aria-describedby="backup-data-download-text" ${nothing ? raw('aria-disabled="true"') : ''} ${busy || loading ? raw('disabled') : ''} data-event="click:_downloadZip">${translate('button_download_everything')}</button>
-  </div>
   <div class="backup-data__overlays">
-    ${nutinIf(nothing !== null, () => html`
-    <a11y-tooltip anchor="backup-data-export" placement="top">${nothing ?? ''}</a11y-tooltip>
-    <a11y-tooltip anchor="backup-data-download-zip" placement="top">${nothing ?? ''}</a11y-tooltip>`)}
+    ${nutinIf(nothing !== null, () => html`<a11y-tooltip anchor="backup-data-export" placement="top">${nothing ?? ''}</a11y-tooltip>`)}
   </div>
 </div>

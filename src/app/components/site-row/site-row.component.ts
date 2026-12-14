@@ -9,7 +9,7 @@ import {
 import { announce } from 'a11y-elements/core';
 import { runAction } from '../../lib/actions.js';
 import { downloadWithToast } from '../../lib/download.js';
-import { siteZip } from '../../lib/file-names.js';
+import { siteFile, siteZip } from '../../lib/file-names.js';
 import { homeOf } from '../../lib/scope-keys.js';
 import { editOnClick } from '../../lib/card-click.js';
 import { countsText, countsTotal, type ICounts } from '../../lib/counts.js';
@@ -42,7 +42,7 @@ interface ISiteRowView {
   url: string;
 }
 
-type SiteMenuAction = 'open-tab' | 'move-site' | 'move-page' | 'download-zip';
+type SiteMenuAction = 'open-tab' | 'move-site' | 'move-page' | 'download-file' | 'download-zip';
 
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ site, counts, current, url }: ISiteRowView) => html`__TEMPLATE_PLACEHOLDER__`;
@@ -105,6 +105,7 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
       { value: 'open-tab', label: translate('menu_open_new_tab'), disabled: this.config.current },
       { value: 'move-site', label: translate('site_menu_move_to_site', all), disabled: !this._canMove },
       { value: 'move-page', label: translate('site_menu_move_to_page', all), disabled: !this._canMove },
+      { value: 'download-file', label: translate('site_menu_download_file', all) },
       { value: 'download-zip', label: translate('site_menu_download_zip', all) },
     ];
   }
@@ -114,7 +115,8 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
       case 'open-tab': void this.openInNewTab(); break;
       case 'move-site': void this.moveTo('site'); break;
       case 'move-page': void this.moveTo('page'); break;
-      case 'download-zip': void this.downloadAll(); break;
+      case 'download-file': void this.downloadAll('file'); break;
+      case 'download-zip': void this.downloadAll('zip'); break;
     }
   }
 
@@ -152,15 +154,16 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
     );
   }
 
-  // "Download all as .zip": everything on the site, its pages' included, one file each (see siteZip).
-  // Read when picked, as moveTo(): the counts in the toast are what the file holds.
-  private async downloadAll(): Promise<void> {
+  // Everything on the site, its pages' included, in the Format: one readable file (see siteFile),
+  // or one file each in a ZIP (see siteZip). Read when picked, as moveTo(): the counts in the toast
+  // are what the file holds.
+  private async downloadAll(as: 'file' | 'zip'): Promise<void> {
     const { site } = this._site;
     const lists = await runAction(translate('error_download'), () => scopeStoreService.listSiteLists(site));
     if (!lists || lists.length === 0) return;
     const counts = { notes: 0, todos: 0 };
     for (const list of lists) counts[list.kind] += list.items.length;
-    const file = siteZip(site, lists, settingsService.format);
+    const file = (as === 'file' ? siteFile : siteZip)(site, lists, settingsService.format);
     await downloadWithToast(file, plural('toast_site_downloading', countsTotal(counts), site, countsText(counts), file.name));
   }
 

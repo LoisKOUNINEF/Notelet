@@ -387,6 +387,13 @@ describe('SettingsPanelComponent', () => {
     expect(panel.toasts.at(-1).message).toContain('Couldn\'t save that setting.');
   });
 
+  it('puts the readable downloads in "Copy and download", after Format, and keeps Backup to export and import', () => {
+    const copy = section('Copy and download');
+    expect([...copy.querySelectorAll('button:not(.settings-panel__toggle)')].map((button) => button.textContent)).toEqual(['Download as one file', 'Download as separate files (.zip)']);
+    expect(copy.querySelector('#settings-format-hint').compareDocumentPosition(copy.querySelector('.download-data')) & window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect([...section('Backup').querySelectorAll('button:not(.settings-panel__toggle)')].map((button) => button.textContent)).toEqual(['Export to a file', 'Import a file…']);
+  });
+
   it('explains copying in Help', () => {
     const basics = [...section('Help').querySelectorAll('details')][0];
     expect(basics.textContent).toContain('"Copy to clipboard", in a note\'s or to-do\'s "⋯" menu, copies it');

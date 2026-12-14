@@ -259,7 +259,7 @@ describe('markdown', () => {
 
     it('keeps headings as typed, or one level down below a name', () => {
       expect(portableMarkdown('# One\n## Two\n#### Four')).toBe('# One\n\n## Two\n\n### Four');
-      expect(portableMarkdown('# One\n## Two', { shiftHeadings: true })).toBe('## One\n\n### Two');
+      expect(portableMarkdown('# One\n## Two', { headingDepth: 1 })).toBe('## One\n\n### Two');
     });
 
     it('keeps inline marks and blank lines as typed', () => {

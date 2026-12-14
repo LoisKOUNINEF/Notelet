@@ -33,6 +33,7 @@ import { settingsService } from '../../services/settings/settings.service.js';
 import { BackupDataComponent } from '../backup-data/backup-data.component.js';
 import { AppComponent } from '../base/app-component.js';
 import { DeleteDataComponent } from '../delete-data/delete-data.component.js';
+import { DownloadDataComponent } from '../download-data/download-data.component.js';
 
 interface IAreaOption {
   value: StorageAreaName;
@@ -144,6 +145,7 @@ export interface ISettingsPanelOptions {
 export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsPanelView> {
   private _deleteData: DeleteDataComponent | null = null;
   private _backupData: BackupDataComponent | null = null;
+  private _downloadData: DownloadDataComponent | null = null;
   private _onManageSites: () => void;
   private _open: Set<SettingsSection>;
 
@@ -168,6 +170,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
     return [
       { selector: 'delete-data', factory: (el) => (this._deleteData = new DeleteDataComponent(el)), keep: 'delete-data' },
       { selector: 'backup-data', factory: (el) => (this._backupData = new BackupDataComponent(el)), keep: 'backup-data' },
+      { selector: 'download-data', factory: (el) => (this._downloadData = new DownloadDataComponent(el)), keep: 'download-data' },
     ];
   }
 
@@ -175,6 +178,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
     super.onAfterRender();
     this._deleteData?.update({ busy: this.config.busy });
     this._backupData?.update({ busy: this.config.busy });
+    this._downloadData?.update({ busy: this.config.busy });
   }
 
   private static viewOf(busy: boolean, pending: StorageAreaName | null, open: Set<SettingsSection>): ISettingsPanelView {

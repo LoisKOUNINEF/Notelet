@@ -777,7 +777,7 @@ describe('TodoListComponent - selecting', () => {
       expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['⋯', 'Delete', 'Cancel']);
       expect($('.selection-bar__more').getAttribute('aria-label')).toBe('More actions for the selected to-dos');
       expect([...document.getElementById('selection-menu').querySelectorAll('[role="menuitem"]')].map((m) => m.textContent))
-        .toEqual(['Copy to clipboard', 'Download', 'Download as separate files (.zip)', 'Mark as done', 'Move to this site']);
+        .toEqual(['Copy to clipboard', 'Download as one file', 'Download as separate files (.zip)', 'Mark as done', 'Move to this site']);
       expect($('.selection-bar__more').disabled).toBe(true);
       box(byText('Done C')).click();
       box(byText('Open B')).click();

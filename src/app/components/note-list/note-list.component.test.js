@@ -332,7 +332,7 @@ describe('NoteListComponent - selecting', () => {
     expect(document.getElementById('selection-menu').getAttribute('anchor')).toBe($('.selection-bar__more').id);
     // Notes can't be done.
     expect([...document.getElementById('selection-menu').querySelectorAll('[role="menuitem"]')].map((m) => m.textContent))
-      .toEqual(['Copy to clipboard', 'Download', 'Download as separate files (.zip)', 'Move to this site']);
+      .toEqual(['Copy to clipboard', 'Download as one file', 'Download as separate files (.zip)', 'Move to this site']);
   });
 
   it('counts the selected notes in place, without re-rendering them', async () => {
