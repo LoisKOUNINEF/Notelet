@@ -86,6 +86,8 @@ describe('SiteRowComponent', () => {
   const fill = async () => {
     const groceries = await scopeStoreService.addNote('site', 'example.com', 'Milk');
     await scopeStoreService.update('notes', groceries, { name: 'Groceries' });
+    // A millisecond later at least, so newer: listed first, it keeps the plain name, the older one gets "(2)".
+    for (const start = Date.now(); Date.now() === start;);
     const again = await scopeStoreService.addNote('site', 'example.com', 'Bread');
     await scopeStoreService.update('notes', again, { name: 'groceries' });
     await scopeStoreService.addNote('page', 'https://example.com/docs/install?v=2', '# Setup\nRun it');
@@ -106,8 +108,8 @@ describe('SiteRowComponent', () => {
       expect((await downloads.files()).map(({ name, type }) => ({ name, type }))).toEqual([{ name, type: 'application/zip' }]);
       const entries = readZip((await downloads.bytes())[0]);
       expect(entries.map((entry) => entry.name)).toEqual([
-        'notes/Groceries.md',
-        'notes/groceries (2).md',
+        'notes/groceries.md',
+        'notes/Groceries (2).md',
         'notes/home/Home note.md',
         'notes/docs-install v=2/Setup.md',
         'todos/Call back.md',
@@ -128,7 +130,7 @@ describe('SiteRowComponent', () => {
       await fill();
       mount();
       await download();
-      expect(readZip((await downloads.bytes())[0]).map((entry) => entry.name)[0]).toBe('notes/Groceries.txt');
+      expect(readZip((await downloads.bytes())[0]).map((entry) => entry.name)[0]).toBe('notes/groceries.txt');
     } finally {
       uninstallFakeDownloads();
     }

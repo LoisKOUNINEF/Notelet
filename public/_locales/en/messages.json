@@ -3257,6 +3257,14 @@
     "message": "While you write or edit a note, the count of its words and characters shows under the field. Hover a note to see its count. Everything you type counts, line breaks aside, including Markdown marks such as ** for bold or # for a heading.",
     "description": "Help paragraph about the note length count."
   },
+  "help_search": {
+    "message": "Searching",
+    "description": "Settings → Help entry about the search screen."
+  },
+  "help_search_text": {
+    "message": "The magnifier at the top, or the / key, opens the search. Every word typed must be found, in any order; case and accents don't matter. It looks in this page's and site's notes and to-dos at first: \"Search in\" reaches the whole site or all sites, and the checkboxes leave out notes or to-dos. A result on this page opens its tab and shows the item; one elsewhere opens its page in the current tab (Ctrl or ⌘ + click: in a new tab).",
+    "description": "Settings → Help, \"Searching\"."
+  },
   "help_checklists": {
     "message": "Checklists",
     "description": "Title of a Help fold-out."
@@ -3408,6 +3416,178 @@
   "button_settings": {
     "message": "Settings",
     "description": "Name and tooltip of the top-right button that opens Settings."
+  },
+  "button_search": {
+    "message": "Search",
+    "description": "Header button opening the search screen (magnifier icon): its name, read by screen readers."
+  },
+  "button_search_tooltip": {
+    "message": "Search ($KEY$)",
+    "description": "Tooltip of the header's search button, with its keyboard shortcut (the slash key).",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "/"
+      }
+    }
+  },
+  "search_title": {
+    "message": "Search",
+    "description": "Heading of the search screen."
+  },
+  "search_field_label": {
+    "message": "Find in notes and to-dos",
+    "description": "Visible label of the search screen's text field, when both the Notes and To-dos checkboxes are checked."
+  },
+  "search_field_label_notes": {
+    "message": "Find in notes",
+    "description": "Visible label of the search screen's text field, when only the Notes checkbox is checked."
+  },
+  "search_field_label_todos": {
+    "message": "Find in to-dos",
+    "description": "Visible label of the search screen's text field, when only the To-dos checkbox is checked."
+  },
+  "search_field_label_none": {
+    "message": "Pick notes, to-dos or both",
+    "description": "Visible label of the search screen's text field, when neither the Notes nor the To-dos checkbox is checked."
+  },
+  "search_kind_notes": {
+    "message": "Notes",
+    "description": "Search screen checkbox: include notes in the results."
+  },
+  "search_kind_todos": {
+    "message": "To-dos",
+    "description": "Search screen checkbox: include to-dos and checklists in the results."
+  },
+  "search_kinds_label": {
+    "message": "Look in",
+    "description": "Name of the search screen's group of two checkboxes (Notes, To-dos), read by screen readers."
+  },
+  "search_reach_label": {
+    "message": "Search in",
+    "description": "Visible label of the search screen's dropdown: how far the search reaches (search_reach_here...)."
+  },
+  "search_reach_here": {
+    "message": "This page and site",
+    "description": "Search reach (default): the notes and to-dos of the active tab's page and of its site, as the panel's two tabs show them."
+  },
+  "search_reach_site": {
+    "message": "This whole site",
+    "description": "Search reach: the site's notes and to-dos, and those of every one of its pages."
+  },
+  "search_reach_all": {
+    "message": "All sites",
+    "description": "Search reach: every note and to-do, on every site."
+  },
+  "search_prompt": {
+    "message": "Type a word or two to find notes and to-dos.",
+    "description": "Search screen, before anything is typed."
+  },
+  "search_none": {
+    "message": "No matches.",
+    "description": "Search screen, when nothing holds every word typed."
+  },
+  "search_wider_site": {
+    "message": "Search the whole site",
+    "description": "Button under \"No matches.\": searches again on the whole site (search_reach_site)."
+  },
+  "search_wider_all": {
+    "message": "Search all sites",
+    "description": "Button under \"No matches.\": searches again on every site (search_reach_all)."
+  },
+  "count_results_one": {
+    "message": "$NUMBER$ result",
+    "description": "Number of search results, also announced to screen readers once typing pauses. $COUNT$ chooses the form and isn't shown.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "number": {
+        "content": "$2",
+        "example": "1"
+      }
+    }
+  },
+  "count_results_other": {
+    "message": "$NUMBER$ results",
+    "description": "Number of search results, also announced to screen readers once typing pauses. $COUNT$ chooses the form and isn't shown.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "120"
+      },
+      "number": {
+        "content": "$2",
+        "example": "120"
+      }
+    }
+  },
+  "search_group_page": {
+    "message": "This page",
+    "description": "Search results heading: those of the active tab's page."
+  },
+  "search_group_site": {
+    "message": "This site",
+    "description": "Search results heading: those kept for the active tab's whole site."
+  },
+  "search_group_other_site": {
+    "message": "Site · $SITE$",
+    "description": "Search results heading: those kept for another site as a whole (not one of its pages).",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "search_result_note": {
+    "message": "Note",
+    "description": "Kind of a search result."
+  },
+  "search_result_todo": {
+    "message": "To-do",
+    "description": "Kind of a search result."
+  },
+  "search_result_checklist": {
+    "message": "Checklist",
+    "description": "Kind of a search result."
+  },
+  "search_result_meta": {
+    "message": "$KIND$ · $AGE$",
+    "description": "Under a search result's title: its kind, then when it was last edited (\"Note · 2 days ago\").",
+    "placeholders": {
+      "kind": {
+        "content": "$1",
+        "example": "Note"
+      },
+      "age": {
+        "content": "$2",
+        "example": "2 days ago"
+      }
+    }
+  },
+  "search_result_meta_done": {
+    "message": "$KIND$ · Done · $AGE$",
+    "description": "Under a done to-do's or checklist's search result: its kind, that it's done, then when it was last edited.",
+    "placeholders": {
+      "kind": {
+        "content": "$1",
+        "example": "Checklist"
+      },
+      "age": {
+        "content": "$2",
+        "example": "2 days ago"
+      }
+    }
+  },
+  "search_more": {
+    "message": "Show more",
+    "description": "Button under the search results: shows the next ones."
+  },
+  "error_search_load": {
+    "message": "Couldn't load the notes and to-dos to search.",
+    "description": "Toast when the search screen can't read the stored notes."
   },
   "error_load_notes": {
     "message": "Couldn't load your notes.",

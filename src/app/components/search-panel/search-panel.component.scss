@@ -1,0 +1,39 @@
+.search-panel {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.search-panel__title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+// Kinds and reach on one row, wrapping in a narrow panel.
+.search-panel__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.search-panel__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+// Neither kind picked: an error, like a missing field's. The label (it asks for one) in the
+// error colour, the checkboxes ringed with it: an outline, so nothing around them moves.
+.search-panel[data-no-kind] {
+  .search-panel__label-text {
+    color: var(--color-danger);
+  }
+
+  .search-panel__kinds {
+    border-radius: var(--radius-small);
+    outline: 2px solid var(--color-danger);
+    outline-offset: 4px;
+  }
+}

@@ -84,6 +84,13 @@ describe('SettingsPanelComponent', () => {
     expect(entries[index].querySelector('p').textContent).toContain('including Markdown marks');
   });
 
+  it('explains searching in Help, after the count', () => {
+    const entries = [...section('Help').querySelectorAll('details')];
+    const index = entries.findIndex((details) => details.querySelector('summary').textContent === 'Searching');
+    expect(entries[index - 1].querySelector('summary').textContent).toBe('Word and character count');
+    expect(entries[index].querySelector('p').textContent).toContain('the / key');
+  });
+
   it('explains the Markdown notes understand in Help, with its cheat sheet', () => {
     const entry = [...section('Help').querySelectorAll('details')].find((details) => details.querySelector('summary').textContent === 'Formatting notes');
     expect(entry).toBeTruthy();

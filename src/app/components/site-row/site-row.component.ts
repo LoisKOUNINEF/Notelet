@@ -10,6 +10,7 @@ import { announce } from 'a11y-elements/core';
 import { runAction } from '../../lib/actions.js';
 import { downloadWithToast } from '../../lib/download.js';
 import { siteZip } from '../../lib/file-names.js';
+import { homeOf } from '../../lib/scope-keys.js';
 import { editOnClick } from '../../lib/card-click.js';
 import { countsText, countsTotal, type ICounts } from '../../lib/counts.js';
 import {
@@ -214,11 +215,6 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
   }
 }
 
-
-// A site key is a host without "www." or port: its home page, over https (sites redirect from there).
-function homeOf(site: string): string {
-  return `https://${site}/`;
-}
 
 function movedCounts({ notes, todos }: IMovedSite): ICounts {
   return { notes: notes.moved.length, todos: todos.moved.length };

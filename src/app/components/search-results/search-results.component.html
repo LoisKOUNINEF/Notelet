@@ -1,0 +1,21 @@
+${nutinIf(view.state === 'results', () => html`
+  <p class="search-results__count">${view.count}</p>
+  ${nutinFor(view.groups, (group) => html`
+  <section class="search-results__group">
+    <h3 class="search-results__heading">${group.heading}</h3>
+    <ul class="search-results__list">
+      ${nutinFor(group.results, (result) => html`
+      <li>
+        <button class="search-results__result" type="button" tabindex="0" data-index="${result.index}" data-event="click:_open:@dataset:index,@event">
+          <span class="search-results__title">${marked(result.title)}</span>
+          <span class="search-results__meta">${result.meta}</span>
+          ${nutinIf(result.excerpt !== null, () => html`<span class="search-results__excerpt">${marked(result.excerpt ?? [])}</span>`)}
+        </button>
+      </li>`)}
+    </ul>
+  </section>`)}
+  ${nutinIf(view.more, () => html`<button class="button button--small search-results__more" type="button" tabindex="0" data-event="click:_more">${translate('search_more')}</button>`)}
+`).nutinElse(() => html`
+  ${nutinIf(view.message !== '', () => html`<p class="search-results__message">${view.message}</p>`)}
+  ${nutinIf(view.wider !== null, () => html`<button class="button button--small search-results__wider" type="button" tabindex="0" data-event="click:_wider">${view.wider ?? ''}</button>`)}
+`)}

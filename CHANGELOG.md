@@ -19,7 +19,15 @@
   - The "Formatting" cheat sheet now opens from the "?" button at the end of the row, and starts by explaining that formatting is written with marks (Markdown) and shows once the note is added or saved.
   - A letter typed right after closing marks gets a space first, and spaces typed inside the marks on one side are moved out when the note is added or saved, so the formatting shows. Marks spaced on both sides, as in `7 * 3 * 2`, stay as typed.
   - Explained in Settings → Help → "Formatting notes".
-  - Settings → Appearance → "Text size": Small, Default or Large, for the notes' and to-dos' text and the fields they're written in. Buttons, tabs and hints keep their size. Fold arrows and wide tables adjust to the new size.
+
+- Search: the magnifier at the top of the panel (or the `/` key) finds notes, to-dos and checklists by their name, text or items.
+  - Every word typed, in any order, ignoring case and accents. Matches are highlighted, with a line of text around the first one.
+  - "Search in": Notes and / or To-dos, in this page and site (the default), the whole site, or all sites.
+  - Results are grouped by place: this page, this site, the site's other pages, then other sites. Matches in the title come first.
+  - A result on this page or site switches to its tab and focuses it, briefly highlighted. One elsewhere opens its page in the current tab. Ctrl/⌘+click or a middle click opens it in a new tab.
+  - Explained in Settings → Help ("Searching").
+
+- Settings → Appearance → "Text size": Small, Default or Large, for the notes' and to-dos' text and the fields they're written in. Buttons, tabs and hints keep their size. Fold arrows and wide tables adjust to the new size.
 
 ## 1.1.0
 

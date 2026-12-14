@@ -100,6 +100,11 @@ export function hostOf(pageKey: string): string | null {
   }
 }
 
+// A site key is a host without "www." or port: its home page, over https (sites redirect from there).
+export function homeOf(site: string): string {
+  return `https://${site}/`;
+}
+
 // The site a storage item belongs to.
 export function siteOf(storageItem: string): string | null {
   const [, scope, ...rest] = storageItem.split(':');
