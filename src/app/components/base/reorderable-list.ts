@@ -10,6 +10,7 @@ import type { TextFormat } from '../../lib/plain-text.js';
 import { keepUnchanged } from '../../lib/unchanged.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
+import { settingsService } from '../../services/settings/settings.service.js';
 import { countText, SelectionBarComponent } from '../selection-bar/selection-bar.component.js';
 import { AppComponent } from './app-component.js';
 
@@ -220,7 +221,7 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
         ...(markDone ? { onDone: () => void markDone() } : {}),
         onMove: () => void this.moveSelected(),
         onCopy: () => void this.copySelected(),
-        onDownload: (format) => void this.downloadSelected(format),
+        onDownload: () => void this.downloadSelected(settingsService.format),
         onDownloadZip: () => void this.downloadSelected('zip'),
         onCancel: () => this.stopSelecting([SELECT_BUTTON]),
       })),
@@ -312,7 +313,7 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
   }
 
   // One file, in the order shown, as for Copy. Selecting goes on, focus back on "⋯", as for Copy.
-  // "zip": one file per item, in a ZIP.
+  // "zip": one file per item, in a ZIP (in the Format setting too, see zipFile).
   private async downloadSelected(format: TextFormat | 'zip'): Promise<void> {
     const picked = this.selectedItems();
     if (picked.length === 0) return;

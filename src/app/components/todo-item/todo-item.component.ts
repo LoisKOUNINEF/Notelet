@@ -61,7 +61,7 @@ interface ITodoItemView {
   selected: boolean;
 }
 
-type TodoMenuAction = 'copy' | 'download-txt' | 'download-md' | 'mark-done' | 'mark-all-done' | 'move' | 'move-into-checklist';
+type TodoMenuAction = 'copy' | 'download' | 'mark-done' | 'mark-all-done' | 'move' | 'move-into-checklist';
 
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ todo, items, doneCount, editing, collapsed, reorderable, selecting, selected }: ITodoItemView) => html`__TEMPLATE_PLACEHOLDER__`;
@@ -206,8 +206,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
   private menuActions(): IMenuAction<TodoMenuAction>[] {
     const text: IMenuAction<TodoMenuAction>[] = [
       { value: 'copy', label: translate('action_copy') },
-      { value: 'download-txt', label: translate('action_download_txt') },
-      { value: 'download-md', label: translate('action_download_md') },
+      { value: 'download', label: translate('action_download') },
     ];
     if (this._todo.done) return text;
     const single = !isChecklist(this._todo);
@@ -222,8 +221,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
   private onMenuAction(action: TodoMenuAction): void {
     switch (action) {
       case 'copy': void copyWithToast(todoText(this._todo), todoMessage('toast_copied', this._todo)); break;
-      case 'download-txt': void downloadWithToast(todosFile([this._todo], 'txt')); break;
-      case 'download-md': void downloadWithToast(todosFile([this._todo], 'md')); break;
+      case 'download': void downloadWithToast(todosFile([this._todo], settingsService.format)); break;
       case 'mark-done': void this._toggle(true); break;
       case 'mark-all-done': void this.markAllDone(); break;
       case 'move': void this.move(); break;

@@ -116,7 +116,7 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
   }
 
   protected clipboardText(notes: INote[]): string {
-    return notesText(notes, { plainText: settingsService.copyPlainText });
+    return notesText(notes, { plainText: settingsService.format === 'txt' });
   }
 
   protected textFile(notes: INote[], format: TextFormat): ITextFile {
@@ -124,7 +124,7 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
   }
 
   protected zipFile(notes: INote[]): ITextFile {
-    return notesZip(notes, settingsService.zipFormat);
+    return notesZip(notes, settingsService.format);
   }
 
   // @ts-ignore : function used in HTML template

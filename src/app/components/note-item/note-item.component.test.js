@@ -1,3 +1,4 @@
+import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
 import { formatTimeAgo } from '#root/dist/src/app/lib/pipes.js';
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
@@ -467,7 +468,7 @@ describe('NoteItemComponent - actions menu', () => {
     const trigger = item().querySelector('.item-menu__trigger');
     expect(trigger.getAttribute('aria-label')).toBe('More actions for: Plain');
     expect(menu().getAttribute('anchor')).toBe(trigger.id);
-    expect(actions()).toEqual(['Copy', 'Download as .txt', 'Download as .md', 'Move to this site']);
+    expect(actions()).toEqual(['Copy to clipboard', 'Download', 'Move to this site']);
   });
 
   it('removes its menu with the note, and with edit mode', async () => {
@@ -522,7 +523,7 @@ describe('NoteItemComponent - copy', () => {
     await settle();
 
     expect(clipboard.texts).toEqual(['**Buy** milk\n- eggs']);
-    expect(panel.toasts.at(-1)).toEqual({ message: 'Note “Buy milk” copied.', type: 'success' });
+    expect(panel.toasts.at(-1)).toEqual({ message: 'Note “Buy milk” copied to the clipboard.', type: 'success' });
     // Nothing stored, nothing re-rendered.
     expect(set.callCount).toBe(0);
     set.restore();
@@ -538,11 +539,11 @@ describe('NoteItemComponent - copy', () => {
     await settle();
 
     expect(clipboard.text).toBe('Groceries\n\nMilk\nBread');
-    expect(panel.toasts.at(-1).message).toBe('Note “Groceries” copied.');
+    expect(panel.toasts.at(-1).message).toBe('Note “Groceries” copied to the clipboard.');
   });
 
-  it('leaves out the Markdown with "Copy notes as plain text" on', async () => {
-    await start({ copyPlainText: true });
+  it('leaves out the Markdown with Format .txt', async () => {
+    await start({ zipFormat: 'txt' });
     const note = await scopeStoreService.addNote('page', KEYS.page, '# Today\n**Buy** milk');
     await show();
     copy(note).click();
@@ -570,7 +571,11 @@ describe('NoteItemComponent - download', () => {
   let sidebar;
   let downloads;
 
-  const pick = (note, format) => document.getElementById(`note-${note.id}-menu`).querySelector(`[data-action="download-${format}"]`).click();
+  // "Download", with Format set first.
+  const pick = async (note, format) => {
+    await settingsService.setFormat(format);
+    document.getElementById(`note-${note.id}-menu`).querySelector('[data-action="download"]').click();
+  };
   const start = async (settings) => {
     panel = await startPanel({ settings });
     downloads = installFakeDownloads();
@@ -593,7 +598,8 @@ describe('NoteItemComponent - download', () => {
     await scopeStoreService.update('notes', note, { name: 'Groceries' });
     await show();
     const set = spyOn(panel.fake.storage.local, 'set');
-    pick(note, 'md');
+    // Format .md, the default: nothing to set first.
+    document.getElementById(`note-${note.id}-menu`).querySelector('[data-action="download"]').click();
     await settle();
 
     expect(await downloads.files()).toEqual([{ name: 'Groceries.md', type: 'text/markdown;charset=utf-8', text: '# Groceries\n\n## Aisle 1\n\nMilk\\\nBread\n' }]);
@@ -603,11 +609,11 @@ describe('NoteItemComponent - download', () => {
     set.restore();
   });
 
-  it('downloads a note as .txt without its Markdown, whatever "Copy notes as plain text" says', async () => {
-    await start({ copyPlainText: false });
+  it('downloads a note as .txt without its Markdown, with Format .txt', async () => {
+    await start();
     const note = await scopeStoreService.addNote('page', KEYS.page, '**Buy** milk: now\n- eggs');
     await show();
-    pick(note, 'txt');
+    await pick(note, 'txt');
     await settle();
 
     expect(await downloads.files()).toEqual([{ name: 'Buy milk now.txt', type: 'text/plain;charset=utf-8', text: 'Buy milk: now\n- eggs\n' }]);
@@ -619,7 +625,7 @@ describe('NoteItemComponent - download', () => {
     const note = await scopeStoreService.addNote('page', KEYS.page, 'Plain');
     await show();
     downloads.failNext = new Error('Out of memory.');
-    pick(note, 'txt');
+    await pick(note, 'txt');
     await settle();
 
     expect(await downloads.files()).toEqual([]);

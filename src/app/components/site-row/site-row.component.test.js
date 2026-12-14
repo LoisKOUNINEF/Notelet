@@ -126,7 +126,7 @@ describe('SiteRowComponent', () => {
   it('puts .txt files in the site\'s ZIP when Settings say so', async () => {
     const downloads = installFakeDownloads();
     try {
-      await settingsService.setZipFormat('txt');
+      await settingsService.setFormat('txt');
       await fill();
       mount();
       await download();

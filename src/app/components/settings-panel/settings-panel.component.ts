@@ -62,10 +62,8 @@ interface ISettingsPanelView {
   areas: IAreaOption[];
   themes: IThemeOption[];
   textSizes: ITextSizeOption[];
-  // "Copy notes as plain text" (see lib/plain-text.ts).
-  copyPlainText: boolean;
-  // "Files in a ZIP download": .md or .txt (see lib/file-names.ts).
-  zipFormats: IZipFormatOption[];
+  // "Format", of downloads and copied notes: .md or .txt (see lib/file-names.ts).
+  formats: IFormatOption[];
   busy: boolean;
   // The option picked but not applied yet.
   pending: StorageAreaName | null;
@@ -75,7 +73,7 @@ interface ISettingsPanelView {
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ open, areas, themes, textSizes, copyPlainText, zipFormats, busy, pending, browser, syncConfirm }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ open, areas, themes, textSizes, formats, busy, pending, browser, syncConfirm }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Where the focus goes when the settings open, and back from "Manage by site".
 export const SETTINGS_TITLE = '#settings-title';
@@ -114,15 +112,15 @@ const TEXT_SIZE_OPTIONS: { value: TextSize; label: Nutin.MessageKey }[] = [
   { value: 'large', label: 'text_size_large' },
 ];
 
-interface IZipFormatOption {
+interface IFormatOption {
   value: TextFormat;
   label: string;
   checked: boolean;
 }
 
-const ZIP_FORMAT_OPTIONS: { value: TextFormat; label: Nutin.MessageKey }[] = [
-  { value: 'md', label: 'settings_zip_format_md' },
-  { value: 'txt', label: 'settings_zip_format_txt' },
+const FORMAT_OPTIONS: { value: TextFormat; label: Nutin.MessageKey }[] = [
+  { value: 'md', label: 'settings_format_md' },
+  { value: 'txt', label: 'settings_format_txt' },
 ];
 
 function areaOptions(browser: BrowserName): Omit<IAreaOption, 'checked'>[] {
@@ -162,8 +160,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
     this.listen('settings-changed', () => {
       this.showTheme(settingsService.theme);
       this.showTextSize(settingsService.textSize);
-      this.showCopyPlainText(settingsService.copyPlainText);
-      this.showZipFormat(settingsService.zipFormat);
+      this.showFormat(settingsService.format);
     });
   }
 
@@ -193,8 +190,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
       areas: areaOptions(browser).map((area) => ({ ...area, checked: area.value === selected })),
       themes: THEME_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.theme })),
       textSizes: TEXT_SIZE_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.textSize })),
-      copyPlainText: settingsService.copyPlainText,
-      zipFormats: ZIP_FORMAT_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.zipFormat })),
+      formats: FORMAT_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.format })),
     };
   }
 
@@ -249,28 +245,16 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
   }
 
   // @ts-ignore : function used in HTML template
-  private async _setCopyPlainText(checked: boolean): Promise<void> {
-    await runAction(translate('error_save_setting'), () => settingsService.setCopyPlainText(checked), {
-      onError: () => { if (!this.isDestroyed) this.showCopyPlainText(settingsService.copyPlainText); },
-    });
-  }
-
-  private showCopyPlainText(checked: boolean): void {
-    const input = this.element.querySelector<HTMLInputElement>('input[name="copy-plain-text"]');
-    if (input) input.checked = checked;
-  }
-
-  // @ts-ignore : function used in HTML template
-  private async _setZipFormat(value: string): Promise<void> {
-    const format = ZIP_FORMAT_OPTIONS.find((option) => option.value === value)?.value;
+  private async _setFormat(value: string): Promise<void> {
+    const format = FORMAT_OPTIONS.find((option) => option.value === value)?.value;
     if (!format) return;
-    await runAction(translate('error_save_setting'), () => settingsService.setZipFormat(format), {
-      onError: () => { if (!this.isDestroyed) this.showZipFormat(settingsService.zipFormat); },
+    await runAction(translate('error_save_setting'), () => settingsService.setFormat(format), {
+      onError: () => { if (!this.isDestroyed) this.showFormat(settingsService.format); },
     });
   }
 
-  private showZipFormat(format: TextFormat): void {
-    for (const input of this.element.querySelectorAll<HTMLInputElement>('input[name="zip-format"]')) {
+  private showFormat(format: TextFormat): void {
+    for (const input of this.element.querySelectorAll<HTMLInputElement>('input[name="format"]')) {
       input.checked = input.value === format;
     }
   }

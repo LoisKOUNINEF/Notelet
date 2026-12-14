@@ -165,7 +165,7 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
     if (!lists || lists.length === 0) return;
     const counts = { notes: 0, todos: 0 };
     for (const list of lists) counts[list.kind] += list.items.length;
-    const file = siteZip(site, lists, settingsService.zipFormat);
+    const file = siteZip(site, lists, settingsService.format);
     await downloadWithToast(file, plural('toast_site_downloading', countsTotal(counts), site, countsText(counts), file.name));
   }
 

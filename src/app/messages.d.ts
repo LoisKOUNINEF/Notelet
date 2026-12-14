@@ -13,8 +13,7 @@ declare namespace Nutin {
     "a11y_reorder_moved_to": [];
     "a11y_reorder_picked_up": [];
     "action_copy": [];
-    "action_download_md": [];
-    "action_download_txt": [];
+    "action_download": [];
     "action_download_zip": [];
     "action_move_to_page": [];
     "action_move_to_site": [];
@@ -327,9 +326,11 @@ declare namespace Nutin {
     "selection_menu_label_todos": [];
     "settings_appearance_title": [];
     "settings_backup_title": [];
-    "settings_copy_plain_text": [];
-    "settings_copy_plain_text_hint": [];
     "settings_copy_title": [];
+    "settings_format": [];
+    "settings_format_hint": [];
+    "settings_format_md": [];
+    "settings_format_txt": [];
     "settings_help_title": [];
     "settings_manage_sites_label": [];
     "settings_manage_title": [];
@@ -355,10 +356,6 @@ declare namespace Nutin {
     "settings_text_size": [];
     "settings_theme": [];
     "settings_title": [];
-    "settings_zip_format": [];
-    "settings_zip_format_hint": [];
-    "settings_zip_format_md": [];
-    "settings_zip_format_txt": [];
     "site_manager_back": [];
     "site_manager_empty": [];
     "site_manager_list": [];

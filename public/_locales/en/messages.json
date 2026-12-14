@@ -308,16 +308,12 @@
     "description": "Button or menu item: moves a note or to-do (or the selected ones) from the \"This site\" tab to the current page."
   },
   "action_copy": {
-    "message": "Copy",
-    "description": "Button or menu item: copies a note or to-do (or the selected ones) to the clipboard, as text."
+    "message": "Copy to clipboard",
+    "description": "Menu item: copies a note or to-do (or the selected ones) to the clipboard, as text. Notes follow the Format setting (settings_format): .txt leaves out their Markdown marks."
   },
-  "action_download_txt": {
-    "message": "Download as .txt",
-    "description": "Menu item: downloads a note or to-do (or the selected ones) as a plain text file. Keep \".txt\" as is."
-  },
-  "action_download_md": {
-    "message": "Download as .md",
-    "description": "Menu item: downloads a note or to-do (or the selected ones) as a Markdown file. Keep \".md\" as is."
+  "action_download": {
+    "message": "Download",
+    "description": "Menu item: downloads a note or to-do (or the selected ones, as one file) in the Format picked in Settings (settings_format): Markdown (.md) or plain text (.txt)."
   },
   "action_download_zip": {
     "message": "Download as separate files (.zip)",
@@ -680,7 +676,7 @@
     }
   },
   "toast_copied_note": {
-    "message": "Note “$LABEL$” copied.",
+    "message": "Note “$LABEL$” copied to the clipboard.",
     "description": "Toast after copying a note to the clipboard. LABEL is its name or first line, cut short.",
     "placeholders": {
       "label": {
@@ -690,7 +686,7 @@
     }
   },
   "toast_copied_todo": {
-    "message": "To-do “$LABEL$” copied.",
+    "message": "To-do “$LABEL$” copied to the clipboard.",
     "description": "Toast after copying a single to-do to the clipboard. LABEL is its text, cut short.",
     "placeholders": {
       "label": {
@@ -700,7 +696,7 @@
     }
   },
   "toast_copied_checklist": {
-    "message": "Checklist “$LABEL$” copied.",
+    "message": "Checklist “$LABEL$” copied to the clipboard.",
     "description": "Toast after copying a checklist (its name and items) to the clipboard. LABEL is its name, cut short.",
     "placeholders": {
       "label": {
@@ -711,7 +707,7 @@
   },
   "toast_downloading": {
     "message": "Downloading “$NAME$”.",
-    "description": "Toast when a note or to-do is downloaded as a file, shown on the click (before any \"Save as\" dialog, so it mustn't say it's saved). NAME is the file name, with its .txt or .md extension.",
+    "description": "Toast when a note or to-do is downloaded as a file, shown on the click (before any \"Save as\" dialog, so it mustn't say it's saved). NAME is the file name, with its .txt or .md extension (from the Format setting).",
     "placeholders": {
       "name": {
         "content": "$1",
@@ -996,7 +992,7 @@
     }
   },
   "toast_notes_copied_one": {
-    "message": "$COUNT$ note copied.",
+    "message": "$COUNT$ note copied to the clipboard.",
     "description": "Toast after copying the selected notes to the clipboard.",
     "placeholders": {
       "count": {
@@ -1006,7 +1002,7 @@
     }
   },
   "toast_notes_copied_other": {
-    "message": "$COUNT$ notes copied.",
+    "message": "$COUNT$ notes copied to the clipboard.",
     "description": "Toast after copying the selected notes to the clipboard.",
     "placeholders": {
       "count": {
@@ -1151,7 +1147,7 @@
   },
   "error_save_setting": {
     "message": "Couldn't save that setting.",
-    "description": "Failed to save a setting: whether the done to-dos are folded, \"Copy notes as plain text\", or the format of the files in a ZIP download."
+    "description": "Failed to save a setting: whether the done to-dos are folded, the text size, or the Format of downloads and copies."
   },
   "toast_todos_deleted_one": {
     "message": "$COUNT$ to-do deleted.",
@@ -1254,7 +1250,7 @@
     }
   },
   "toast_todos_copied_one": {
-    "message": "$COUNT$ to-do copied.",
+    "message": "$COUNT$ to-do copied to the clipboard.",
     "description": "Toast after copying the selected to-dos to the clipboard.",
     "placeholders": {
       "count": {
@@ -1264,7 +1260,7 @@
     }
   },
   "toast_todos_copied_other": {
-    "message": "$COUNT$ to-dos copied.",
+    "message": "$COUNT$ to-dos copied to the clipboard.",
     "description": "Toast after copying the selected to-dos to the clipboard.",
     "placeholders": {
       "count": {
@@ -2933,31 +2929,23 @@
   },
   "settings_copy_title": {
     "message": "Copy and download",
-    "description": "Title of a Settings section: options for copying notes and to-dos as text, and for downloading them as files."
+    "description": "Title of a Settings section: the format of notes and to-dos copied to the clipboard and downloaded as files."
   },
-  "settings_copy_plain_text": {
-    "message": "Copy notes as plain text",
-    "description": "Settings checkbox: \"Copy\" leaves out the Markdown marks of notes."
+  "settings_format": {
+    "message": "Format",
+    "description": "Label of a Settings radio group (section settings_copy_title): the format of downloaded files, and whether copied notes keep their Markdown marks."
   },
-  "settings_copy_plain_text_hint": {
-    "message": "Leaves out the formatting marks (**, #, >…). Unchecked, notes are copied as you typed them, which apps that understand Markdown paste formatted. To-dos are always copied as a list.",
-    "description": "Hint under settings_copy_plain_text."
-  },
-  "settings_zip_format": {
-    "message": "Files in a ZIP download",
-    "description": "Label of a Settings radio group: the format of the files in \"Download as separate files (.zip)\" (action_download_zip)."
-  },
-  "settings_zip_format_md": {
+  "settings_format_md": {
     "message": "Markdown (.md)",
-    "description": "Option of settings_zip_format. Keep \".md\" as is."
+    "description": "Option of settings_format. Keep \".md\" as is."
   },
-  "settings_zip_format_txt": {
+  "settings_format_txt": {
     "message": "Plain text (.txt)",
-    "description": "Option of settings_zip_format. Keep \".txt\" as is."
+    "description": "Option of settings_format. Keep \".txt\" as is."
   },
-  "settings_zip_format_hint": {
-    "message": "\"Download as separate files (.zip)\", in Select mode's \"⋯\" menu, saves one file per note or to-do, in this format.",
-    "description": "Hint under settings_zip_format. The quoted name is action_download_zip."
+  "settings_format_hint": {
+    "message": "Downloads use this format. \"Copy to clipboard\": with .txt, notes are copied without their Markdown marks.",
+    "description": "Hint under settings_format. The quoted name is action_copy. Keep \".txt\" and \"- \" as is."
   },
   "settings_appearance_title": {
     "message": "Appearance",
@@ -3202,12 +3190,12 @@
     "description": "Help paragraph. The quoted names are action_move_to_site and action_move_to_page."
   },
   "help_basics_copy": {
-    "message": "\"Copy\", in a note's or to-do's \"⋯\" menu, puts it on the clipboard. To copy several, press \"Select\", check them, then pick \"Copy\" in the \"⋯\" menu beside \"Delete\". To-dos are copied as a list, a \"- \" before each one and a checklist's items under its name, which most apps paste as a real list. Notes are copied as you typed them, Markdown included, unless \"Copy notes as plain text\" is checked in Settings (\"Copy and download\").",
-    "description": "Help paragraph. The quoted names are action_copy, button_select, settings_copy_plain_text and settings_copy_title. Keep \"- \" as is."
+    "message": "\"Copy to clipboard\", in a note's or to-do's \"⋯\" menu, copies it so you can paste it elsewhere. To copy several, press \"Select\", check them, then pick \"Copy to clipboard\" in the \"⋯\" menu beside \"Delete\". To-dos are copied as a list, a \"- \" before each one and a checklist's items under its name, which most apps paste as a real list. Notes are copied as you typed them, Markdown included, or as plain text if \"Format\" is \"Plain text (.txt)\" in Settings (\"Copy and download\").",
+    "description": "Help paragraph. The quoted names are action_copy, button_select, settings_format, settings_format_txt and settings_copy_title. Keep \"- \" as is."
   },
   "help_basics_download": {
-    "message": "\"Download as .txt\" and \"Download as .md\", in the same menu, save it as a file. To download several as one file, select them, then pick a format in the \"⋯\" menu beside \"Delete\". \"Download as separate files (.zip)\", in that menu, saves one file per item, together in a ZIP: .md files, or .txt files if picked in Settings (\"Copy and download\"). A .txt file holds plain text, without Markdown marks. A .md file keeps them, for apps that read Markdown, and shows done to-dos checked (\"- [x] \").",
-    "description": "Help paragraph. The quoted names are action_download_txt, action_download_md, action_download_zip and settings_copy_title. Keep \".txt\", \".md\", \"ZIP\" and \"- [x] \" as is."
+    "message": "\"Download\", in the same menu, saves it as a file, in the \"Format\" picked in Settings (\"Copy and download\"): Markdown (.md) or plain text (.txt). To download several as one file, select them, then pick \"Download\" in the \"⋯\" menu beside \"Delete\". \"Download as separate files (.zip)\", in that menu, saves one file per item, together in a ZIP, in the same format. A .txt file holds plain text, without Markdown marks. A .md file keeps them, for apps that read Markdown, and shows done to-dos checked (\"- [x] \").",
+    "description": "Help paragraph. The quoted names are action_download, settings_format, settings_copy_title, settings_format_md, settings_format_txt and action_download_zip. Keep \".txt\", \".md\", \"ZIP\" and \"- [x] \" as is."
   },
   "markdown_table_label": {
     "message": "Table: $COLUMNS$",

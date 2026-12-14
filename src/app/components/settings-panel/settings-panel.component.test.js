@@ -31,12 +31,6 @@ describe('SettingsPanelComponent', () => {
     textSizeRadio(value).dispatchEvent(new window.Event('change', { bubbles: true }));
     await settle();
   };
-  const copyBox = () => $('input[name="copy-plain-text"]');
-  const checkCopy = async (checked) => {
-    copyBox().checked = checked;
-    copyBox().dispatchEvent(new window.Event('change', { bubbles: true }));
-    await settle();
-  };
   const pickTheme = async (value) => {
     themeRadio(value).checked = true;
     themeRadio(value).dispatchEvent(new window.Event('change', { bubbles: true }));
@@ -353,86 +347,54 @@ describe('SettingsPanelComponent', () => {
     });
   });
 
-  it('copy: offers "Copy notes as plain text", unchecked, described by its hint', () => {
-    const box = copyBox();
-    expect(section('Copy and download').contains(box)).toBe(true);
-    expect(box.closest('a11y-checkbox').getAttribute('label')).toBe('Copy notes as plain text');
-    expect(box.checked).toBe(false);
-    expect(document.getElementById(box.getAttribute('aria-describedby')).textContent).toContain('formatting marks');
-  });
-
-  it('copy: saves "Copy notes as plain text" right away, keeping the focus on it', async () => {
-    toggle('Copy and download').click();
-    copyBox().focus();
-    await checkCopy(true);
-
-    expect(settingsService.copyPlainText).toBe(true);
-    expect(panel.fake.storage.local.data.get('settings:copyPlainText')).toBe(true);
-    expect(document.activeElement).toBe(copyBox());
-    expect(panel.toasts).toEqual([]);
-  });
-
-  it('copy: follows "Copy notes as plain text" changed in another window', async () => {
-    await panel.fake.storage.local.set({ 'settings:copyPlainText': true });
-    expect(copyBox().checked).toBe(true);
-  });
-
-  it('copy: says when "Copy notes as plain text" couldn\'t be saved, and unchecks it again', async () => {
-    panel.fake.storage.local.failNextSet = new Error('Quota exceeded');
-    await silenceConsole('error', () => checkCopy(true));
-
-    expect(settingsService.copyPlainText).toBe(false);
-    expect(copyBox().checked).toBe(false);
-    expect(panel.toasts.at(-1).type).toBe('error');
-    expect(panel.toasts.at(-1).message).toContain('Couldn\'t save that setting.');
-  });
-
-  const zipRadio = (value) => $(`input[name="zip-format"][value="${value}"]`);
-  const pickZip = async (value) => {
-    zipRadio(value).checked = true;
-    zipRadio(value).dispatchEvent(new window.Event('change', { bubbles: true }));
+  const formatRadio = (value) => $(`input[name="format"][value="${value}"]`);
+  const pickFormat = async (value) => {
+    formatRadio(value).checked = true;
+    formatRadio(value).dispatchEvent(new window.Event('change', { bubbles: true }));
     await settle();
   };
 
-  it('zip: offers the format of the files in a ZIP download, .md by default, in a labelled group', () => {
-    const group = zipRadio('md').closest('a11y-radio-group');
+  it('format: offers the format of downloads and copies, .md by default, in a labelled group with its note', () => {
+    expect($('input[name="copy-plain-text"]')).toBeFalsy();
+    const group = formatRadio('md').closest('a11y-radio-group');
     expect(section('Copy and download').contains(group)).toBe(true);
-    expect(document.getElementById(group.getAttribute('aria-labelledby')).textContent).toBe('Files in a ZIP download');
-    expect($$('input[name="zip-format"]').map((input) => input.closest('label').textContent.trim())).toEqual(['Markdown (.md)', 'Plain text (.txt)']);
-    expect(zipRadio('md').checked).toBe(true);
+    expect(document.getElementById(group.getAttribute('aria-labelledby')).textContent).toBe('Format');
+    expect(document.getElementById(group.getAttribute('aria-describedby')).textContent).toContain('"Copy to clipboard"');
+    expect($$('input[name="format"]').map((input) => input.closest('label').textContent.trim())).toEqual(['Markdown (.md)', 'Plain text (.txt)']);
+    expect(formatRadio('md').checked).toBe(true);
   });
 
-  it('zip: saves the format right away, keeping the focus on it', async () => {
+  it('format: saves it right away, keeping the focus on it', async () => {
     toggle('Copy and download').click();
-    zipRadio('txt').focus();
-    await pickZip('txt');
-    expect(settingsService.zipFormat).toBe('txt');
+    formatRadio('txt').focus();
+    await pickFormat('txt');
+    expect(settingsService.format).toBe('txt');
     expect(panel.fake.storage.local.data.get('settings:zipFormat')).toBe('txt');
-    expect(document.activeElement).toBe(zipRadio('txt'));
+    expect(document.activeElement).toBe(formatRadio('txt'));
   });
 
-  it('zip: follows the format changed in another window', async () => {
+  it('format: follows it changed in another window', async () => {
     await panel.fake.storage.local.set({ 'settings:zipFormat': 'txt' });
-    expect(zipRadio('txt').checked).toBe(true);
-    expect(zipRadio('md').checked).toBe(false);
+    expect(formatRadio('txt').checked).toBe(true);
+    expect(formatRadio('md').checked).toBe(false);
   });
 
-  it('zip: says when the format couldn\'t be saved, and puts the choice back', async () => {
+  it('format: says when it couldn\'t be saved, and puts the choice back', async () => {
     panel.fake.storage.local.failNextSet = new Error('Quota exceeded');
-    await silenceConsole('error', () => pickZip('txt'));
-    expect(settingsService.zipFormat).toBe('md');
-    expect(zipRadio('md').checked).toBe(true);
+    await silenceConsole('error', () => pickFormat('txt'));
+    expect(settingsService.format).toBe('md');
+    expect(formatRadio('md').checked).toBe(true);
     expect(panel.toasts.at(-1).message).toContain('Couldn\'t save that setting.');
   });
 
   it('explains copying in Help', () => {
     const basics = [...section('Help').querySelectorAll('details')][0];
-    expect(basics.textContent).toContain('"Copy", in a note\'s or to-do\'s "⋯" menu, puts it on the clipboard.');
+    expect(basics.textContent).toContain('"Copy to clipboard", in a note\'s or to-do\'s "⋯" menu, copies it');
   });
 
   it('explains downloading in Help, after copying', () => {
     const basics = [...section('Help').querySelectorAll('details')][0];
-    expect(basics.textContent).toContain('"Download as .txt" and "Download as .md", in the same menu, save it as a file.');
+    expect(basics.textContent).toContain('"Download", in the same menu, saves it as a file, in the "Format" picked in Settings');
   });
 
   it('appearance: offers the device theme, light and dark, in a labelled group', () => {

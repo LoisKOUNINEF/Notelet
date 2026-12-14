@@ -10,7 +10,7 @@ import { escapeMarkdown, portableMarkdown, stripMarkdown } from './markdown.js';
 export type TextFormat = 'txt' | 'md';
 
 export interface INoteTextOptions {
-  // Notes without their Markdown marks (the "Copy notes as plain text" setting), else as typed.
+  // Notes without their Markdown marks (Format .txt, for Copy to clipboard), else as typed.
   plainText?: boolean;
 }
 
@@ -49,7 +49,7 @@ export function todosText(todos: ITodo[]): string {
 
 /**
  * Notes as a file's text, in the order given, ending with a newline. `.txt`: each without its
- * Markdown marks (whatever "Copy notes as plain text" says), a blank line between them. `.md`: a
+ * Markdown marks, a blank line between them. `.md`: a
  * named one's name as a "# " heading, its text as standard Markdown (see portableMarkdown), and a
  * "---" separator between them, so unnamed ones don't run together.
  */

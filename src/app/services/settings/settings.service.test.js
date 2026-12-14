@@ -210,25 +210,63 @@ describe('SettingsService', () => {
     expect(settingsService.textSize).toBe('small');
   });
 
-  it('copies notes as typed by default, and saves "Copy notes as plain text"', async () => {
+  it('downloads and copies as .md by default, saves "Format", and follows another window\'s', async () => {
     await settingsService.init();
-    expect(settingsService.copyPlainText).toBe(false);
+    expect(settingsService.format).toBe('md');
 
-    await settingsService.setCopyPlainText(true);
-    expect(settingsService.copyPlainText).toBe(true);
-    expect(fake.storage.local.data.get('settings:copyPlainText')).toBe(true);
+    await settingsService.setFormat('txt');
+    expect(settingsService.format).toBe('txt');
+    // Under its 1.1.0 name ("Files in a ZIP download"), so the choice made then carries over.
+    expect(fake.storage.local.data.get('settings:zipFormat')).toBe('txt');
 
     settingsService.dispose();
     await settingsService.init();
-    expect(settingsService.copyPlainText).toBe(true);
+    expect(settingsService.format).toBe('txt');
+
+    await fake.storage.local.set({ 'settings:zipFormat': 'md' });
+    expect(settingsService.format).toBe('md');
   });
 
-  it('ignores a stored "Copy notes as plain text" that isn\'t a boolean, and follows another window\'s', async () => {
-    fake.storage.local.data.set('settings:copyPlainText', 'yes');
+  it('ignores a stored format it doesn\'t know', async () => {
+    fake.storage.local.data.set('settings:zipFormat', 'pdf');
     await settingsService.init();
-    expect(settingsService.copyPlainText).toBe(false);
+    expect(settingsService.format).toBe('md');
+  });
 
-    await fake.storage.local.set({ 'settings:copyPlainText': true });
-    expect(settingsService.copyPlainText).toBe(true);
+  it('turns 1.1.0\'s "Copy notes as plain text", checked, into Format .txt, once, and removes it', async () => {
+    fake.storage.local.data.set('settings:copyPlainText', true);
+    fake.storage.local.data.set('settings:zipFormat', 'md');
+    await settingsService.init();
+    expect(settingsService.format).toBe('txt');
+    expect(fake.storage.local.data.get('settings:zipFormat')).toBe('txt');
+    expect(fake.storage.local.data.has('settings:copyPlainText')).toBe(false);
+
+    // Picked back afterwards: kept.
+    await settingsService.setFormat('md');
+    settingsService.dispose();
+    await settingsService.init();
+    expect(settingsService.format).toBe('md');
+  });
+
+  it('removes "Copy notes as plain text" unchecked, the format left as it was', async () => {
+    fake.storage.local.data.set('settings:copyPlainText', false);
+    fake.storage.local.data.set('settings:zipFormat', 'txt');
+    await settingsService.init();
+    expect(settingsService.format).toBe('txt');
+    expect(fake.storage.local.data.has('settings:copyPlainText')).toBe(false);
+  });
+
+  it('tries the migration again on the next start when it can\'t be written', async () => {
+    fake.storage.local.data.set('settings:copyPlainText', true);
+    const remove = spyOn(fake.storage.local, 'remove').andCallFake(() => Promise.reject(new Error('quota')));
+    await settingsService.init();
+    expect(settingsService.loaded).toBe(true);
+    expect(fake.storage.local.data.has('settings:copyPlainText')).toBe(true);
+    remove.restore();
+
+    settingsService.dispose();
+    await settingsService.init();
+    expect(settingsService.format).toBe('txt');
+    expect(fake.storage.local.data.has('settings:copyPlainText')).toBe(false);
   });
 });

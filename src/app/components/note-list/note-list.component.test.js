@@ -332,7 +332,7 @@ describe('NoteListComponent - selecting', () => {
     expect(document.getElementById('selection-menu').getAttribute('anchor')).toBe($('.selection-bar__more').id);
     // Notes can't be done.
     expect([...document.getElementById('selection-menu').querySelectorAll('[role="menuitem"]')].map((m) => m.textContent))
-      .toEqual(['Copy', 'Download as .txt', 'Download as .md', 'Download as separate files (.zip)', 'Move to this site']);
+      .toEqual(['Copy to clipboard', 'Download', 'Download as separate files (.zip)', 'Move to this site']);
   });
 
   it('counts the selected notes in place, without re-rendering them', async () => {
@@ -366,7 +366,7 @@ describe('NoteListComponent - selecting', () => {
       await settle();
 
       expect(clipboard.texts).toEqual(['C\n\nA']);
-      expect(panel.toasts.at(-1)).toEqual({ message: '2 notes copied.', type: 'success' });
+      expect(panel.toasts.at(-1)).toEqual({ message: '2 notes copied to the clipboard.', type: 'success' });
       expect(count()).toBe('2 notes selected');
       expect(box(notes[0]).checked).toBe(true);
       expect(document.activeElement).toBe($('.selection-bar__more'));
@@ -399,14 +399,14 @@ describe('NoteListComponent - selecting', () => {
     expect(document.getElementById('selection-menu')).toBeFalsy();
   });
 
-  it('downloads the selected notes as one file, in the order shown, still selecting', async () => {
+  it('downloads the selected notes as one file in the Format setting (.md by default), in the order shown, still selecting', async () => {
     const downloads = installFakeDownloads();
     try {
       $('.note-list__select').click();
       // Picked bottom first: downloaded as shown, C then A.
       box(notes[2]).click();
       box(notes[0]).click();
-      action('download-md').click();
+      action('download').click();
       await settle();
 
       expect(await downloads.files()).toEqual([{ name: `notelet-notes-${localDate(new Date())}.md`, type: 'text/markdown;charset=utf-8', text: 'C\n\n---\n\nA\n' }]);
@@ -437,10 +437,10 @@ describe('NoteListComponent - selecting', () => {
     }
   });
 
-  it('puts .txt files in the ZIP when Settings say so', async () => {
+  it('puts .txt files in the ZIP with Format .txt', async () => {
     const downloads = installFakeDownloads();
     try {
-      await settingsService.setZipFormat('txt');
+      await settingsService.setFormat('txt');
       $('.note-list__select').click();
       box(notes[1]).click();
       action('download-zip').click();
@@ -452,12 +452,13 @@ describe('NoteListComponent - selecting', () => {
     }
   });
 
-  it('names the file after the note when only one is selected', async () => {
+  it('names the file after the note when only one is selected, in .txt with Format .txt', async () => {
     const downloads = installFakeDownloads();
     try {
+      await settingsService.setFormat('txt');
       $('.note-list__select').click();
       box(notes[1]).click();
-      action('download-txt').click();
+      action('download').click();
       await settle();
 
       expect(await downloads.files()).toEqual([{ name: 'B.txt', type: 'text/plain;charset=utf-8', text: 'B\n' }]);

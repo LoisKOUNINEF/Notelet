@@ -23,7 +23,7 @@ import {
 } from '../../lib/markdown.js';
 import { byData } from '../../lib/focus.js';
 import { removeOverlays } from '../../lib/overlays.js';
-import { noteText, type TextFormat } from '../../lib/plain-text.js';
+import { noteText } from '../../lib/plain-text.js';
 import {
   // @ts-ignore : function used in HTML template
   formatDateTime,
@@ -73,7 +73,7 @@ export interface INoteItemOptions {
   onSelect: (id: string, selected: boolean) => void;
 }
 
-type NoteMenuAction = 'copy' | 'download-txt' | 'download-md' | 'move';
+type NoteMenuAction = 'copy' | 'download' | 'move';
 
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ note, editing, edited, reorderable, name, canCollapse, collapsed, nameCollapsed, summary, more, selecting, selected, stats }: INoteItemView) => html`__TEMPLATE_PLACEHOLDER__`;
@@ -160,8 +160,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
         name: this.config.name,
         actions: [
           { value: 'copy', label: translate('action_copy') },
-          { value: 'download-txt', label: translate('action_download_txt') },
-          { value: 'download-md', label: translate('action_download_md') },
+          { value: 'download', label: translate('action_download') },
           { value: 'move', label: translate(this._note.scope === 'page' ? 'action_move_to_site' : 'action_move_to_page') },
         ],
         onAction: (action) => this.onMenuAction(action),
@@ -292,21 +291,20 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
   private onMenuAction(action: NoteMenuAction): void {
     switch (action) {
       case 'copy': void this.copy(); break;
-      case 'download-txt': void this.download('txt'); break;
-      case 'download-md': void this.download('md'); break;
+      case 'download': void this.download(); break;
       case 'move': void this.move(); break;
     }
   }
 
-  // "Copy": its name and text on the clipboard, as typed or without Markdown (see lib/plain-text.ts).
+  // "Copy to clipboard": its name and text, as typed, or without Markdown with Format .txt (see lib/plain-text.ts).
   private async copy(): Promise<void> {
     const note = this._note;
-    await copyWithToast(noteText(note, { plainText: settingsService.copyPlainText }), noteMessage('toast_copied', note));
+    await copyWithToast(noteText(note, { plainText: settingsService.format === 'txt' }), noteMessage('toast_copied', note));
   }
 
-  // "Download as .txt / .md": a file named after it (see lib/file-names.ts).
-  private async download(format: TextFormat): Promise<void> {
-    await downloadWithToast(notesFile([this._note], format));
+  // "Download": a file named after it, in the Format setting (see lib/file-names.ts).
+  private async download(): Promise<void> {
+    await downloadWithToast(notesFile([this._note], settingsService.format));
   }
 
   private async move(): Promise<void> {

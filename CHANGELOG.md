@@ -29,6 +29,11 @@
 
 - Settings → Appearance → "Text size": Small, Default or Large, for the notes' and to-dos' text and the fields they're written in. Buttons, tabs and hints keep their size. Fold arrows and wide tables adjust to the new size.
 
+### Changes
+
+- One setting for Copy and Download.
+  - Settings → "Copy and download" → "Format" (Markdown .md, or plain text .txt) is used by every download and by "Copy to clipboard". It replaces "Copy notes as plain text" and "Files in a ZIP download". With .txt, notes are copied without their Markdown marks. To-dos are still copied as a "- " list.
+
 ## 1.1.0
 
 ### Features
