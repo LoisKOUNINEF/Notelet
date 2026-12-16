@@ -6,7 +6,7 @@ import {
   translate,
 } from '../../../core/index.js';
 import { announce } from 'a11y-elements/core';
-import { formKeys, isPlainEnter, lineField, requireElement, requireText } from '../../lib/dom.js';
+import { formKeys, isPlainEnter, lineField, outsideClick, requireElement, requireText } from '../../lib/dom.js';
 import { keepDraftsOf, setEditDraft } from '../../lib/drafts.js';
 import { formatKeys } from '../../lib/format-keys.js';
 import { tidyEmphasis } from '../../lib/markdown-edit.js';
@@ -28,8 +28,9 @@ export interface INoteEditorConfig {
   note: INote;
   // An earlier, unsaved edit of this note to start from.
   draft?: INoteEditDraft | null;
-  // `name` is trimmed: '' for no name.
-  onSave: (text: string, name: string) => void;
+  // `name` is trimmed: '' for no name. `outside`: from a click outside the editor (see outsideClick),
+  // which keeps the focus where it went.
+  onSave: (text: string, name: string, options: { outside: boolean }) => void;
   onCancel: () => void;
 }
 
@@ -124,6 +125,8 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
     this.eventListeners.push(
       ...lineField(requireElement<HTMLTextAreaElement>(this.element, '.note-editor__name'), { submitOn: 'ctrl-enter' }),
       ...formKeys(requireElement<HTMLFormElement>(this.element, 'form'), { onEscape: () => this._cancel() }),
+      // A click elsewhere in the panel saves too (closes it if unchanged).
+      ...outsideClick(this.element, () => this.submit(true)),
     );
     // Its formatting shortcuts, and Enter going on with a list (see the toolbar above it).
     this.eventListeners.push(...formatKeys(this.textarea));
@@ -157,11 +160,17 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
 
   // @ts-ignore : function used in HTML template
   private _save(): void {
+    this.submit(false);
+  }
+
+  // Blank text is left as it is: the form says why on submit, and an outside click does nothing.
+  private submit(outside: boolean): void {
+    if (this._closed) return;
     // Bold and italic marks typed with a space inside, which wouldn't render, tidied (see tidyEmphasis).
     const text = tidyEmphasis(this.textarea.value).trim();
     // Nothing left to keep: deleting a note is its own action.
     if (!text) return;
-    this._onSave(text, requireElement<HTMLTextAreaElement>(this.element, '.note-editor__name').value.trim());
+    this._onSave(text, requireElement<HTMLTextAreaElement>(this.element, '.note-editor__name').value.trim(), { outside });
   }
 
   private _cancel(): void {

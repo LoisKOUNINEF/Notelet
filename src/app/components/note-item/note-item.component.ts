@@ -148,7 +148,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
         factory: (el) => (this._editor = new NoteEditorComponent(el, {
           note: this._note,
           draft: getEditDraft<INoteEditDraft>('note', this._note.id),
-          onSave: (text, name) => void this.save(text, name),
+          onSave: (text, name, { outside }) => void this.save(text, name, outside),
           onCancel: () => this.cancel(),
         })),
       }];
@@ -235,9 +235,14 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
   }
 
   private cancel(): void {
+    this.closeEditor();
+    requireElement(this.element, '.note-item__edit').focus();
+  }
+
+  // Back to view mode, the edit dropped; the focus is left to the caller.
+  private closeEditor(): void {
     this._editor?.close();
     this.setView(false);
-    requireElement(this.element, '.note-item__edit').focus();
   }
 
   // Folded right away; the stored note then comes back as a new list item, focus on its arrow.
@@ -272,9 +277,11 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     });
   }
 
-  private async save(text: string, name: string): Promise<void> {
+  // From a click outside the editor (`outside`), the focus stays where that click put it.
+  private async save(text: string, name: string, outside: boolean): Promise<void> {
     if (text === this._note.text && name === (this._note.name ?? '')) {
-      this.cancel();
+      if (outside) this.closeEditor();
+      else this.cancel();
       return;
     }
 
@@ -283,7 +290,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     this._editor?.close();
     // No name: none stored (storage drops `undefined`).
     await runAction(noteMessage('error_save', this._note), () => scopeStoreService.update('notes', this._note, { text, name: name || undefined }), {
-      focus: [this.own('.note-item__edit')],
+      focus: outside ? undefined : [this.own('.note-item__edit')],
       onError: () => this._editor?.reopen(),
     });
   }

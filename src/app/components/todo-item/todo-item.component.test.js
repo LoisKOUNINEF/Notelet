@@ -3,7 +3,7 @@ import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
 import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
-import { KEYS, keydown, settle, startPanel } from '../../testing/panel.js';
+import { KEYS, keydown, mouseClick, settle, startPanel } from '../../testing/panel.js';
 
 // A to-do's item in the page.
 const item = (todo) => $(`[data-todo-id="${todo.id}"]`);
@@ -106,6 +106,45 @@ describe('TodoItemComponent', () => {
     expect((await stored()).find((t) => t.id === todos[1].id).text).toBe('Second, revised');
     expect(item(todos[1]).querySelector('.todo-item__text').textContent).toBe('Second, revised');
     expect(document.activeElement).toBe(item(todos[1]).querySelector('.todo-item__edit'));
+  });
+
+  it('saves an edit on a click outside it, without moving the focus to Edit', async () => {
+    item(todos[1]).querySelector('.todo-item__edit').click();
+    item(todos[1]).querySelector('.todo-editor__input').value = 'Second, revised';
+    mouseClick(document.getElementById('app'));
+    await settle();
+
+    expect((await stored()).find((t) => t.id === todos[1].id).text).toBe('Second, revised');
+    expect(item(todos[1]).querySelector('.todo-editor__input')).toBeFalsy();
+    expect(document.activeElement).not.toBe(item(todos[1]).querySelector('.todo-item__edit'));
+  });
+
+  it('on a click outside an edit, closes it unchanged, and leaves it open with a blank name', async () => {
+    const set = spyOn(panel.fake.storage.local, 'set');
+    item(todos[0]).querySelector('.todo-item__edit').click();
+    mouseClick(document.getElementById('app'));
+    await settle();
+    expect(set.callCount).toBe(0);
+    set.restore();
+    expect(item(todos[0]).querySelector('.todo-editor__input')).toBeFalsy();
+
+    item(todos[0]).querySelector('.todo-item__edit').click();
+    item(todos[0]).querySelector('.todo-editor__input').value = '  ';
+    mouseClick(document.getElementById('app'));
+    await settle();
+    expect(item(todos[0]).querySelector('.todo-editor__input')).toBeTruthy();
+    expect((await stored()).find((t) => t.id === todos[0].id).text).toBe('First');
+  });
+
+  it('saves an edit when another to-do is clicked, which opens', async () => {
+    item(todos[0]).querySelector('.todo-item__edit').click();
+    item(todos[0]).querySelector('.todo-editor__input').value = 'First, revised';
+    mouseClick(item(todos[1]).querySelector('.todo-item__edit'));
+    await settle();
+
+    expect((await stored()).find((t) => t.id === todos[0].id).text).toBe('First, revised');
+    expect(item(todos[0]).querySelector('.todo-editor__input')).toBeFalsy();
+    expect(item(todos[1]).querySelector('.todo-editor__input')).toBeTruthy();
   });
 
   it('cancels an edit with Escape, without saving', async () => {

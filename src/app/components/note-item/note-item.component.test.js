@@ -4,7 +4,7 @@ import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
-import { KEYS, keydown, settle, startPanel } from '../../testing/panel.js';
+import { KEYS, keydown, mouseClick, settle, startPanel } from '../../testing/panel.js';
 
 // A note's item in the page.
 const item = (note) => $(`[data-note-id="${note.id}"]`);
@@ -79,6 +79,53 @@ describe('NoteItemComponent', () => {
     expect(item(notes[0]).querySelector('.note-item__text').textContent).toBe('First, revised');
     expect(item(notes[0]).querySelector('.note-item__meta').textContent).toContain('Edited');
     expect(document.activeElement).toBe(item(notes[0]).querySelector('.note-item__edit'));
+  });
+
+  it('saves an edit on a click outside it, the focus left where the click put it', async () => {
+    item(notes[0]).querySelector('.note-item__edit').click();
+    item(notes[0]).querySelector('.note-editor__input').value = 'First, revised';
+    const composer = $('.note-composer__input');
+    mouseClick(composer);
+    composer.focus();
+    await settle();
+
+    expect((await stored()).page.notes.find((n) => n.id === notes[0].id).text).toBe('First, revised');
+    expect(item(notes[0]).querySelector('.note-editor')).toBeFalsy();
+    expect(document.activeElement).toBe(composer);
+  });
+
+  it('closes an unchanged edit on a click outside it, and leaves an empty one open', async () => {
+    item(notes[0]).querySelector('.note-item__edit').click();
+    mouseClick(document.getElementById('app'));
+    expect(item(notes[0]).querySelector('.note-editor')).toBeFalsy();
+    expect(document.activeElement).not.toBe(item(notes[0]).querySelector('.note-item__edit'));
+
+    item(notes[0]).querySelector('.note-item__edit').click();
+    item(notes[0]).querySelector('.note-editor__input').value = '  ';
+    mouseClick(document.getElementById('app'));
+    await settle();
+    expect(item(notes[0]).querySelector('.note-editor')).toBeTruthy();
+    expect((await stored()).page.notes.find((n) => n.id === notes[0].id).text).toBe('First');
+  });
+
+  it('keeps an edit open on clicks inside it, its Heading menu included', async () => {
+    item(notes[0]).querySelector('.note-item__edit').click();
+    item(notes[0]).querySelector('.note-editor__input').value = 'First, revised';
+    mouseClick(item(notes[0]).querySelector('.note-editor__input'));
+    mouseClick(document.querySelector(`#note-${notes[0].id}-format-heading-menu [role="menuitem"]`));
+    await settle();
+    expect(item(notes[0]).querySelector('.note-editor')).toBeTruthy();
+  });
+
+  it('saves an edit when another note\'s Edit is clicked, which opens', async () => {
+    item(notes[0]).querySelector('.note-item__edit').click();
+    item(notes[0]).querySelector('.note-editor__input').value = 'First, revised';
+    mouseClick(item(notes[1]).querySelector('.note-item__edit'));
+    await settle();
+
+    expect((await stored()).page.notes.find((n) => n.id === notes[0].id).text).toBe('First, revised');
+    expect(item(notes[0]).querySelector('.note-editor')).toBeFalsy();
+    expect(item(notes[1]).querySelector('.note-editor')).toBeTruthy();
   });
 
   it('saves with Ctrl+Enter', async () => {

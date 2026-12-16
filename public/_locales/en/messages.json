@@ -3100,7 +3100,7 @@
     "description": "Help paragraph."
   },
   "help_basics_edit": {
-    "message": "Click a note or a to-do to edit it (or use its \"Edit\"). Click a to-do's checkbox to mark it done. In its editor, a note can also get a name, shown above its text.",
+    "message": "Click a note or a to-do to edit it (or use its \"Edit\"). Click a to-do's checkbox to mark it done. In its editor, a note can also get a name, shown above its text. Clicking outside the editor saves it, or closes it if nothing changed.",
     "description": "Help paragraph. \"Edit\" is button_edit."
   },
   "help_basics_fold": {

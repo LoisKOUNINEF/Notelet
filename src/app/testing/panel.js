@@ -70,6 +70,13 @@ export function typeInto(textarea, text) {
   textarea.dispatchEvent(new window.Event('input', { bubbles: true }));
 }
 
+// A mouse click as a browser sends it: a press, then the click (element.click() alone is a
+// keyboard-like click, with no press). `at` gets the press when it's elsewhere (a drag).
+export function mouseClick(target, { at = target, button = 0 } = {}) {
+  pointer('pointerdown', at, 0, { button });
+  target.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, button }));
+}
+
 // A pointer event as the reorder gestures expect it.
 export function pointer(type, target, clientY, extra = {}) {
   const Ctor = window.PointerEvent ?? window.MouseEvent;

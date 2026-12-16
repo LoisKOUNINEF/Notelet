@@ -4,6 +4,8 @@
 
 ### Features
 
+- Clicking outside a note or to-do being edited saves it, or closes it if nothing changed. An empty one stays open.
+
 - A note's length, in words and characters: "11 words · 42 characters".
   - Under the field while a note is written or edited, updated as you type. The composer shows it from the first character typed.
   - Hovering a note shows its count in a tooltip, after a short delay.

@@ -128,7 +128,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
         factory: (el) => (this._editor = new TodoEditorComponent(el, {
           todo: this._todo,
           draft: getEditDraft<ITodoEditDraft>('todo', this._todo.id),
-          onSave: (text, items, takenOut) => void this.save(text, items, takenOut),
+          onSave: (text, items, takenOut, { outside }) => void this.save(text, items, takenOut, outside),
           onCancel: () => this.cancel(),
         })),
       }];
@@ -309,24 +309,31 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     this._editor?.focus(itemId);
   }
 
-  private async save(text: string, items: IChecklistItem[], takenOut: IChecklistItem[]): Promise<void> {
+  // From a click outside the editor (`outside`), the focus stays where that click put it.
+  private async save(text: string, items: IChecklistItem[], takenOut: IChecklistItem[], outside: boolean): Promise<void> {
     if (text === this._todo.text && sameItems(items, this._todo.items ?? []) && takenOut.length === 0) {
-      this.cancel();
+      if (outside) this.closeEditor();
+      else this.cancel();
       return;
     }
     // Comes back through `scope-content-changed` as a new list item, in view mode: this one goes
     // away with no draft to keep.
     this._editor?.close();
     await runAction(todoMessage('error_save', this._todo), () => scopeStoreService.editTodo(this._todo, text, items, takenOut), {
-      focus: [this.own('.todo-item__edit'), this.own('.todo-item__delete')],
+      focus: outside ? undefined : [this.own('.todo-item__edit'), this.own('.todo-item__delete')],
       onError: () => this._editor?.reopen(),
     });
   }
 
   private cancel(): void {
+    this.closeEditor();
+    this.element.querySelector<HTMLElement>('.todo-item__edit')?.focus();
+  }
+
+  // Back to view mode, the edit dropped; the focus is left to the caller.
+  private closeEditor(): void {
     this._editor?.close();
     this.setEditing(false);
-    this.element.querySelector<HTMLElement>('.todo-item__edit')?.focus();
   }
 
   // "Move into a checklist…": a single to-do becomes the last item of a checklist picked in a popup.

@@ -6,7 +6,7 @@ import {
   translate,
 } from '../../../core/index.js';
 import { announce } from 'a11y-elements/core';
-import { formKeys, lineField, requireElement, requireText } from '../../lib/dom.js';
+import { formKeys, lineField, outsideClick, requireElement, requireText } from '../../lib/dom.js';
 import { keepDraftsOf, setEditDraft } from '../../lib/drafts.js';
 import { submitShortcut } from '../../lib/platform.js';
 import { ChecklistFieldsComponent } from '../checklist-fields/checklist-fields.component.js';
@@ -24,8 +24,9 @@ export interface ITodoEditorConfig {
   // An earlier, unsaved edit of this to-do to start from.
   draft?: ITodoEditDraft | null;
   // Items left empty are dropped; with none left, it's a single to-do again.
-  // The ones taken out become single to-dos.
-  onSave: (text: string, items: IChecklistItem[], takenOut: IChecklistItem[]) => void;
+  // The ones taken out become single to-dos. `outside`: from a click outside the editor (see
+  // outsideClick), which keeps the focus where it went.
+  onSave: (text: string, items: IChecklistItem[], takenOut: IChecklistItem[], options: { outside: boolean }) => void;
   onCancel: () => void;
 }
 
@@ -119,6 +120,8 @@ export class TodoEditorComponent extends Component<HTMLElement, ITodoEditorView>
     this.eventListeners.push(
       ...lineField(this.input),
       ...formKeys(requireElement<HTMLFormElement>(this.element, 'form'), { onEscape: () => this._cancel() }),
+      // A click elsewhere in the panel saves too (closes it if unchanged).
+      ...outsideClick(this.element, () => this.submit(true)),
     );
     if (this._restored && !this._announced) {
       this._announced = true;
@@ -176,11 +179,17 @@ export class TodoEditorComponent extends Component<HTMLElement, ITodoEditorView>
 
   // @ts-ignore : function used in HTML template
   private _save(): void {
+    this.submit(false);
+  }
+
+  // A blank name is left as it is: the form says why on submit, and an outside click does nothing.
+  private submit(outside: boolean): void {
+    if (this._closed) return;
     this.collect();
     const text = this._text.trim();
     if (!text) return;
     const kept = (items: IChecklistItem[]) => items.map((f) => ({ ...f, text: f.text.trim() })).filter((f) => f.text);
-    this._onSave(text, kept(this._fields), kept(this._takenOut));
+    this._onSave(text, kept(this._fields), kept(this._takenOut), { outside });
   }
 
   private _cancel(): void {
