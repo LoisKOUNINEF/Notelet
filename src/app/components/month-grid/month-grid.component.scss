@@ -1,0 +1,76 @@
+// A month's days (the calendar view): a grid of focusable cells, the picked one highlighted, today
+// outlined, days with to-dos dotted.
+.month-grid__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+}
+
+.month-grid__weekday {
+  padding-bottom: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-small);
+  font-weight: 600;
+  text-align: center;
+}
+
+.month-grid__day {
+  position: relative;
+  height: 2.25rem;
+  border-radius: var(--radius-small);
+  text-align: center;
+  vertical-align: middle;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-surface-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+
+  &[aria-current="date"] {
+    box-shadow: inset 0 0 0 1px var(--color-border-strong);
+    font-weight: 700;
+  }
+
+  &[aria-selected="true"] {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+}
+
+// To-dos due that day: a dot under the number, coloured like the to-dos' calendar icons.
+.month-grid__dot {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  display: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  transform: translateX(-50%);
+}
+
+.month-grid__day--later .month-grid__dot,
+.month-grid__day--today .month-grid__dot,
+.month-grid__day--overdue .month-grid__dot {
+  display: block;
+}
+
+.month-grid__day--today .month-grid__dot {
+  background: var(--color-warning);
+}
+
+.month-grid__day--overdue .month-grid__dot {
+  background: var(--color-danger);
+}
+
+// On the picked day's fill, the dot takes the text's colour.
+.month-grid__day[aria-selected="true"] .month-grid__dot {
+  background: currentColor;
+}

@@ -27,6 +27,7 @@ ${nutinIf(!selecting, () => html`<div class="todo-item__actions">
   <button class="button button--small button--danger todo-item__delete" type="button" tabindex="0" aria-describedby="todo-${todo.id}-text" data-event="click:_delete">${translate('button_delete')}</button>
   <span data-component="item-menu"></span>
 </div>`)}
+${nutinIf(picking && !todo.done && !selecting, () => html`<div class="todo-item__due-picker" data-component="due-picker"></div>`)}
 ${nutinIf(items.length > 0 && !collapsed, () => html`<ul class="todo-item__checklist" id="todo-${todo.id}-items" data-catalog="checklist" aria-label="${todo.text}"></ul>`)}
 ${nutinIf(!todo.done && !selecting && items.length > 0 && !collapsed, () => html`<div class="todo-item__add-item" data-component="checklist-add"></div>`)}`)}
 

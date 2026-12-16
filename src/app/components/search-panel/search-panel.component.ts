@@ -10,20 +10,16 @@ import {
 } from '../../../core/index.js';
 import { announce } from 'a11y-elements/core';
 import { failureMessage } from '../../lib/errors.js';
-import { formatTimeAgo, uiLocale } from '../../lib/pipes.js';
-import { pageLabelOf } from '../../lib/scope-keys.js';
+import { uiLocale } from '../../lib/pipes.js';
 import {
-  excerpt,
-  highlight,
   prepareEntries,
   queryWords,
   search,
   type ISearchEntry,
-  type ISearchGroup,
   type SearchDue,
   type SearchReach,
 } from '../../lib/search.js';
-import { dueTooltip } from '../../lib/todo-due.js';
+import { resultGroups } from '../../lib/search-view.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
@@ -328,53 +324,20 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
     const now = Date.now();
     const outcome = search(this._entries, query, { ...this._kinds, reach: this._reach, keys: this._keys, limit: this._limit, due: this._due, now });
     const words = queryWords(query);
-    this._shown = outcome.groups.flatMap((group) => group.results.map((result) => result.entry));
     if (!outcome.total) {
+      this._shown = [];
       const wider = this._keys ? WIDER[this._reach] : null;
       return { ...empty, state: 'message', message: translate('search_none'), wider: wider ? translate(wider.label) : null };
     }
-    let index = 0;
+    const { shown, groups } = resultGroups(outcome, words, now);
+    this._shown = shown;
     return {
       state: 'results',
       message: '',
       wider: null,
       count: plural('count_results', outcome.total, new Intl.NumberFormat(uiLocale()).format(outcome.total)),
-      groups: outcome.groups.map((group) => ({
-        heading: this.headingOf(group),
-        results: group.results.map(({ entry }) => {
-          const cut = excerpt(entry, words);
-          return {
-            index: index++,
-            title: highlight(entry.title, words),
-            meta: metaOf(entry, now),
-            excerpt: cut ? highlight(cut, words) : null,
-          };
-        }),
-      })),
+      groups,
       more: this._shown.length < outcome.total,
     };
   }
-
-  private headingOf({ scope, key, rank }: ISearchGroup): string {
-    if (rank === 0) return translate('search_group_page');
-    if (rank === 1) return translate('search_group_site');
-    if (scope === 'site') return translate('search_group_other_site', key);
-    // Another page: with its host when it's on another site.
-    return rank === 2 ? pageLabelOf(key) : `${hostLabel(key)}${pageLabelOf(key)}`;
-  }
-}
-
-function hostLabel(pageKey: string): string {
-  try {
-    return new URL(pageKey).host;
-  } catch {
-    return '';
-  }
-}
-
-// "To-do · 2 days ago", and an open to-do's due date: "To-do · 2 days ago · Due tomorrow".
-function metaOf({ kind, checklist, done, due, item }: ISearchEntry, now: Timestamp): string {
-  const name = translate(kind === 'notes' ? 'search_result_note' : checklist ? 'search_result_checklist' : 'search_result_todo');
-  const meta = translate(done ? 'search_result_meta_done' : 'search_result_meta', name, formatTimeAgo(item.updatedAt));
-  return due && !done ? `${meta} · ${dueTooltip(due, now)}` : meta;
 }

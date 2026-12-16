@@ -178,6 +178,12 @@ describe('search by due date', () => {
     expect(outcome.groups[1].results.map((r) => r.entry.item.id)).toEqual(['late', 'today', 'tomorrow', 'later']);
   });
 
+  it('lists the open to-dos due on one day (the calendar), with nothing typed', () => {
+    expect(ids(find(stored, '', due({ dueOn: '2026-12-10' })))).toEqual(['today']);
+    expect(ids(find(stored, '', due({ dueOn: '2026-12-01' })))).toEqual(['site-late']);
+    expect(find(stored, '', due({ dueOn: '2026-12-02' })).total).toBe(0);
+  });
+
   it('finds nothing by due date while to-dos are left out', () => {
     expect(find(stored, '', due({ due: 'overdue', todos: false })).total).toBe(0);
   });

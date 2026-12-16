@@ -20,6 +20,22 @@
           <path d="M20 20l-3.5-3.5"/>
         </svg>`)}</button>
       <button
+        class="button button--small button--icon sidebar__calendar-toggle"
+        id="sidebar-calendar-toggle"
+        type="button"
+        tabindex="0"
+        aria-label="${translate(calendarOpen ? 'button_back_to_notes' : 'button_calendar')}"
+        aria-expanded="${calendarOpen ? 'true' : 'false'}"
+        aria-controls="sidebar-calendar"
+        data-event="click:_toggleCalendar">${nutinIf(calendarOpen, () => html`
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>`).nutinElse(() => html`
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="16" rx="2"/>
+          <path d="M16 3v4M8 3v4M3 10h18"/>
+        </svg>`)}</button>
+      <button
         class="button button--small button--icon sidebar__settings-toggle"
         id="sidebar-settings-toggle"
         type="button"
@@ -39,16 +55,20 @@
   </header>
   <div class="sidebar__overlays">
     <a11y-tooltip anchor="sidebar-search-toggle" placement="bottom-end">${searchOpen ? translate('button_back_to_notes') : translate('button_search_tooltip', '/')}</a11y-tooltip>
+    <a11y-tooltip anchor="sidebar-calendar-toggle" placement="bottom-end">${translate(calendarOpen ? 'button_back_to_notes' : 'button_calendar')}</a11y-tooltip>
     <a11y-tooltip anchor="sidebar-settings-toggle" placement="bottom-end">${translate(settingsOpen ? 'button_back_to_notes' : 'button_settings')}</a11y-tooltip>
   </div>
 
   ${nutinIf(searchOpen, () => html`
   <div class="sidebar__search" id="sidebar-search">
     <div data-component="search-panel"></div>
+  </div>`).nutinElse(() => nutinIf(calendarOpen, () => html`
+  <div class="sidebar__calendar" id="sidebar-calendar">
+    <div data-component="calendar-panel"></div>
   </div>`).nutinElse(() => nutinIf(settingsOpen, () => html`
   <div class="sidebar__settings" id="sidebar-settings">
     <div data-component="${screen === 'sites' ? 'site-manager' : 'settings-panel'}"></div>
-  </div>`).nutinElse(() => html`<div data-component="${available ? 'scope-panel' : 'page-unavailable'}"></div>`))}
+  </div>`).nutinElse(() => html`<div data-component="${available ? 'scope-panel' : 'page-unavailable'}"></div>`)))}
   <div data-component="confirm-dialog"></div>
   <div data-component="overdue-dialog"></div>
 </div>

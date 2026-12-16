@@ -497,6 +497,42 @@ describe('SidebarComponent', () => {
     expect(document.activeElement).toBe(toggle());
   });
 
+  it('opens and closes the calendar, focus on today, and opens a to-do of another page from it', async () => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    await scopeStoreService.addTodo('page', 'https://example.com/blog', 'Elsewhere', [], today);
+    await mount();
+    // The reminder lists it: out of the way first.
+    $('.overdue-list__acknowledge')?.click();
+    await settle();
+    const toggle = () => $('.sidebar__calendar-toggle');
+    expect(toggle().getAttribute('aria-label')).toBe('Calendar');
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+
+    toggle().click();
+    await settle();
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(toggle().getAttribute('aria-label')).toBe('Back to notes');
+    expect($('#sidebar-calendar .calendar-panel')).toBeTruthy();
+    expect($('[role="tablist"]')).toBeFalsy();
+    expect(document.activeElement).toBe($(`.month-grid__day[data-date="${today}"]`));
+    expect(texts('.search-results__title')).toEqual(['Elsewhere']);
+
+    toggle().click();
+    expect($('.calendar-panel')).toBeFalsy();
+    expect(document.activeElement).toBe(toggle());
+
+    toggle().click();
+    await settle();
+    $('.search-results__result').click();
+    await settle();
+    expect(panel.fake.tabs.updated).toEqual([{ tabId: 1, url: 'https://example.com/blog' }]);
+    expect($('.calendar-panel')).toBeFalsy();
+    // Once the tab is on that page, the to-do is shown, as for a search result.
+    expect(kindTab('todos').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement.closest('.todo-item').textContent).toContain('Elsewhere');
+  });
+
   it('opens "Manage by site" from the settings, and goes back, moving focus with it', async () => {
     await scopeStoreService.addNote('page', KEYS.page, 'A note');
     await mount();

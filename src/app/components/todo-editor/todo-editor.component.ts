@@ -110,11 +110,6 @@ export class TodoEditorComponent extends Component<HTMLElement, ITodoEditorView>
     this._closed = false;
   }
 
-  // Shows the due date field, if hidden, and focuses it ("Set due date…").
-  public focusDue(): void {
-    revealDue(this.element, 'todo-editor', this._todo.due);
-  }
-
   // Focuses the name, caret at the end.
   public focus(itemId?: string): void {
     const input = (itemId && this._checklist?.fieldOf(itemId)) || this.input;

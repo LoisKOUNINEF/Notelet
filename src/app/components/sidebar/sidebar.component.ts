@@ -19,6 +19,7 @@ import { chromeApiService } from '../../services/chrome-api/chrome-api.service.j
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService, type ScopedContent } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
+import { CALENDAR_DAY, CalendarPanelComponent } from '../calendar-panel/calendar-panel.component.js';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component.js';
 import { OverdueDialogComponent } from '../overdue-dialog/overdue-dialog.component.js';
 import { PageUnavailableComponent } from '../page-unavailable/page-unavailable.component.js';
@@ -33,20 +34,22 @@ import {
 import { SITE_MANAGER_TITLE, SiteManagerComponent } from '../site-manager/site-manager.component.js';
 
 // What replaces the notes: the search, the settings, or their "Manage by site" page.
-type Screen = 'search' | 'settings' | 'sites';
+type Screen = 'search' | 'calendar' | 'settings' | 'sites';
 
 interface ISidebarView {
   screen: Screen | null;
   searchOpen: boolean;
+  calendarOpen: boolean;
   settingsOpen: boolean;
   available: boolean;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ screen, searchOpen, settingsOpen, available }: ISidebarView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ screen, searchOpen, calendarOpen, settingsOpen, available }: ISidebarView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 const SETTINGS_TOGGLE = '.sidebar__settings-toggle';
 const SEARCH_TOGGLE = '.sidebar__search-toggle';
+const CALENDAR_TOGGLE = '.sidebar__calendar-toggle';
 
 // A search result opened on another page: shown once the active tab is there and its lists are loaded.
 // Kept a while, since a navigation can go through other URLs (redirects) before it lands.
@@ -143,6 +146,14 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
         })),
         keep: 'search',
       },
+      {
+        selector: 'calendar-panel',
+        factory: (el) => new CalendarPanelComponent(el, {
+          onOpen: (entry, background) => void this.openResult(entry, background),
+          onClose: () => this.openScreen(null, CALENDAR_TOGGLE),
+        }),
+        keep: 'calendar',
+      },
       { selector: 'page-unavailable', factory: (el) => new PageUnavailableComponent(el), keep: 'unavailable' },
       // Kept while shown: it re-renders itself when what it shows changed.
       {
@@ -228,6 +239,12 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
     else this.openSearch();
   }
 
+  // @ts-ignore : function used in HTML template
+  private _toggleCalendar(): void {
+    if (this._screen === 'calendar') this.openScreen(null, CALENDAR_TOGGLE);
+    else this.openScreen('calendar', CALENDAR_DAY);
+  }
+
   private openSearch(): void {
     this._reveal = null;
     this.openScreen('search', SEARCH_INPUT);
@@ -269,7 +286,7 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
       return;
     }
     this._reveal = { scope: item.scope, key: item.key, kind, item, until: Date.now() + REVEAL_WAIT };
-    this.openScreen(null, SEARCH_TOGGLE);
+    this.openScreen(null, this._screen === 'calendar' ? CALENDAR_TOGGLE : SEARCH_TOGGLE);
     const opened = await runAction(translate('error_open_page'), async () => {
       await chromeApiService.openInActiveTab(url);
       return true;
@@ -367,6 +384,7 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
     if (active.matches('[role="tab"][id]')) return `#${active.id}`;
     if (active.matches(SETTINGS_TOGGLE)) return SETTINGS_TOGGLE;
     if (active.matches(SEARCH_TOGGLE)) return SEARCH_TOGGLE;
+    if (active.matches(CALENDAR_TOGGLE)) return CALENDAR_TOGGLE;
     return null;
   }
 
@@ -374,6 +392,7 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
     return {
       screen: this._screen,
       searchOpen: this._screen === 'search',
+      calendarOpen: this._screen === 'calendar',
       settingsOpen: this._screen === 'settings' || this._screen === 'sites',
       available: this._keys !== null,
     };

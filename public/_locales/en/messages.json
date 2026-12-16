@@ -3666,8 +3666,8 @@
     "description": "Settings → Help entry about to-dos' due dates."
   },
   "help_due_set": {
-    "message": "A to-do or a checklist can have a due date: press \"Add due date\" while writing or editing it, or pick \"Set due date…\" in its \"⋯\" menu. Dates before today can't be picked. \"Remove\" takes the date away.",
-    "description": "Settings → Help, \"Due dates\". The quoted names are button_add_due, menu_set_due and button_remove_due."
+    "message": "A to-do or a checklist can have a due date: press \"Add due date\" while writing or editing it, or pick \"Set due date…\" in its \"⋯\" menu, which opens the date right there (\"Remove date\" takes it away). In Select mode, \"Set due date…\" in the \"⋯\" menu dates every selected open to-do at once. Dates before today can't be picked.",
+    "description": "Settings → Help, \"Due dates\". The quoted names are button_add_due, menu_set_due, due_picker_remove and action_set_due."
   },
   "help_due_icon": {
     "message": "A calendar icon after the to-do shows its date when hovered or focused. Gray: later. Yellow: today or tomorrow, with a mark on the left edge for today. Red, with \"Overdue\": the date has passed. Done to-dos are never overdue.",
@@ -3892,11 +3892,11 @@
     "description": "Switch in Settings → Reminders."
   },
   "settings_reminders_hint": {
-    "message": "Only on this device. Notelet never sends notifications: the reminder shows when you open the panel.",
+    "message": "Only on this device. Notelet never sends notifications: the reminder shows when you open the panel, and the toolbar button counts these to-dos.",
     "description": "Under the Reminders switch in Settings."
   },
   "help_due_reminder": {
-    "message": "When Notelet opens with overdue to-dos, a reminder lists them by page and site, then those due today (Settings → Reminders, \"Include to-dos due today\"). \"Acknowledge\" stops listing them: overdue ones until their date changes, those due today until they're overdue. \"Remind me later\" waits as long as picked; each line's \"⋯\" menu opens its page, postpones its to-dos, marks them as done or deletes them. Settings → Reminders turns it off.",
+    "message": "When Notelet opens with overdue to-dos, a reminder lists them by page and site, then those due today (Settings → Reminders, \"Include to-dos due today\"). \"Acknowledge\" stops listing them: overdue ones until their date changes, those due today until they're overdue. \"Remind me later\" waits as long as picked; each line's \"⋯\" menu opens its page, postpones its to-dos, marks them as done or deletes them. Notelet's toolbar button shows how many there are, red when one is overdue. Settings → Reminders turns both off.",
     "description": "Settings → Help, \"Due dates\": the overdue reminder. The quoted names are overdue_acknowledge, overdue_snooze_button and settings_reminders_title."
   },
   "reminder_title_today_one": {
@@ -3990,5 +3990,297 @@
   "settings_reminders_today": {
     "message": "Include to-dos due today",
     "description": "Second switch in Settings → Reminders: the reminder also lists to-dos due today. Disabled while the first switch is off."
+  },
+  "due_picker_set": {
+    "message": "Set",
+    "description": "Button next to a due date field opened from \"Set due date…\" (a to-do's menu or Select mode): saves the date."
+  },
+  "due_picker_remove": {
+    "message": "Remove date",
+    "description": "Button next to a due date field opened from \"Change due date…\": removes the date."
+  },
+  "action_set_due": {
+    "message": "Set due date…",
+    "description": "Select mode's \"⋯\" menu (to-dos): shows a date field to give the selected open to-dos a due date."
+  },
+  "toast_due_set": {
+    "message": "“$LABEL$” is now due $DATE$.",
+    "description": "Toast, with Undo, after setting a to-do's due date from its menu. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Renew passport"
+      },
+      "date": {
+        "content": "$2",
+        "example": "12/24/2026"
+      }
+    }
+  },
+  "toast_due_removed": {
+    "message": "“$LABEL$” has no due date anymore.",
+    "description": "Toast, with Undo, after removing a to-do's due date from its menu. LABEL is its name or first line, cut short.",
+    "placeholders": {
+      "label": {
+        "content": "$1",
+        "example": "Renew passport"
+      }
+    }
+  },
+  "toast_due_set_many_one": {
+    "message": "$COUNT$ to-do is now due $DATE$.",
+    "description": "Toast, with Undo, after \"Set due date…\" in Select mode.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "date": {
+        "content": "$2",
+        "example": "12/24/2026"
+      }
+    }
+  },
+  "toast_due_set_many_other": {
+    "message": "$COUNT$ to-dos are now due $DATE$.",
+    "description": "Toast, with Undo, after \"Set due date…\" in Select mode.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "date": {
+        "content": "$2",
+        "example": "12/24/2026"
+      }
+    }
+  },
+  "toast_due_removed_many_one": {
+    "message": "$COUNT$ to-do has no due date anymore.",
+    "description": "Toast, with Undo, after \"Remove date\" in Select mode.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_due_removed_many_other": {
+    "message": "$COUNT$ to-dos have no due date anymore.",
+    "description": "Toast, with Undo, after \"Remove date\" in Select mode.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "toast_due_skipped_done_one": {
+    "message": "$COUNT$ done to-do kept its date.",
+    "description": "Second sentence of the Select mode due date toast, when done to-dos were selected too: they aren't changed.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_due_skipped_done_other": {
+    "message": "$COUNT$ done to-dos kept their date.",
+    "description": "Second sentence of the Select mode due date toast, when done to-dos were selected too: they aren't changed.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "badge_title": {
+    "message": "$NAME$: $COUNTS$",
+    "description": "Tooltip of the toolbar button while its badge shows a number. NAME is ext_action_title, COUNTS is badge_overdue, badge_due_today or badge_counts_both.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Notelet"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "3 overdue to-dos"
+      }
+    }
+  },
+  "badge_overdue_one": {
+    "message": "$COUNT$ overdue to-do",
+    "description": "Part of the toolbar button's tooltip (badge_title).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "badge_overdue_other": {
+    "message": "$COUNT$ overdue to-dos",
+    "description": "Part of the toolbar button's tooltip (badge_title).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "badge_due_today_one": {
+    "message": "$COUNT$ to-do due today",
+    "description": "Part of the toolbar button's tooltip (badge_title), when Settings → Reminders includes the to-dos due today.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "badge_due_today_other": {
+    "message": "$COUNT$ to-dos due today",
+    "description": "Part of the toolbar button's tooltip (badge_title), when Settings → Reminders includes the to-dos due today.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "badge_counts_both": {
+    "message": "$OVERDUE$, $TODAY$",
+    "description": "Part of the toolbar button's tooltip (badge_title), with both counts: badge_overdue then badge_due_today.",
+    "placeholders": {
+      "overdue": {
+        "content": "$1",
+        "example": "3 overdue to-dos"
+      },
+      "today": {
+        "content": "$2",
+        "example": "2 to-dos due today"
+      }
+    }
+  },
+  "button_calendar": {
+    "message": "Calendar",
+    "description": "Header button (calendar icon) and its tooltip: opens the calendar of the to-dos' due dates."
+  },
+  "calendar_title": {
+    "message": "Calendar",
+    "description": "Heading of the calendar screen, which shows the to-dos' due dates by month."
+  },
+  "calendar_prev_month": {
+    "message": "Previous month",
+    "description": "Button of the calendar screen (an arrow)."
+  },
+  "calendar_next_month": {
+    "message": "Next month",
+    "description": "Button of the calendar screen (an arrow)."
+  },
+  "calendar_today": {
+    "message": "Today",
+    "description": "Button of the calendar screen: back to today's date."
+  },
+  "calendar_day_label": {
+    "message": "$DATE$, $DETAIL$",
+    "description": "What a screen reader says for a day of the calendar with to-dos due: DATE is the full date, DETAIL is calendar_day_todos or calendar_day_overdue.",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Wednesday, December 16, 2026"
+      },
+      "detail": {
+        "content": "$2",
+        "example": "3 to-dos"
+      }
+    }
+  },
+  "calendar_day_todos_one": {
+    "message": "$COUNT$ to-do",
+    "description": "A calendar day's open to-dos due that day (calendar_day_label).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "calendar_day_todos_other": {
+    "message": "$COUNT$ to-dos",
+    "description": "A calendar day's open to-dos due that day (calendar_day_label).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "calendar_day_overdue_one": {
+    "message": "$COUNT$ overdue to-do",
+    "description": "A past calendar day's open to-dos, now overdue (calendar_day_label).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "calendar_day_overdue_other": {
+    "message": "$COUNT$ overdue to-dos",
+    "description": "A past calendar day's open to-dos, now overdue (calendar_day_label).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "calendar_day_count_one": {
+    "message": "$COUNT$ to-do due $DATE$",
+    "description": "Above the to-dos of the day picked in the calendar. DATE is the full date.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "date": {
+        "content": "$2",
+        "example": "Wednesday, December 16, 2026"
+      }
+    }
+  },
+  "calendar_day_count_other": {
+    "message": "$COUNT$ to-dos due $DATE$",
+    "description": "Above the to-dos of the day picked in the calendar. DATE is the full date.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "date": {
+        "content": "$2",
+        "example": "Wednesday, December 16, 2026"
+      }
+    }
+  },
+  "calendar_day_empty": {
+    "message": "Nothing due $DATE$.",
+    "description": "Under the calendar, when no open to-do is due on the day picked. DATE is the full date.",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "Wednesday, December 16, 2026"
+      }
+    }
+  },
+  "error_calendar_load": {
+    "message": "Couldn't read the due dates.",
+    "description": "The calendar screen couldn't read storage."
+  },
+  "help_due_calendar": {
+    "message": "The calendar button, next to Search, shows the month: days with open to-dos due are marked, red once past and yellow for today. Pick a day (arrow keys move by day and week, Page Up and Page Down by month) to list its to-dos by page and site; open one to go to it.",
+    "description": "Settings → Help, \"Due dates\": the calendar screen."
   }
 }

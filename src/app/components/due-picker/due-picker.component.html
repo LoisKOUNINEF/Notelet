@@ -1,0 +1,9 @@
+<form class="due-picker__form" data-event="submit:_set">
+  <a11y-input class="due-picker__field" range-underflow-message="${minMessage}">
+    <a11y-label>${label}</a11y-label>
+    <input class="due-picker__input" type="date" name="due" tabindex="0" required min="${min}" value="${value}" aria-describedby="${describedBy}">
+  </a11y-input>
+  <button class="button button--small button--primary due-picker__set" type="submit" tabindex="0">${setLabel}</button>
+  ${nutinIf(canRemove, () => html`<button class="button button--small due-picker__remove" type="button" tabindex="0" data-event="click:_remove">${translate('due_picker_remove')}</button>`)}
+  <button class="button button--small due-picker__cancel" type="button" tabindex="0" data-event="click:_cancel">${translate('button_cancel')}</button>
+</form>

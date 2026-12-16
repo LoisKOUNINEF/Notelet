@@ -23,6 +23,8 @@ export interface ISearchFilters {
   limit: number;
   // Only open to-dos by their due date (notes left out); 'any' when absent.
   due?: SearchDue;
+  // Only the open to-dos due on that day (the calendar), as a due filter.
+  dueOn?: string;
   // When "overdue" and "soon" are measured from.
   now?: Timestamp;
 }
@@ -197,18 +199,19 @@ function byDue(a: ISearchEntry, b: ISearchEntry): number {
  * same rank by their latest edit. In a group: matches in the title first, then the latest edited.
  * A blank query, or no kind picked, finds nothing.
  *
- * With a due filter, only the open to-dos it picks, a blank query finding all of them; earliest
- * due first, in their place and between places.
+ * With a due filter (or a day, `dueOn`), only the open to-dos it picks, a blank query finding all
+ * of them; earliest due first, in their place and between places.
  */
-export function search(entries: ISearchEntry[], query: string, { notes, todos, reach, keys, limit, due = 'any', now = Date.now() }: ISearchFilters): ISearchOutcome {
+export function search(entries: ISearchEntry[], query: string, { notes, todos, reach, keys, limit, due = 'any', dueOn, now = Date.now() }: ISearchFilters): ISearchOutcome {
   const words = queryWords(query);
-  const byDate = due !== 'any';
+  const byDate = due !== 'any' || dueOn !== undefined;
   if ((!words.length && !byDate) || (!notes && !todos) || (byDate && !todos)) return { total: 0, groups: [] };
   const widest = keys ? REACH_RANK[reach] : 3;
   const matched: (ISearchResult & { rank: number })[] = [];
   for (const entry of entries) {
     if (entry.kind === 'notes' ? !notes : !todos) continue;
     if (!matchesDue(entry, due, now)) continue;
+    if (dueOn !== undefined && (entry.kind !== 'todos' || entry.done || entry.due !== dueOn)) continue;
     const rank = rankOf(entry, keys);
     if (rank > widest) continue;
     const fields = [entry.title, ...entry.body];

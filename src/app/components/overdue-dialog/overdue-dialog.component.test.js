@@ -121,12 +121,14 @@ describe('OverdueDialogComponent', () => {
   it('Postpone to… gives the line\'s to-dos a new date, with Undo', async () => {
     await seed();
     lineAction(1, 'postpone');
-    const input = $('.overdue-list__postpone-input');
+    const input = $('.overdue-list__postpone .due-picker__input');
     expect(document.activeElement).toBe(input);
     expect(input.getAttribute('min')).toBe(today());
+    expect($('.overdue-list__postpone .due-picker__set').textContent).toBe('Postpone');
+    expect($('.overdue-list__postpone .due-picker__remove')).toBeFalsy();
     const due = addDays(today(), 7);
     input.value = due;
-    $('.overdue-list__postpone').requestSubmit();
+    $('.overdue-list__postpone form').requestSubmit();
     await settle();
     expect((await stored()).page.todos.filter((t) => t.due === due).length).toBe(2);
     expect(texts('.overdue-list__label')).toEqual(['example.com (whole site)']);
@@ -139,7 +141,7 @@ describe('OverdueDialogComponent', () => {
   it('Postpone to… can be cancelled, the focus back on the line\'s menu', async () => {
     await seed();
     lineAction(0, 'postpone');
-    $('.overdue-list__postpone-cancel').click();
+    $('.overdue-list__postpone .due-picker__cancel').click();
     expect($('.overdue-list__postpone')).toBeFalsy();
     expect(document.activeElement).toBe($('#overdue-line-0-more'));
   });
@@ -221,8 +223,8 @@ describe('OverdueDialogComponent', () => {
     expect(texts('.overdue-list__meta')).toEqual(['2 to-dos']);
     // Postponed to tomorrow at the earliest.
     lineAction(0, 'postpone');
-    expect($('.overdue-list__postpone-input').getAttribute('min')).toBe(addDays(today(), 1));
-    expect($('.overdue-list__postpone-field').getAttribute('range-underflow-message')).toBe('Pick a date after today.');
+    expect($('.overdue-list__postpone .due-picker__input').getAttribute('min')).toBe(addDays(today(), 1));
+    expect($('.overdue-list__postpone .due-picker__field').getAttribute('range-underflow-message')).toBe('Pick a date after today.');
   });
 
   it('heads the overdue and the due today lines apart when both show', async () => {

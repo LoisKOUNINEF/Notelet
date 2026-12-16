@@ -152,13 +152,13 @@ $first-line: 1.75rem;
 
 // Overdue: a mark on its left edge as well as the icon's colour and its "Overdue" pill. Not while
 // the list is selecting (its checkbox shows: the left edge then marks the selected ones), nor while
-// it's being edited.
-.todo-item--overdue:not(:has(.todo-item__select, .todo-editor)) {
+// it's being edited or its date picked.
+.todo-item--overdue:not(:has(.todo-item__select, .todo-editor, .due-picker)) {
   box-shadow: inset 3px 0 0 var(--color-danger);
 }
 
 // Due today: the same mark in the warning colour (tomorrow's only colour their icon).
-.todo-item--due-today:not(:has(.todo-item__select, .todo-editor)) {
+.todo-item--due-today:not(:has(.todo-item__select, .todo-editor, .due-picker)) {
   box-shadow: inset 3px 0 0 var(--color-warning);
 }
 

@@ -1,5 +1,6 @@
 import {
   Component,
+  getChildComponents,
   html,
   // @ts-ignore : function used in HTML template
   nutinFor,
@@ -11,6 +12,8 @@ import {
   translate,
 } from '../../../core/index.js';
 import { delegateActions, removeOverlays } from '../../lib/overlays.js';
+import { todayString } from '../../lib/todo-due.js';
+import { DuePickerComponent } from '../due-picker/due-picker.component.js';
 
 export interface ISelectionBarConfig {
   // What's selected: names it in the count ("2 notes selected").
@@ -22,6 +25,10 @@ export interface ISelectionBarConfig {
   onDelete: () => void;
   // Given by to-do lists only: shows "Mark as done".
   onDone?: () => void;
+  // Given by to-do lists only: shows "Set due date…", whose picker gives the selected open to-dos
+  // a date (null: removes theirs). dueRemovable: some of them have one.
+  onSetDue?: (due: string | null) => void;
+  dueRemovable?: () => boolean;
   onMove: () => void;
   // Copies them to the clipboard; selecting goes on (Copy then Delete is a cut).
   onCopy: () => void;
@@ -32,20 +39,22 @@ export interface ISelectionBarConfig {
   onCancel: () => void;
 }
 
-type SelectionAction = 'copy' | 'download' | 'download-zip' | 'mark-done' | 'move';
+type SelectionAction = 'copy' | 'download' | 'download-zip' | 'mark-done' | 'set-due' | 'move';
 
 interface ISelectionBarView {
   count: string;
   moreLabel: string;
   moveBlockedHint: string;
   actions: { value: SelectionAction; label: string }[];
+  // "Set due date…" picked: its date picker shows above.
+  picking: boolean;
 }
 
 // The menu's id: its overlay moves to <body>, out of the bar's element.
 const MENU_ID = 'selection-menu';
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ count, moreLabel, moveBlockedHint, actions }: ISelectionBarView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ count, moreLabel, moveBlockedHint, actions, picking }: ISelectionBarView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
  * What a list's footer shows while items are being selected: how many, and what to do with them.
@@ -73,22 +82,62 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
           { value: 'download', label: translate('action_download_one_file') },
           { value: 'download-zip', label: translate('action_download_zip') },
           ...(bar.onDone ? [{ value: 'mark-done' as const, label: translate('button_mark_done') }] : []),
+          ...(bar.onSetDue ? [{ value: 'set-due' as const, label: translate('action_set_due') }] : []),
           { value: 'move', label: translate(bar.target === 'site' ? 'action_move_to_site' : 'action_move_to_page') },
         ],
+        picking: false,
       },
     });
     this._bar = bar;
+  }
+
+  // The last state given (see update): a render (the picker opening or closing) shows it again.
+  private _state: [number, boolean, boolean] = [0, false, false];
+
+  public override registerChildren(): Nutin.ComponentConfig[] {
+    return [{
+      selector: 'due-picker',
+      factory: (el) => new DuePickerComponent(el, {
+        label: translate('label_due_date'),
+        min: todayString(Date.now()),
+        minMessage: translate('error_due_past'),
+        canRemove: this._bar.dueRemovable?.() ?? false,
+        onSet: (due) => this.setDue(due),
+        onRemove: () => this.setDue(null),
+        onCancel: () => this.stopPicking(),
+      }),
+    }];
+  }
+
+  private setDue(due: string | null): void {
+    this.config = { ...this.config, picking: false };
+    this._bar.onSetDue?.(due);
+  }
+
+  private stopPicking(): void {
+    this.config = { ...this.config, picking: false };
+    this.render();
+    this.element.querySelector<HTMLElement>('.selection-bar__more')?.focus();
   }
 
   // The list calls it on every change and once it's rendered: a re-created bar shows the state too.
   // doneBlocked: none of the selected ones is still open. A blocked action stays in the menu,
   // read out but inert (aria-disabled, skipped by the arrow keys), as in the items' menus.
   public update(count: number, moveBlocked: boolean, doneBlocked = false): void {
+    // A change of selection closes the picker: what it would date has changed.
+    const changed = count !== this._state[0];
+    this._state = [count, moveBlocked, doneBlocked];
+    if (this.config.picking && changed) {
+      this.stopPicking();
+      return;
+    }
     const countEl = this.element.querySelector('.selection-bar__count');
     if (countEl) countEl.textContent = countText(count, this._bar.kind);
     this.element.querySelector('.selection-bar__delete')?.toggleAttribute('disabled', count === 0);
     this.element.querySelector('.selection-bar__more')?.toggleAttribute('disabled', count === 0);
     this.blockAction('mark-done', doneBlocked);
+    // Done to-dos keep their date: as for "Mark as done", some must be open.
+    this.blockAction('set-due', doneBlocked);
     this.blockAction('move', moveBlocked);
     const hint = this.element.querySelector<HTMLElement>('.selection-bar__hint');
     if (hint) hint.hidden = !moveBlocked;
@@ -107,6 +156,8 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
 
   protected override onAfterRender(): void {
     super.onAfterRender();
+    const [count, moveBlocked, doneBlocked] = this._state;
+    this.update(count, moveBlocked, doneBlocked);
     const menu = delegateActions(MENU_ID, (action) => {
       const item = document.getElementById(MENU_ID)?.querySelector(`[data-action="${action}"]`);
       if (item?.getAttribute('aria-disabled') !== 'true') this.onAction(action as SelectionAction);
@@ -125,8 +176,15 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
       case 'download': this._bar.onDownload(); break;
       case 'download-zip': this._bar.onDownloadZip(); break;
       case 'mark-done': this._bar.onDone?.(); break;
+      case 'set-due': this.startPicking(); break;
       case 'move': this._bar.onMove(); break;
     }
+  }
+
+  private startPicking(): void {
+    this.config = { ...this.config, picking: true };
+    this.render();
+    getChildComponents(this, DuePickerComponent)[0]?.open();
   }
 
   // @ts-ignore : function used in HTML template

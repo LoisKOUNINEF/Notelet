@@ -5,6 +5,7 @@ import { confirmService } from '#root/dist/src/app/services/confirm/confirm.serv
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
 import { localDate } from '#root/dist/src/app/lib/file-names.js';
+import { addDays, formatDue, todayString } from '#root/dist/src/app/lib/todo-due.js';
 import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
 import { readZip } from '../../testing/unzip.js';
@@ -777,7 +778,7 @@ describe('TodoListComponent - selecting', () => {
       expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['⋯', 'Delete', 'Cancel']);
       expect($('.selection-bar__more').getAttribute('aria-label')).toBe('More actions for the selected to-dos');
       expect([...document.getElementById('selection-menu').querySelectorAll('[role="menuitem"]')].map((m) => m.textContent))
-        .toEqual(['Copy to clipboard', 'Download as one file', 'Download as separate files (.zip)', 'Mark as done', 'Move to this site']);
+        .toEqual(['Copy to clipboard', 'Download as one file', 'Download as separate files (.zip)', 'Mark as done', 'Set due date…', 'Move to this site']);
       expect($('.selection-bar__more').disabled).toBe(true);
       box(byText('Done C')).click();
       box(byText('Open B')).click();
@@ -982,6 +983,69 @@ describe('TodoListComponent - selecting', () => {
     expect($('.selection-bar__count').textContent).toBe('1 to-do selected');
     expect(document.activeElement).toBe($('.selection-bar__more'));
     expect((await stored()).filter((t) => t.done).map((t) => t.text)).toEqual(['Done C']);
+  });
+
+  it('offers "Set due date…", only while an open to-do is selected', () => {
+    $('.todo-list__select').click();
+    expect(action('set-due').textContent).toBe('Set due date…');
+    box(byText('Done C')).click();
+    expect(blocked('set-due')).toBe(true);
+    action('set-due').click();
+    expect($('.selection-bar .due-picker')).toBeFalsy();
+    box(byText('Open A')).click();
+    expect(blocked('set-due')).toBe(false);
+  });
+
+  it('dates the open selected ones from an inline picker, done ones keeping theirs, with Undo', async () => {
+    const due = addDays(todayString(Date.now()), 3);
+    await scopeStoreService.update('todos', todos.find((t) => t.text === 'Open B'), { due: addDays(todayString(Date.now()), 9) });
+    list.destroy();
+    todos = await stored();
+    mount(todos);
+    $('.todo-list__select').click();
+    box(byText('Open A')).click();
+    box(byText('Open B')).click();
+    box(byText('Done C')).click();
+    action('set-due').click();
+    const input = $('.selection-bar .due-picker__input');
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute('min')).toBe(todayString(Date.now()));
+    // Open B has a date: it can be removed.
+    expect($('.selection-bar .due-picker__remove')).toBeTruthy();
+    expect($('.selection-bar__count').textContent).toBe('3 to-dos selected');
+    input.value = due;
+    $('.selection-bar .due-picker form').requestSubmit();
+    await settle();
+
+    const dates = async () => (await stored()).map((t) => [t.text, t.due]);
+    expect(await dates()).toEqual([['Open A', due], ['Open B', due], ['Done C', undefined]]);
+    expect($('.selection-bar')).toBeFalsy();
+    expect(panel.toasts.at(-1).message).toBe(`2 to-dos are now due ${formatDue(due)}. 1 done to-do kept its date.`);
+    panel.toasts.at(-1).onAction();
+    await settle();
+    expect(await dates()).toEqual([['Open A', undefined], ['Open B', addDays(todayString(Date.now()), 9)], ['Done C', undefined]]);
+  });
+
+  it('removes the selected ones\' dates, and Cancel closes the picker, focus back on "⋯"', async () => {
+    await scopeStoreService.update('todos', todos.find((t) => t.text === 'Open A'), { due: addDays(todayString(Date.now()), 2) });
+    list.destroy();
+    todos = await stored();
+    mount(todos);
+    $('.todo-list__select').click();
+    box(byText('Open B')).click();
+    action('set-due').click();
+    expect($('.selection-bar .due-picker__remove')).toBeFalsy();
+    $('.selection-bar .due-picker__cancel').click();
+    expect($('.selection-bar .due-picker')).toBeFalsy();
+    expect(document.activeElement).toBe($('.selection-bar__more'));
+    expect($('.selection-bar__count').textContent).toBe('1 to-do selected');
+
+    box(byText('Open A')).click();
+    action('set-due').click();
+    $('.selection-bar .due-picker__remove').click();
+    await settle();
+    expect((await stored()).every((t) => !('due' in t))).toBe(true);
+    expect(panel.toasts.at(-1).message).toBe('2 to-dos have no due date anymore.');
   });
 
   it('selects a done to-do with a click on its text', () => {

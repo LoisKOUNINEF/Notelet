@@ -1196,20 +1196,56 @@ describe('TodoItemComponent - due dates', () => {
     expect(tooltip(todo).textContent).toBe(`Overdue since ${formatDue(today())}`);
   });
 
-  it('opens the editor on the date field from "Set due date…" or "Change due date…"', async () => {
+  it('sets the date right from "Set due date…", the browser\'s calendar opened, with Undo', async () => {
     const plain = await add('Plain');
     const menu = (todo) => document.getElementById(`todo-${todo.id}-menu`);
+    // jsdom has no showPicker(): a stub records the field it opens.
+    const opened = [];
+    window.HTMLInputElement.prototype.showPicker = function showPicker() { opened.push(this); };
     expect(menu(plain).querySelector('[data-action="set-due"]').textContent).toBe('Set due date…');
     menu(plain).querySelector('[data-action="set-due"]').click();
-    expect(document.activeElement).toBe(item(plain).querySelector('.todo-editor__due-input'));
-    item(plain).querySelector('.todo-editor__due-input').value = addDays(today(), 2);
-    item(plain).querySelector('.todo-editor form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+    delete window.HTMLInputElement.prototype.showPicker;
+    const input = item(plain).querySelector('.due-picker__input');
+    expect(opened).toEqual([input]);
+    expect(item(plain).querySelector('.todo-editor')).toBeFalsy();
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute('min')).toBe(today());
+    expect(input.getAttribute('aria-describedby')).toBe(`todo-${plain.id}-text`);
+    expect(item(plain).querySelector('.due-picker__remove')).toBeFalsy();
+    input.value = addDays(today(), 2);
+    item(plain).querySelector('.due-picker form').requestSubmit();
     await settle();
     expect((await stored(plain.id)).due).toBe(addDays(today(), 2));
+    expect(panel.toasts.at(-1).message).toBe(`“Plain” is now due ${formatDue(addDays(today(), 2))}.`);
+    expect(document.activeElement).toBe(item(plain).querySelector('.item-menu__trigger'));
     expect(menu(plain).querySelector('[data-action="set-due"]').textContent).toBe('Change due date…');
+
+    panel.toasts.at(-1).onAction();
+    await settle();
+    expect('due' in (await stored(plain.id))).toBe(false);
   });
 
-  it('asks, reopening an overdue to-do, whether to give it a new date: yes opens its editor on the date', async () => {
+  it('removes the date from "Change due date…", and Cancel or Escape closes the picker', async () => {
+    const dated = await add('Dated', addDays(today(), 4));
+    const menu = () => document.getElementById(`todo-${dated.id}-menu`);
+    menu().querySelector('[data-action="set-due"]').click();
+    expect(item(dated).querySelector('.due-picker__input').value).toBe(addDays(today(), 4));
+    item(dated).querySelector('.due-picker__cancel').click();
+    expect(item(dated).querySelector('.due-picker')).toBeFalsy();
+    expect(document.activeElement).toBe(item(dated).querySelector('.item-menu__trigger'));
+
+    menu().querySelector('[data-action="set-due"]').click();
+    item(dated).querySelector('.due-picker__input').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(item(dated).querySelector('.due-picker')).toBeFalsy();
+
+    menu().querySelector('[data-action="set-due"]').click();
+    item(dated).querySelector('.due-picker__remove').click();
+    await settle();
+    expect('due' in (await stored(dated.id))).toBe(false);
+    expect(panel.toasts.at(-1).message).toBe('“Dated” has no due date anymore.');
+  });
+
+  it('asks, reopening an overdue to-do, whether to give it a new date: yes opens its date picker', async () => {
     const late = await add('Late', addDays(today(), -3));
     await scopeStoreService.update('todos', late, { done: true });
     await settle();
@@ -1220,8 +1256,8 @@ describe('TodoItemComponent - due dates', () => {
     await answer(true);
 
     expect((await stored(late.id)).done).toBe(false);
-    expect(item(late).querySelector('.todo-editor')).toBeTruthy();
-    expect(document.activeElement).toBe(item(late).querySelector('.todo-editor__due-input'));
+    expect(item(late).querySelector('.due-picker')).toBeTruthy();
+    expect(document.activeElement).toBe(item(late).querySelector('.due-picker__input'));
   });
 
   it('keeps the old date when told no, the to-do overdue again and back in the reminder', async () => {

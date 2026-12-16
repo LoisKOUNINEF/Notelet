@@ -263,12 +263,6 @@ describe('TodoEditorComponent', () => {
     expect(calls).toEqual([['save', 'Call back now', [], [], { due: late }]]);
   });
 
-  it('focuses the date field when asked ("Set due date…")', () => {
-    mount(single);
-    editor.focusDue();
-    expect(document.activeElement).toBe($('.todo-editor__due-input'));
-  });
-
   it('keeps the date in its draft, and starts from it', () => {
     mount(single);
     $('.todo-editor__due-add').click();

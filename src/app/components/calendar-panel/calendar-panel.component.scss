@@ -1,0 +1,26 @@
+// The calendar screen: the month's due dates, then the picked day's to-dos (as search results).
+.calendar-panel {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.calendar-panel__title {
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.calendar-panel__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.calendar-panel__month {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 700;
+  // In the panel's language, a month's name may be its own case ("décembre 2026").
+  text-transform: capitalize;
+}

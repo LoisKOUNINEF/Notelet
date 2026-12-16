@@ -1,5 +1,6 @@
 import {
   Component,
+  getChildComponents,
   html,
   // @ts-ignore : function used in HTML template
   nutinFor,
@@ -13,12 +14,13 @@ import {
 import { runAction } from '../../lib/actions.js';
 import { shortPath } from '../../lib/labels.js';
 import { homeOf, hostOf, pageLabelOf } from '../../lib/scope-keys.js';
-import { addDays, formatDue, isDueDate, todayString } from '../../lib/todo-due.js';
+import { addDays, formatDue, todayString } from '../../lib/todo-due.js';
 import { chromeApiService } from '../../services/chrome-api/chrome-api.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { isChecklist, settingItems } from '../../services/scope-store/scope-items.js';
 import { scopeStoreService, type IReminderList } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
+import { DuePickerComponent } from '../due-picker/due-picker.component.js';
 import { ItemMenuComponent, type IMenuAction } from '../item-menu/item-menu.component.js';
 
 export interface IOverdueListOptions {
@@ -156,19 +158,42 @@ export class OverdueListComponent extends Component<HTMLElement, IOverdueListVie
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
-    return [{
-      selector: 'line-menu',
-      factory: (el) => {
-        const index = Number(el.dataset.line);
-        const list = this._lists[index];
-        return new ItemMenuComponent<LineAction>(el, {
-          id: `overdue-line-${index}`,
-          name: list ? lineView(list, index, Date.now()).label : '',
-          actions: list ? menuActions(list) : [],
-          onAction: (action) => void this.onLineAction(index, action),
-        });
+    const postponing = this.config.postponing;
+    const line = postponing === null ? undefined : this._lists[postponing];
+    return [
+      ...(line && postponing !== null ? [this.postponeChild(line, postponing)] : []),
+      {
+        selector: 'line-menu',
+        factory: (el) => {
+          const index = Number(el.dataset.line);
+          const list = this._lists[index];
+          return new ItemMenuComponent<LineAction>(el, {
+            id: `overdue-line-${index}`,
+            name: list ? lineView(list, index, Date.now()).label : '',
+            actions: list ? menuActions(list) : [],
+            onAction: (action) => void this.onLineAction(index, action),
+          });
+        },
       },
-    }];
+    ];
+  }
+
+  // "Postpone to…": kept while its line stays where it is, so a change elsewhere keeps the date typed.
+  private postponeChild(list: IReminderList, index: number): Nutin.ComponentConfig {
+    const { min, minMessage } = lineView(list, index, Date.now());
+    return {
+      selector: 'postpone',
+      factory: (el) => new DuePickerComponent(el, {
+        label: translate('overdue_postpone_label'),
+        min,
+        minMessage,
+        setLabel: translate('overdue_postpone_submit'),
+        describedBy: `overdue-line-${index}-label`,
+        onSet: (due) => void this.postpone(due),
+        onCancel: () => this.cancelPostpone(),
+      }),
+      keep: `postpone-${index}-${list.key}-${list.when}`,
+    };
   }
 
   private async onLineAction(index: number, action: LineAction): Promise<void> {
@@ -197,24 +222,21 @@ export class OverdueListComponent extends Component<HTMLElement, IOverdueListVie
   private showPostpone(index: number): void {
     this.config = { ...this.config, postponing: index };
     this.render();
-    this.element.querySelector<HTMLElement>('.overdue-list__postpone-input')?.focus();
+    getChildComponents(this, DuePickerComponent)[0]?.open();
   }
 
-  // @ts-ignore : function used in HTML template
-  private _cancelPostpone(): void {
+  private cancelPostpone(): void {
     const index = this.config.postponing;
     this.config = { ...this.config, postponing: null };
     this.render();
     if (index !== null) this.focusLine(index);
   }
 
-  // @ts-ignore : function used in HTML template
-  // The form checks the date first (required, today or later): the line then leaves the dialog.
-  private async _postpone(): Promise<void> {
+  // A date the picker accepted (from today, or tomorrow on a "due today" line): the line then leaves.
+  private async postpone(due: string): Promise<void> {
     const index = this.config.postponing;
     const list = index === null ? undefined : this._lists[index];
-    const due = this.element.querySelector<HTMLInputElement>('.overdue-list__postpone-input')?.value ?? '';
-    if (!list || index === null || !isDueDate(due)) return;
+    if (!list || index === null) return;
     this._focusLine = index;
     const done = await runAction(translate('error_overdue_update'), () => scopeStoreService.setDueMany(list.todos, due));
     if (!done) {

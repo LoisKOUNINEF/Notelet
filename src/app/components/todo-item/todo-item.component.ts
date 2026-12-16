@@ -1,5 +1,6 @@
 import {
   Component,
+  getChildComponents,
   html,
   // @ts-ignore : function used in HTML template
   nutinIf,
@@ -20,7 +21,8 @@ import { byData, clearRequestedFocus } from '../../lib/focus.js';
 import { itemLabel, todoMessage } from '../../lib/labels.js';
 import { removeOverlays } from '../../lib/overlays.js';
 import { todoText } from '../../lib/plain-text.js';
-import { askReopen, dropDueEditRequest, takeDueEditRequest } from '../../lib/reopen-overdue.js';
+import { dueMin } from '../../lib/due-field.js';
+import { askReopen, dropDuePickRequest, takeDuePickRequest } from '../../lib/reopen-overdue.js';
 import { dueState, dueTooltip, formatDue, todayString, type DueState } from '../../lib/todo-due.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
@@ -29,6 +31,7 @@ import { scopeStoreService } from '../../services/scope-store/scope-store.servic
 import { settingsService } from '../../services/settings/settings.service.js';
 import { ChecklistAddComponent } from '../checklist-add/checklist-add.component.js';
 import { ChecklistItemComponent } from '../checklist-item/checklist-item.component.js';
+import { DuePickerComponent } from '../due-picker/due-picker.component.js';
 import { ItemMenuComponent, type IMenuAction } from '../item-menu/item-menu.component.js';
 import { TodoEditorComponent, type ITodoEdit, type ITodoEditDraft } from '../todo-editor/todo-editor.component.js';
 import { TODO_COMPOSER_INPUT } from '../todo-composer/todo-composer.component.js';
@@ -65,6 +68,8 @@ interface ITodoItemView {
   items: IChecklistItem[];
   doneCount: number;
   editing: boolean;
+  // "Set due date…": its date picker is open under it.
+  picking: boolean;
   // Folded (see _toggleCollapsed): a single to-do down to its first line, a checklist down to its
   // name's first line and its progress.
   collapsed: boolean;
@@ -77,7 +82,7 @@ interface ITodoItemView {
 type TodoMenuAction = 'copy' | 'download' | 'set-due' | 'mark-done' | 'mark-all-done' | 'move' | 'move-into-checklist';
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ todo, due, items, doneCount, editing, collapsed, reorderable, selecting, selected }: ITodoItemView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ todo, due, items, doneCount, editing, picking, collapsed, reorderable, selecting, selected }: ITodoItemView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // The calendar icon after the text: focusable, named by its tooltip's text. Overdue, it also says so
 // in words (the pill), not by its colour alone.
@@ -140,9 +145,10 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
         due,
         items,
         doneCount: items.filter((item) => item.done).length,
-        // An edit left open when this to-do last went away comes back, still open; so does one
-        // asked for when it was reopened past its due date (see lib/reopen-overdue.ts).
-        editing: getEditDraft<ITodoEditDraft>('todo', todo.id) !== null || takeDueEditRequest(todo),
+        // An edit left open when this to-do last went away comes back, still open.
+        editing: getEditDraft<ITodoEditDraft>('todo', todo.id) !== null,
+        // Asked for when it was reopened past its due date (see lib/reopen-overdue.ts).
+        picking: takeDuePickRequest(todo),
         collapsed: !!todo.collapsed,
         reorderable: options.reorderable,
         selecting: options.selecting,
@@ -205,6 +211,21 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
         component: ChecklistItemComponent,
         props: { todo: this._todo, selecting: this.config.selecting },
       }),
+      // Only in the template while picking.
+      {
+        selector: 'due-picker',
+        factory: (el) => new DuePickerComponent(el, {
+          label: translate('label_due_date'),
+          value: this._todo.due ?? '',
+          min: dueMin(this._todo.due),
+          minMessage: translate('error_due_past'),
+          canRemove: !!this._todo.due,
+          describedBy: `todo-${this._todo.id}-text`,
+          onSet: (due) => void this.setDue(due),
+          onRemove: () => void this.setDue(null),
+          onCancel: () => this.stopPicking(),
+        }),
+      },
       // Only in the template for a checklist.
       { selector: 'checklist-add', factory: (el) => new ChecklistAddComponent(el, this._todo as IChecklist) },
       {
@@ -314,7 +335,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
       focus: hidden ? this.focusAfterLeaving() : [...(reopen?.focus ?? []), this.own('.todo-item__checkbox')],
       // The checkbox shows what's stored again.
       onError: () => {
-        dropDueEditRequest(this._todo.id);
+        dropDuePickRequest(this._todo.id);
         this.render();
       },
     });
@@ -352,7 +373,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     const unchecked = settingItems(() => false);
     const updated = await runAction(todoMessage('error_update', this._todo), () => scopeStoreService.updateWith('todos', this._todo, (current) => ({ ...unchecked(current), ...reopen.changes })), {
       focus: [...reopen.focus, this.own('.checklist-item__checkbox')],
-      onError: () => dropDueEditRequest(this._todo.id),
+      onError: () => dropDuePickRequest(this._todo.id),
     });
     if (updated) {
       notifierService.undoable(todoMessage('toast_marked_undone', updated), () => scopeStoreService.updateWith('todos', updated, settingItems(() => true)), todoMessage('error_update', updated), 'success');
@@ -386,10 +407,36 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     this._editor?.focus(itemId);
   }
 
-  // "Set due date…" / "Change due date…": the editor, focus on its date field.
+  // "Set due date…" / "Change due date…": its date picker, the browser's calendar open on it.
   private editDue(): void {
-    if (!this.config.editing) this.setEditing(true);
-    this._editor?.focusDue();
+    this.config = { ...this.config, picking: true };
+    this.render();
+    getChildComponents(this, DuePickerComponent)[0]?.open();
+  }
+
+  private stopPicking(): void {
+    this.config = { ...this.config, picking: false };
+    this.render();
+    this.element.querySelector<HTMLElement>('.item-menu__trigger')?.focus();
+  }
+
+  // The new date (null: none), with Undo. It comes back re-rendered, focus on its "⋯".
+  private async setDue(due: string | null): Promise<void> {
+    const todo = this._todo;
+    if (due === (todo.due ?? null)) {
+      this.stopPicking();
+      return;
+    }
+    const saved = await runAction(todoMessage('error_save', todo), () => scopeStoreService.setDue(todo, due), {
+      focus: [this.own('.item-menu__trigger')],
+    });
+    if (!saved) return;
+    notifierService.undoable(
+      due ? translate('toast_due_set', itemLabel(todo.text), formatDue(due)) : translate('toast_due_removed', itemLabel(todo.text)),
+      () => scopeStoreService.setDue(saved, todo.due ?? null),
+      todoMessage('error_save', todo),
+      'success',
+    );
   }
 
   // From a click outside the editor (`outside`), the focus stays where that click put it.

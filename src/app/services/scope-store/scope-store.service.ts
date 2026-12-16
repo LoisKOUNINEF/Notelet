@@ -157,8 +157,8 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
   }
 
   // setDue() for several to-dos of one list, in a single write ("Postpone to…").
-  public setDueMany(todos: ITodo[], due: string): Promise<ITodo[]> {
-    return this.updateManyWith('todos', todos, () => ({ due }));
+  public setDueMany(todos: ITodo[], due: string | null): Promise<ITodo[]> {
+    return this.updateManyWith('todos', todos, () => ({ due: due ?? undefined }));
   }
 
   /**

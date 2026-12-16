@@ -10,7 +10,7 @@ import { onWidthChange, overflowsOneLine } from '../../lib/dom.js';
 import { revealDoneGroup } from '../../lib/done-group.js';
 import { byData } from '../../lib/focus.js';
 import { itemLabel, todoMessage } from '../../lib/labels.js';
-import { askReopen, dropDueEditRequest, type IReopen } from '../../lib/reopen-overdue.js';
+import { askReopen, dropDuePickRequest, type IReopen } from '../../lib/reopen-overdue.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
@@ -118,7 +118,7 @@ export class ChecklistItemComponent extends Component<HTMLElement, IChecklistIte
       focus: [...reopen.focus, `${byData('todo-id', this._todo.id)} ${byData('item-id', id)} .checklist-item__checkbox`, DONE_TOGGLE],
       // The checkbox shows what's stored again.
       onError: () => {
-        dropDueEditRequest(this._todo.id);
+        dropDuePickRequest(this._todo.id);
         this.render();
       },
     });

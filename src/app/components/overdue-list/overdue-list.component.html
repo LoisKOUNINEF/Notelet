@@ -9,15 +9,7 @@ ${nutinIf(section.heading !== null, () => html`<h3 class="overdue-list__heading"
       <span class="overdue-list__meta">${line.meta}</span>
     </span>
     <span data-component="line-menu" data-line="${line.index}"></span>
-    ${nutinIf(postponing === line.index, () => html`
-    <form class="overdue-list__postpone" data-event="submit:_postpone">
-      <a11y-input class="overdue-list__postpone-field" range-underflow-message="${line.minMessage}">
-        <a11y-label>${translate('overdue_postpone_label')}</a11y-label>
-        <input class="overdue-list__postpone-input" type="date" name="due" tabindex="0" required min="${line.min}" aria-describedby="overdue-line-${line.index}-label">
-      </a11y-input>
-      <button class="button button--small button--primary" type="submit" tabindex="0">${translate('overdue_postpone_submit')}</button>
-      <button class="button button--small overdue-list__postpone-cancel" type="button" tabindex="0" data-event="click:_cancelPostpone">${translate('button_cancel')}</button>
-    </form>`)}
+    ${nutinIf(postponing === line.index, () => html`<div class="overdue-list__postpone" data-component="postpone"></div>`)}
   </li>`)}
 </ul>`)}
 <div class="overdue-list__footer">

@@ -54,7 +54,7 @@ describe('ChecklistItemComponent', () => {
     expect(document.activeElement).toBe(box('a'));
   });
 
-  it('asks about the date when unchecking an item reopens an overdue checklist, then opens its editor on yes', async () => {
+  it('asks about the date when unchecking an item reopens an overdue checklist, then opens its date picker on yes', async () => {
     await settingsService.setDoneExpanded(true);
     const late = addDays(todayString(Date.now()), -2);
     const updated = await scopeStoreService.updateWith('todos', list, (current) => ({ due: late, items: current.items.map((i) => ({ ...i, done: true })) }));
@@ -65,7 +65,7 @@ describe('ChecklistItemComponent', () => {
     $('#confirm-dialog .confirm-dialog__confirm').click();
     await settle();
     expect((await scopeStoreService.load(KEYS)).page.todos[0].done).toBe(false);
-    expect(document.activeElement).toBe($(`[data-todo-id="${list.id}"] .todo-editor__due-input`));
+    expect(document.activeElement).toBe($(`[data-todo-id="${list.id}"] .due-picker__input`));
   });
 
   it('unchecks an item', async () => {

@@ -11,6 +11,7 @@ import { runAction } from '../../lib/actions.js';
 import { revealDoneGroup } from '../../lib/done-group.js';
 import { todosFile, todosZip, type ITextFile } from '../../lib/file-names.js';
 import { todosText, type TextFormat } from '../../lib/plain-text.js';
+import { formatDue } from '../../lib/todo-due.js';
 import { inOrder } from '../../lib/unchanged.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
@@ -182,6 +183,35 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
         'success'
       );
     }
+  };
+
+  // Some open one has a date: "Remove date" is offered.
+  protected override selectedDueRemovable(): boolean {
+    return this.selectedItems().some((todo) => !todo.done && !!todo.due);
+  }
+
+  // The selection bar's "Set due date…": the open ones get the date (or lose theirs), in one write;
+  // done ones keep theirs, as the toast says. Undo gives each its old date back.
+  protected override setSelectedDue = async (due: string | null): Promise<void> => {
+    const picked = this.selectedItems();
+    const open = picked.filter((todo) => !todo.done);
+    if (open.length === 0) return;
+    const ids = new Set(picked.map((todo) => todo.id));
+    const before = new Map(open.map((todo) => [todo.id, todo.due]));
+    const skipped = picked.length - open.length;
+    this.stopSelecting();
+    const updated = await runAction(translate('error_update_todos'), () => scopeStoreService.setDueMany(open, due), {
+      focus: [SELECT_BUTTON, TODO_COMPOSER_INPUT],
+      onError: () => this.resumeSelecting(ids, '[data-focus="selection-more"]'),
+    });
+    if (!updated || updated.length === 0) return;
+    const message = due ? plural('toast_due_set_many', updated.length, formatDue(due)) : plural('toast_due_removed_many', updated.length);
+    notifierService.undoable(
+      skipped > 0 ? `${message} ${plural('toast_due_skipped_done', skipped)}` : message,
+      () => scopeStoreService.updateManyWith('todos', updated, (current) => ({ due: before.get(current.id) })),
+      translate('error_update_todos'),
+      'success'
+    );
   };
 
   private itemOptions(group: ITodoItemOptions['group'], reorderable: boolean, selecting: boolean): ITodoItemOptions {

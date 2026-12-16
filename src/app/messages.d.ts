@@ -18,6 +18,7 @@ declare namespace Nutin {
     "action_download_zip": [];
     "action_move_to_page": [];
     "action_move_to_site": [];
+    "action_set_due": [];
     "age_12m": [];
     "age_1m": [];
     "age_1w": [];
@@ -37,6 +38,8 @@ declare namespace Nutin {
     "announce_opened_new_tab": [name: string | number];
     "backup_nothing": [];
     "backup_text": [];
+    "badge_counts_both": [overdue: string | number, today: string | number];
+    "badge_title": [name: string | number, counts: string | number];
     "button_add_checklist": [];
     "button_add_checklist_item": [];
     "button_add_due": [];
@@ -45,6 +48,7 @@ declare namespace Nutin {
     "button_add_todo": [];
     "button_apply": [];
     "button_back_to_notes": [];
+    "button_calendar": [];
     "button_cancel": [];
     "button_change_shortcut": [];
     "button_checklist": [];
@@ -78,6 +82,12 @@ declare namespace Nutin {
     "button_settings": [];
     "button_tip": [];
     "button_undo": [];
+    "calendar_day_empty": [date: string | number];
+    "calendar_day_label": [date: string | number, detail: string | number];
+    "calendar_next_month": [];
+    "calendar_prev_month": [];
+    "calendar_title": [];
+    "calendar_today": [];
     "checklist_add_label": [name: string | number];
     "checklist_add_placeholder": [];
     "checklist_field_label": [number: string | number];
@@ -117,6 +127,8 @@ declare namespace Nutin {
     "due_on": [date: string | number];
     "due_overdue_pill": [];
     "due_overdue_since": [date: string | number];
+    "due_picker_remove": [];
+    "due_picker_set": [];
     "due_today": [];
     "due_tomorrow": [];
     "edited": [];
@@ -128,6 +140,7 @@ declare namespace Nutin {
     "error_backup_invalid": [];
     "error_backup_newer": [];
     "error_backup_too_large": [];
+    "error_calendar_load": [];
     "error_copy": [];
     "error_count_notes": [];
     "error_delete_checklist": [label: string | number];
@@ -245,6 +258,7 @@ declare namespace Nutin {
     "help_drafts": [];
     "help_drafts_text": [];
     "help_due": [];
+    "help_due_calendar": [];
     "help_due_checklists": [];
     "help_due_find": [];
     "help_due_icon": [];
@@ -447,6 +461,8 @@ declare namespace Nutin {
     "toast_deleted_note": [label: string | number];
     "toast_deleted_todo": [label: string | number];
     "toast_downloading": [name: string | number];
+    "toast_due_removed": [label: string | number];
+    "toast_due_set": [label: string | number, date: string | number];
     "toast_everything_deleted": [];
     "toast_marked_done_checklist": [label: string | number];
     "toast_marked_done_todo": [label: string | number];
@@ -489,6 +505,11 @@ declare namespace Nutin {
     "ui_locale": [];
   }
   interface PluralMessages {
+    "badge_due_today": [count: string | number];
+    "badge_overdue": [count: string | number];
+    "calendar_day_count": [count: string | number, date: string | number];
+    "calendar_day_overdue": [count: string | number];
+    "calendar_day_todos": [count: string | number];
     "checklist_progress": [done: string | number, total: string | number];
     "confirm_delete_all_notes": [count: string | number];
     "confirm_delete_all_todos": [count: string | number];
@@ -519,6 +540,9 @@ declare namespace Nutin {
     "selection_count_notes": [count: string | number];
     "selection_count_todos": [count: string | number];
     "toast_done_todos_deleted": [count: string | number];
+    "toast_due_removed_many": [count: string | number];
+    "toast_due_set_many": [count: string | number, date: string | number];
+    "toast_due_skipped_done": [count: string | number];
     "toast_everything_downloading": [count: string | number, counts: string | number, name: string | number];
     "toast_exported": [count: string | number, counts: string | number];
     "toast_imported": [count: string | number, counts: string | number];

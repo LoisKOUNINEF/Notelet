@@ -5,14 +5,17 @@
 ### Features
 
 - Due dates for to-dos and checklists.
-  - "Add due date", beside "Checklist" when writing a to-do and beside "Add item" when editing one, shows a date field. "Set due date…" or "Change due date…" in the "⋯" menu opens the editor on it. "Remove" takes the date away. Dates before today can't be picked; an overdue to-do keeps its own date while edited. A date typed in the new to-do field is kept with its draft, until that day has passed.
+  - "Add due date", beside "Checklist" when writing a to-do and beside "Add item" when editing one, shows a date field; "Remove" takes the date away. "Set due date…" or "Change due date…" in the "⋯" menu opens the date right under the to-do, the browser's calendar shown, with "Set", "Remove date" and Undo.
+  - In Select mode, "Set due date…" in the "⋯" menu gives every selected open to-do a date (or removes theirs), with Undo; done ones keep theirs. Dates before today can't be picked; an overdue to-do keeps its own date while edited. A date typed in the new to-do field is kept with its draft, until that day has passed.
   - A calendar icon after the to-do shows the date when hovered or focused: gray for later, yellow for today or tomorrow (today also with a yellow mark on the left edge), red with an "Overdue" label and a mark on the left edge once the date has passed. It turns overdue at midnight without reloading. Done to-dos are never overdue.
   - The To-dos tab reads out how many are overdue ("To-dos, 3 open, 1 overdue"), and "Pages on this site" and "Manage by site" show it ("4 to-dos · 1 overdue").
-  - Reopening an overdue to-do asks whether to give it a new due date: yes opens its editor on the date; no keeps the old one.
+  - Reopening an overdue to-do asks whether to give it a new due date: yes opens its date right there; no keeps the old one.
   - Moving a dated to-do into a checklist gives the checklist that date when it has none or a later one, said in the toast. Undo puts the old date back. Items taken out of a checklist keep its date.
+  - Calendar: a calendar button next to Search shows the month, days with open to-dos due marked (red once past, yellow for today). Picking a day (with the mouse, or the arrow keys, Home/End and Page Up/Down) lists its to-dos by page and site; opening one goes to it, as a search result does.
   - Search: "Due" lists open to-dos that are overdue, due soon (today or tomorrow), or have a date, earliest first, even with nothing typed. Results show each to-do's due date.
   - When Notelet opens with overdue to-dos, a reminder lists them by page and site, most overdue first. "Acknowledge" stops listing them until their date changes, "Remind me later" waits 1 to 4 hours or until tomorrow at 9:00, and each line's "⋯" menu opens its page, postpones its to-dos to a new date, marks them all as done or deletes them (with Undo). It also shows at midnight while the panel is open. Settings → Reminders (or "Don't show this again") turns it off on this device.
   - The reminder also lists the to-dos due today, under their own heading when there are overdue ones too ("Include to-dos due today" in Settings → Reminders, on by default). Acknowledged, they aren't listed again until they're overdue.
+  - Notelet's toolbar button shows how many to-dos the reminder lists (overdue, plus due today when included), red when one is overdue, yellow otherwise; its tooltip says which. It updates with every change and at midnight, even with the panel closed, and goes away while Settings → Reminders is off. Notelet now asks for the "alarms" permission, which shows no warning, for that midnight update.
   - Explained in Settings → Help ("Due dates").
   - Copy and download leave the date out.
 

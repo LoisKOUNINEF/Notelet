@@ -207,10 +207,19 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
   // "Mark as done" for the selected items: lists that offer it (to-dos) set it.
   protected markSelectedDone: (() => Promise<void>) | null = null;
 
+  // "Set due date…" for the selected items (null: removes their date): lists that offer it set it,
+  // with selectedDueRemovable() saying whether there's a date to remove.
+  protected setSelectedDue: ((due: string | null) => Promise<void>) | null = null;
+
+  protected selectedDueRemovable(): boolean {
+    return false;
+  }
+
   // The bar shown in the footer while selecting.
   protected selectionBarChild(): Nutin.ComponentConfig {
     const { kind, moveBlockedHint, scope } = this._settings;
     const markDone = this.markSelectedDone;
+    const setDue = this.setSelectedDue;
     return {
       selector: 'selection-bar',
       factory: (el) => (this._selectionBar = new SelectionBarComponent(el, {
@@ -219,6 +228,7 @@ export abstract class ReorderableList<T extends IScopeItem, V> extends AppCompon
         moveBlockedHint: moveBlockedHint ?? '',
         onDelete: () => void this.deleteSelected(),
         ...(markDone ? { onDone: () => void markDone() } : {}),
+        ...(setDue ? { onSetDue: (due: string | null) => void setDue(due), dueRemovable: () => this.selectedDueRemovable() } : {}),
         onMove: () => void this.moveSelected(),
         onCopy: () => void this.copySelected(),
         onDownload: () => void this.downloadSelected(settingsService.format),

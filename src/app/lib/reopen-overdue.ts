@@ -7,7 +7,7 @@ import { formatDue, isOverdue } from './todo-due.js';
 /**
  * Reopening a done to-do whose due date has passed ("Mark as undone", its checkbox, or unchecking
  * an item of a done checklist) asks whether to give it a new date:
- * - yes: once reopened, it comes back with its editor open, focus on the date (see takeDueEditRequest);
+ * - yes: once reopened, it comes back with its date picker open (see takeDuePickRequest);
  * - no (or the question closed): it keeps its date, overdue again, back in the overdue reminder.
  * An Undo toast's reopen doesn't ask: it puts the to-do back as it was.
  */
@@ -18,8 +18,8 @@ export interface IReopen {
   focus: string[];
 }
 
-// To-dos to show with their editor open, the date focused, when they're next rendered open.
-const dueEditRequests = new Set<string>();
+// To-dos to show with their date picker open when they're next rendered open.
+const duePickRequests = new Set<string>();
 
 export async function askReopen(todo: ITodo, now: Timestamp = Date.now()): Promise<IReopen> {
   if (!todo.due || !isOverdue({ due: todo.due, done: false }, now)) return { changes: {}, focus: [] };
@@ -29,17 +29,17 @@ export async function askReopen(todo: ITodo, now: Timestamp = Date.now()): Promi
     confirmLabel: translate('confirm_reopen_overdue_confirm'),
   });
   if (!replace) return { changes: { reminder: true }, focus: [] };
-  dueEditRequests.add(todo.id);
-  return { changes: {}, focus: [`${byData('todo-id', todo.id)} .todo-editor__due-input`] };
+  duePickRequests.add(todo.id);
+  return { changes: {}, focus: [`${byData('todo-id', todo.id)} .due-picker__input`] };
 }
 
-// Whether this open to-do was asked to show its editor (once: the request is used up).
-export function takeDueEditRequest(todo: ITodo): boolean {
+// Whether this open to-do was asked to show its date picker (once: the request is used up).
+export function takeDuePickRequest(todo: ITodo): boolean {
   if (todo.done) return false;
-  return dueEditRequests.delete(todo.id);
+  return duePickRequests.delete(todo.id);
 }
 
 // Drops a request whose reopen failed.
-export function dropDueEditRequest(id: string): void {
-  dueEditRequests.delete(id);
+export function dropDuePickRequest(id: string): void {
+  duePickRequests.delete(id);
 }
