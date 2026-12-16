@@ -97,6 +97,13 @@ describe('SidebarComponent', () => {
     expect(kindTab('notes').querySelector('.a11y-visually-hidden').textContent).toBe(', none');
   });
 
+  it('says how many open to-dos are overdue on the To-dos tab', async () => {
+    await scopeStoreService.addTodo('page', KEYS.page, 'Late', [], '2000-01-01');
+    await scopeStoreService.addTodo('page', KEYS.page, 'Later', [], '2999-01-01');
+    await mount();
+    expect(kindTab('todos').querySelector('.a11y-visually-hidden').textContent).toBe(', 2 open, 1 overdue');
+  });
+
   it('moves between the kind tabs with the arrow keys, keeping focus on the selected one', async () => {
     await mount();
     kindTab('notes').focus();
@@ -290,11 +297,26 @@ describe('SidebarComponent', () => {
     expect($('.site-page-row__page--current .site-page-row__label').textContent).toBe('/blog');
   });
 
+  it('shows the overdue reminder when it opens, focused, over the lists', async () => {
+    const late = new Date();
+    late.setDate(late.getDate() - 2);
+    const due = `${late.getFullYear()}-${String(late.getMonth() + 1).padStart(2, '0')}-${String(late.getDate()).padStart(2, '0')}`;
+    await scopeStoreService.addTodo('page', KEYS.page, 'Late', [], due);
+    await mount();
+    expect($('#overdue-dialog').open).toBe(true);
+    expect($('.overdue-list__title').textContent).toBe('You have 1 overdue to-do');
+    expect(document.activeElement).toBe($('.overdue-list__acknowledge'));
+    expect(kindTab('todos').textContent).toContain('1');
+  });
+
   it('only lists the site\'s pages (a read of all storage) on the site tab', async () => {
     await scopeStoreService.addNote('page', 'https://example.com/blog', 'Another page');
     const get = spyOn(panel.fake.storage.local, 'get');
-    const wholeReads = () => get.calls.filter(([keys]) => keys === null).length;
     await mount();
+    // The overdue reminder's one read when the panel opens (see OverdueDialogComponent).
+    const atMount = get.calls.filter(([keys]) => keys === null).length;
+    expect(atMount).toBe(1);
+    const wholeReads = () => get.calls.filter(([keys]) => keys === null).length - atMount;
     await scopeStoreService.addNote('page', KEYS.page, 'Changes on the page tab');
     await settle();
     expect(wholeReads()).toBe(0);

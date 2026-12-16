@@ -20,6 +20,7 @@ import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService, type ScopedContent } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component.js';
+import { OverdueDialogComponent } from '../overdue-dialog/overdue-dialog.component.js';
 import { PageUnavailableComponent } from '../page-unavailable/page-unavailable.component.js';
 import { ScopePanelComponent, type IScopePanelState } from '../scope-panel/scope-panel.component.js';
 import { SEARCH_INPUT, SearchPanelComponent } from '../search-panel/search-panel.component.js';
@@ -155,6 +156,8 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
       },
       // Asks before "Delete all", from the lists and the settings alike.
       { selector: 'confirm-dialog', factory: (el) => new ConfirmDialogComponent(el), keep: 'confirm' },
+      // The overdue reminder, shown over everything when the panel opens (see OverdueDialogComponent).
+      { selector: 'overdue-dialog', factory: (el) => new OverdueDialogComponent(el), keep: 'overdue' },
     ];
   }
 

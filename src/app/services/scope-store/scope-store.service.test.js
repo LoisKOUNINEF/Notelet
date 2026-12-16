@@ -1,5 +1,6 @@
 import { scopeStoreService, QuotaExceededError } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
+import { todayString } from '#root/dist/src/app/lib/todo-due.js';
 import { useEventBus } from '#root/dist/src/core/index.js';
 import { MockEventBus } from '#root/tools/testin-nutin/mocks/mock-event-bus.js';
 import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
@@ -215,8 +216,8 @@ describe('ScopeStoreService', () => {
     fake.storage.local.data.set('notes:page:not a url', [{ id: 'x', createdAt: 1 }]);
 
     expect(await scopeStoreService.listSitePages('example.com')).toEqual([
-      { key: 'https://example.com', label: '/', notes: 0, todos: 1, openTodos: 1 },
-      { key: 'https://example.com/b', label: '/b', notes: 2, todos: 2, openTodos: 1 },
+      { key: 'https://example.com', label: '/', notes: 0, todos: 1, openTodos: 1, overdueTodos: 0 },
+      { key: 'https://example.com/b', label: '/b', notes: 2, todos: 2, openTodos: 1, overdueTodos: 0 },
     ]);
     expect(await scopeStoreService.listSitePages('example.net')).toEqual([]);
   });
@@ -330,9 +331,9 @@ describe('ScopeStoreService', () => {
 
     const sites = (await scopeStoreService.listSites()).sort((a, b) => a.site.localeCompare(b.site));
     expect(sites).toEqual([
-      { site: 'blog.example.com', notes: 1, todos: 0, lastEdited: 2000 },
-      { site: 'example.com', notes: 1, todos: 2, lastEdited: 3000 },
-      { site: 'localhost', notes: 1, todos: 0, lastEdited: 2000 },
+      { site: 'blog.example.com', notes: 1, todos: 0, overdueTodos: 0, lastEdited: 2000 },
+      { site: 'example.com', notes: 1, todos: 2, overdueTodos: 0, lastEdited: 3000 },
+      { site: 'localhost', notes: 1, todos: 0, overdueTodos: 0, lastEdited: 2000 },
     ]);
   });
 
@@ -1521,5 +1522,162 @@ describe('ScopeStoreService - switching areas across devices', () => {
     fake.storage.local.data.set('todos:page:https://example.com/a', [{ id: 't', text: 'Old', createdAt: 1, updatedAt: 2, done: true }]);
     const { page } = await scopeStoreService.load(keys);
     expect(page.todos.map((t) => [t.id, t.done, t.doneAt])).toEqual([['t', true, null]]);
+  });
+});
+
+describe('ScopeStoreService - due dates', () => {
+  const keys = { page: 'https://example.com/a', site: 'example.com', pageLabel: '/a', siteLabel: 'example.com' };
+  const item = (id, text, done = false) => ({ id, text, done });
+  const stored = async () => (await scopeStoreService.load(keys)).page.todos;
+  const byId = async (id) => (await scopeStoreService.load(keys)).page.todos.concat((await scopeStoreService.load(keys)).site.todos).find((t) => t.id === id);
+  // Dates far in the past or future, whatever day the tests run.
+  const PAST = '2000-01-10';
+  const EARLIER = '2000-01-03';
+  const FUTURE = '2999-01-10';
+
+  beforeEach(async () => {
+    installFakeChrome();
+    await settingsService.init();
+    scopeStoreService.init();
+  });
+
+  afterEach(() => {
+    scopeStoreService.dispose();
+    settingsService.dispose();
+    uninstallFakeChrome();
+  });
+
+  it('adds a to-do with a due date, in the reminder', async () => {
+    const todo = await scopeStoreService.addTodo('page', keys.page, 'Call back', [], FUTURE);
+    expect([todo.due, todo.reminder]).toEqual([FUTURE, true]);
+    expect((await stored())[0].due).toBe(FUTURE);
+    const plain = await scopeStoreService.addTodo('page', keys.page, 'Plain');
+    expect('due' in plain || 'reminder' in plain).toBe(false);
+  });
+
+  it('sets a date as an edit that puts it back in the reminder, and removes it', async () => {
+    const now = spyOn(Date, 'now').andReturn(1000);
+    const todo = await scopeStoreService.addTodo('page', keys.page, 'Call back');
+    now.andReturn(2000);
+    const dated = await scopeStoreService.setDue(todo, FUTURE);
+    expect([dated.due, dated.reminder, dated.updatedAt]).toEqual([FUTURE, true, 2000]);
+    const removed = await scopeStoreService.setDue(dated, null);
+    expect('due' in removed || 'reminder' in removed).toBe(false);
+    now.restore();
+  });
+
+  it('takes to-dos of several lists out of the reminder in one write, keeping updatedAt', async () => {
+    const now = spyOn(Date, 'now').andReturn(1000);
+    const page = await scopeStoreService.addTodo('page', keys.page, 'Page', [], PAST);
+    const site = await scopeStoreService.addTodo('site', keys.site, 'Site', [], PAST);
+    const other = await scopeStoreService.addTodo('page', keys.page, 'Other', [], PAST);
+    now.andReturn(5000);
+    await scopeStoreService.setReminders([page, site], false);
+    now.restore();
+    expect([(await byId(page.id)).reminder, (await byId(page.id)).updatedAt]).toEqual([false, 1000]);
+    expect([(await byId(site.id)).reminder, (await byId(site.id)).updatedAt]).toEqual([false, 1000]);
+    expect((await byId(other.id)).reminder).toBe(true);
+  });
+
+  it('postpones several to-dos of one list', async () => {
+    const a = await scopeStoreService.addTodo('page', keys.page, 'A', [], PAST);
+    const b = await scopeStoreService.addTodo('page', keys.page, 'B', [], PAST);
+    await scopeStoreService.setReminders([a, b], false);
+    const moved = await scopeStoreService.setDueMany([a, b], FUTURE);
+    expect(moved.map((t) => [t.due, t.reminder])).toEqual([[FUTURE, true], [FUTURE, true]]);
+  });
+
+  it('lists the overdue to-dos by list, most overdue first, leaving out done and later ones', async () => {
+    await scopeStoreService.addTodo('page', keys.page, 'Late', [], PAST);
+    await scopeStoreService.addTodo('page', keys.page, 'Later', [], FUTURE);
+    const done = await scopeStoreService.addTodo('page', keys.page, 'Done', [], EARLIER);
+    await scopeStoreService.update('todos', done, { done: true });
+    await scopeStoreService.addTodo('site', keys.site, 'Site late', [], EARLIER);
+    await scopeStoreService.addTodo('page', 'https://other.org', 'Elsewhere', [], PAST);
+
+    const lists = await scopeStoreService.listReminders(Date.now());
+    expect(lists.map((l) => [l.when, l.scope, l.key, l.since, l.todos.map((t) => t.text)])).toEqual([
+      ['overdue', 'site', 'example.com', EARLIER, ['Site late']],
+      ['overdue', 'page', 'https://example.com/a', PAST, ['Late']],
+      ['overdue', 'page', 'https://other.org', PAST, ['Elsewhere']],
+    ]);
+  });
+
+  it('lists the open to-dos due today after the overdue ones, when asked', async () => {
+    const today = todayString(Date.now());
+    await scopeStoreService.addTodo('page', keys.page, 'Late', [], PAST);
+    await scopeStoreService.addTodo('page', keys.page, 'Today', [], today);
+    const done = await scopeStoreService.addTodo('page', keys.page, 'Done today', [], today);
+    await scopeStoreService.update('todos', done, { done: true });
+    await scopeStoreService.addTodo('site', keys.site, 'Site today', [], today);
+
+    expect((await scopeStoreService.listReminders(Date.now())).map((l) => l.when)).toEqual(['overdue']);
+    const lists = await scopeStoreService.listReminders(Date.now(), { today: true });
+    expect(lists.map((l) => [l.when, l.scope, l.since, l.todos.map((t) => t.text)])).toEqual([
+      ['overdue', 'page', PAST, ['Late']],
+      ['today', 'site', today, ['Site today']],
+      ['today', 'page', today, ['Today']],
+    ]);
+  });
+
+  it('acknowledges overdue to-dos until their date changes, and those due today for today, keeping updatedAt', async () => {
+    const today = todayString(Date.now());
+    const late = await scopeStoreService.addTodo('page', keys.page, 'Late', [], PAST);
+    const due = await scopeStoreService.addTodo('site', keys.site, 'Today', [], today);
+    await scopeStoreService.acknowledgeReminders([late, due], Date.now());
+    const [ackLate, ackDue] = [await byId(late.id), await byId(due.id)];
+    expect([ackLate.reminder, ackLate.dueTodaySeen, ackLate.updatedAt]).toEqual([false, undefined, late.updatedAt]);
+    expect([ackDue.reminder, ackDue.dueTodaySeen, ackDue.updatedAt]).toEqual([true, today, due.updatedAt]);
+  });
+
+  it('counts the overdue to-dos of a site\'s pages and of each site', async () => {
+    await scopeStoreService.addTodo('page', keys.page, 'Late', [], PAST);
+    await scopeStoreService.addTodo('page', keys.page, 'Later', [], FUTURE);
+    await scopeStoreService.addTodo('site', keys.site, 'Site late', [], PAST);
+    expect((await scopeStoreService.listSitePages(keys.site))[0].overdueTodos).toBe(1);
+    expect((await scopeStoreService.listSites())[0].overdueTodos).toBe(2);
+  });
+
+  it('gives items taken out of a dated checklist its date, and keeps the date on a plain edit', async () => {
+    const list = await scopeStoreService.addTodo('page', keys.page, 'Trip', [item('a', 'Passport'), item('b', 'Tickets')], FUTURE);
+    const saved = await scopeStoreService.editTodo(list, 'Trip', [item('b', 'Tickets')], [item('a', 'Passport')]);
+    expect(saved.due).toBe(FUTURE);
+    const single = (await stored()).find((t) => t.text === 'Passport');
+    expect([single.due, single.reminder]).toEqual([FUTURE, true]);
+
+    const changed = await scopeStoreService.editTodo(saved, 'Trip', saved.items, [], PAST);
+    expect(changed.due).toBe(PAST);
+    const removed = await scopeStoreService.editTodo(changed, 'Trip', saved.items, [], null);
+    expect('due' in removed).toBe(false);
+  });
+
+  it('makes a checklist due by the earlier date of a to-do moved into it, its Undo restoring the date', async () => {
+    const list = await scopeStoreService.addTodo('page', keys.page, 'Trip', [item('a', 'Passport')], FUTURE);
+    await scopeStoreService.setReminders([list], false);
+    const [before] = (await stored()).filter((t) => t.id === list.id);
+    const single = await scopeStoreService.addTodo('page', keys.page, 'Charger', [], PAST);
+
+    const moved = await scopeStoreService.moveIntoChecklist(single, before);
+    expect(moved.dueChanged).toBe(true);
+    expect([moved.checklist.due, moved.checklist.reminder]).toEqual([PAST, true]);
+
+    await scopeStoreService.moveOutOfChecklist(single, before, moved.itemId, moved.before[1]);
+    const back = (await stored()).find((t) => t.id === list.id);
+    expect([back.due, back.reminder]).toEqual([FUTURE, false]);
+    expect((await stored()).find((t) => t.id === single.id).due).toBe(PAST);
+  });
+
+  it('keeps a checklist\'s earlier date, and gives one to a checklist without', async () => {
+    const list = await scopeStoreService.addTodo('page', keys.page, 'Trip', [item('a', 'Passport')], PAST);
+    const later = await scopeStoreService.addTodo('page', keys.page, 'Later', [], FUTURE);
+    const kept = await scopeStoreService.moveIntoChecklist(later, list);
+    expect([kept.dueChanged, kept.checklist.due]).toEqual([false, PAST]);
+
+    const plain = await scopeStoreService.addTodo('page', keys.page, 'Plain', [item('b', 'Milk')]);
+    const dated = await scopeStoreService.addTodo('page', keys.page, 'Dated', [], FUTURE);
+    const given = await scopeStoreService.moveIntoChecklist(dated, plain);
+    expect([given.dueChanged, given.checklist.due]).toEqual([true, FUTURE]);
+    await scopeStoreService.moveOutOfChecklist(dated, plain, given.itemId, given.before[1]);
+    expect('due' in (await stored()).find((t) => t.id === plain.id)).toBe(false);
   });
 });

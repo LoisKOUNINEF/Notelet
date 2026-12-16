@@ -18,6 +18,12 @@ interface ISettings {
   // Markdown marks, see lib/plain-text.ts). Stored under its 1.1.0 name, when it was only the
   // ZIPs' format, so the choice made then carries over.
   zipFormat: TextFormat;
+  // "Reminders": the overdue to-dos are listed when the panel opens (see OverdueDialogComponent).
+  remindersEnabled: boolean;
+  // The reminder also lists the open to-dos due today.
+  remindTodayEnabled: boolean;
+  // "Remind me in…": the overdue reminder waits until then.
+  snoozedUntil: Timestamp;
 }
 
 type SettingName = keyof ISettings;
@@ -26,7 +32,7 @@ type SettingName = keyof ISettings;
 const SETTINGS_AREA: StorageAreaName = 'local';
 // Each setting is its own storage item (`settings:storageArea`...)
 const KEY_PREFIX = 'settings:';
-const DEFAULTS: ISettings = { storageArea: 'local', doneExpanded: false, contentKind: 'notes', sitesOrder: 'recent', theme: 'system', textSize: 'default', zipFormat: 'md' };
+const DEFAULTS: ISettings = { storageArea: 'local', doneExpanded: false, contentKind: 'notes', sitesOrder: 'recent', theme: 'system', textSize: 'default', zipFormat: 'md', remindersEnabled: true, remindTodayEnabled: true, snoozedUntil: 0 };
 const NAMES = Object.keys(DEFAULTS) as SettingName[];
 
 // What each setting may hold: anything else stored (a hand edit, an older version) is ignored.
@@ -38,6 +44,9 @@ const VALID: { [N in SettingName]: (value: unknown) => value is ISettings[N] } =
   theme: (value): value is ThemeName => value === 'system' || value === 'light' || value === 'dark',
   textSize: (value): value is TextSize => value === 'small' || value === 'default' || value === 'large',
   zipFormat: (value): value is TextFormat => value === 'md' || value === 'txt',
+  remindersEnabled: (value): value is boolean => typeof value === 'boolean',
+  remindTodayEnabled: (value): value is boolean => typeof value === 'boolean',
+  snoozedUntil: (value): value is Timestamp => typeof value === 'number' && Number.isFinite(value) && value >= 0,
 };
 
 export class SettingsService extends Service<SettingsService> {
@@ -80,6 +89,18 @@ export class SettingsService extends Service<SettingsService> {
 
   public get format(): TextFormat {
     return this._settings.zipFormat;
+  }
+
+  public get remindersEnabled(): boolean {
+    return this._settings.remindersEnabled;
+  }
+
+  public get remindTodayEnabled(): boolean {
+    return this._settings.remindTodayEnabled;
+  }
+
+  public get snoozedUntil(): Timestamp {
+    return this._settings.snoozedUntil;
   }
 
   public async init(): Promise<void> {
@@ -133,6 +154,18 @@ export class SettingsService extends Service<SettingsService> {
 
   public setFormat(format: TextFormat): Promise<void> {
     return this.save('zipFormat', format);
+  }
+
+  public setRemindersEnabled(enabled: boolean): Promise<void> {
+    return this.save('remindersEnabled', enabled);
+  }
+
+  public setRemindTodayEnabled(enabled: boolean): Promise<void> {
+    return this.save('remindTodayEnabled', enabled);
+  }
+
+  public setSnoozedUntil(until: Timestamp): Promise<void> {
+    return this.save('snoozedUntil', until);
   }
 
   private save<N extends SettingName>(name: N, value: ISettings[N]): Promise<void> {

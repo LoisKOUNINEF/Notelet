@@ -64,6 +64,14 @@ declare interface ITodo extends IScopeItem {
   done: boolean;
   // When it was last checked (null while open): done to-dos are listed in the order they were done.
   doneAt: Timestamp | null;
+  // A local calendar date, "YYYY-MM-DD": overdue from the next local midnight (see lib/todo-due.ts).
+  due?: string;
+  // Still to be listed in the overdue reminder: set with each new date, cleared by "Acknowledge".
+  // Not an edit: keeps updatedAt.
+  reminder?: boolean;
+  // The date it was due on when its "due today" reminder was acknowledged: not listed again that
+  // day. Cleared with each new date. Not an edit: keeps updatedAt.
+  dueTodaySeen?: string;
 }
 
 // A to-do that has items: a checklist (see isChecklist in services/scope-store/scope-items.ts).
@@ -91,6 +99,8 @@ declare interface ISitePage {
   notes: number;
   todos: number;
   openTodos: number;
+  // Open to-dos past their due date.
+  overdueTodos: number;
 }
 
 // A site with notes or to-dos, for "Manage by site" (see ScopeStoreService.listSites).
@@ -99,6 +109,8 @@ declare interface ISiteSummary {
   // Its own and its pages' together; to-dos done or not.
   notes: number;
   todos: number;
+  // Open to-dos past their due date.
+  overdueTodos: number;
   // The latest edit of any of them.
   lastEdited: Timestamp;
 }

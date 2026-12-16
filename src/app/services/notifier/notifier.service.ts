@@ -29,9 +29,10 @@ export class NotifierService extends Service<NotifierService> {
 
   /**
    * What was just done, with an "Undo" running `undo`. If that fails, an error says so:
-   * `failure` ("Couldn't restore the note.") followed by the reason.
+   * `failure` ("Couldn't restore the note.") followed by the reason. `warning`: it also changed
+   * something the user may not expect (e.g. a checklist's due date).
    */
-  public undoable(message: string, undo: () => Promise<unknown>, failure: string, type: 'info' | 'success' = 'info'): void {
+  public undoable(message: string, undo: () => Promise<unknown>, failure: string, type: 'info' | 'success' | 'warning' = 'info'): void {
     this.show(message, { type }, {
       label: translate('button_undo'),
       run: () => void undo().catch((error: unknown) => this.error(failureMessage(failure, error))),

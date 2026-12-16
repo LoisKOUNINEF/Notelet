@@ -10,6 +10,8 @@ import {
 import { runAction } from '../../lib/actions.js';
 import { blockForm, fitHeight, formKeys, lineField, requireElement, requireText } from '../../lib/dom.js';
 import { getDraft, getJsonDraft, keepDraftsOf, setDraft, setJsonDraft } from '../../lib/drafts.js';
+import { dueMin, dueValue, removeDue, revealDue, setDueValue } from '../../lib/due-field.js';
+import { isDueDate } from '../../lib/todo-due.js';
 import { todoMessage } from '../../lib/labels.js';
 import { submitShortcut } from '../../lib/platform.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
@@ -25,12 +27,16 @@ interface ITodoComposerView {
   draft: string;
   // A checklist being written: the field is its name, its items are fields below.
   checklistMode: boolean;
+  // Its due date, '' for none.
+  due: string;
+  // The earliest date the field takes: today (see dueMin).
+  dueMin: string;
   // The to-do list is selecting to-dos: nothing can be added meanwhile (see setSelecting).
   blocked: boolean;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ scope, draft, checklistMode, blocked }: ITodoComposerView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ scope, draft, checklistMode, due, dueMin, blocked }: ITodoComposerView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Where the focus goes once a to-do leaves the list.
 export const TODO_COMPOSER_INPUT = '.todo-composer__input';
@@ -54,7 +60,13 @@ export class TodoComposerComponent extends Component<HTMLElement, ITodoComposerV
   constructor(mountTarget: HTMLElement, { scope, key }: ITodoComposerConfig) {
     const draftItems = getJsonDraft<IChecklistItem[]>(itemsDraftId(scope, key));
     const items = Array.isArray(draftItems) ? draftItems : [];
-    super({ templateFn, mountTarget, config: { scope, draft: getDraft(draftId(scope, key)), checklistMode: items.length > 0, blocked: false } });
+    // A date kept from an earlier day may be past by now: dropped.
+    const due = getDraft(dueDraftId(scope, key));
+    super({
+      templateFn,
+      mountTarget,
+      config: { scope, draft: getDraft(draftId(scope, key)), checklistMode: items.length > 0, due: isDueDate(due) && due >= dueMin() ? due : '', dueMin: dueMin(), blocked: false },
+    });
     this._scope = scope;
     this._key = key;
     this._items = items;
@@ -118,6 +130,23 @@ export class TodoComposerComponent extends Component<HTMLElement, ITodoComposerV
   }
 
   // @ts-ignore : function used in HTML template
+  private _revealDue(): void {
+    if (this.config.blocked) return;
+    revealDue(this.element, 'todo-composer');
+  }
+
+  // @ts-ignore : function used in HTML template
+  private _removeDue(): void {
+    removeDue(this.element, 'todo-composer');
+    this.saveDueDraft();
+  }
+
+  // @ts-ignore : function used in HTML template
+  private _onDueChange(): void {
+    this.saveDueDraft();
+  }
+
+  // @ts-ignore : function used in HTML template
   private async _add(): Promise<void> {
     if (this.config.blocked) return;
     const input = this.input;
@@ -127,18 +156,23 @@ export class TodoComposerComponent extends Component<HTMLElement, ITodoComposerV
     const fields = checklist.values();
     // Items left empty are dropped: none left, it's a single to-do.
     const items = fields.map((field) => ({ ...field, text: field.text.trim() })).filter((field) => field.text);
+    const due = dueValue(this.element, 'todo-composer');
 
     // Ready for the next one; restored if the save fails.
     input.value = '';
     fitHeight(input);
     setDraft(draftId(this._scope, this._key), '');
+    setDueValue(this.element, 'todo-composer', '');
+    this.saveDueDraft();
     checklist.reset([]);
     this.setChecklistMode(false);
-    await runAction(todoMessage('error_add', { text, items }), () => scopeStoreService.addTodo(this._scope, this._key, text, items), {
+    await runAction(todoMessage('error_add', { text, items }), () => scopeStoreService.addTodo(this._scope, this._key, text, items, due || undefined), {
       focus: [TODO_COMPOSER_INPUT],
       onError: () => {
         setDraft(draftId(this._scope, this._key), text);
         if (fields.length > 0) this.setChecklistMode(true);
+        setDueValue(this.element, 'todo-composer', due);
+        this.saveDueDraft();
         checklist.reset(fields);
         this.input.value = text;
         fitHeight(this.input);
@@ -149,7 +183,7 @@ export class TodoComposerComponent extends Component<HTMLElement, ITodoComposerV
   // Re-rendered; what's typed comes back from its draft.
   private setChecklistMode(checklistMode: boolean): void {
     if (checklistMode === this.config.checklistMode) return;
-    this.config = { ...this.config, draft: this.input.value, checklistMode };
+    this.config = { ...this.config, draft: this.input.value, due: dueValue(this.element, 'todo-composer'), dueMin: dueMin(), checklistMode };
     this.render();
   }
 
@@ -157,6 +191,10 @@ export class TodoComposerComponent extends Component<HTMLElement, ITodoComposerV
   private get checklist(): ChecklistFieldsComponent {
     if (!this._checklist) throw new Error('The checklist fields are rendered with the composer.');
     return this._checklist;
+  }
+
+  private saveDueDraft(): void {
+    setDraft(dueDraftId(this._scope, this._key), dueValue(this.element, 'todo-composer'));
   }
 
   private saveItemsDraft(): void {
@@ -174,6 +212,10 @@ function hint(checklistMode: boolean, blocked: boolean): string {
 
 function draftId(scope: NoteScope, key: string): string {
   return `todo:${scope}:${key}`;
+}
+
+function dueDraftId(scope: NoteScope, key: string): string {
+  return `todo-due:${scope}:${key}`;
 }
 
 function itemsDraftId(scope: NoteScope, key: string): string {

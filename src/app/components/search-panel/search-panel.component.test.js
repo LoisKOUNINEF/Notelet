@@ -1,6 +1,7 @@
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
+import { addDays, formatDue, todayString } from '#root/dist/src/app/lib/todo-due.js';
 import { KEYS, keydown, settle, spoken, startPanel } from '../../testing/panel.js';
 
 // The search screen, opened from the sidebar's header as the user does.
@@ -132,6 +133,33 @@ describe('SearchPanelComponent', () => {
     expect(label()).toBe('Find in notes');
     expect(error()).toBe(false);
     expect(kinds().hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('lists open to-dos by due date with nothing typed, earliest first, their date in the meta line', async () => {
+    await mount();
+    const today = todayString(Date.now());
+    await scopeStoreService.addTodo('page', KEYS.page, 'Later', [], addDays(today, 9));
+    await scopeStoreService.addTodo('page', KEYS.page, 'Late', [], addDays(today, -2));
+    await scopeStoreService.addTodo('page', KEYS.page, 'Undated');
+    await scopeStoreService.addNote('page', KEYS.page, 'A note');
+    await open();
+    const due = () => $('.search-panel__due-select');
+    expect($$('.search-panel__due-select option').map((option) => option.textContent)).toEqual(['Any', 'Overdue', 'Due soon', 'Has a date']);
+    expect(due().value).toBe('any');
+
+    due().value = 'dated';
+    due().dispatchEvent(new window.Event('change', { bubbles: true }));
+    expect(titles()).toEqual(['Late', 'Later']);
+    expect($('.search-results__meta').textContent).toContain(`Overdue since ${formatDue(addDays(today, -2))}`);
+    due().value = 'overdue';
+    due().dispatchEvent(new window.Event('change', { bubbles: true }));
+    expect(titles()).toEqual(['Late']);
+
+    // Only for to-dos: unavailable, and back to "Any", while they're left out.
+    $$('.search-panel__kind')[1].click();
+    expect(due().disabled).toBe(true);
+    expect(due().value).toBe('any');
+    expect(message()).toBe('Type a word or two to find notes and to-dos.');
   });
 
   it('clears the field on Escape, then closes', async () => {

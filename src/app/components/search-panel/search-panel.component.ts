@@ -20,8 +20,10 @@ import {
   search,
   type ISearchEntry,
   type ISearchGroup,
+  type SearchDue,
   type SearchReach,
 } from '../../lib/search.js';
+import { dueTooltip } from '../../lib/todo-due.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
@@ -40,13 +42,14 @@ export interface ISearchPanelOptions {
 
 interface ISearchPanelView {
   reaches: { value: SearchReach; label: string }[];
+  dues: { value: SearchDue; label: string }[];
   selected: SearchReach;
   // The active tab can have notes: only "All sites" otherwise.
   available: boolean;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ reaches, selected, available }: ISearchPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ reaches, dues, selected, available }: ISearchPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 export const SEARCH_INPUT = '#search-input';
 
@@ -58,6 +61,13 @@ const REACHES: { value: SearchReach; label: Nutin.MessageKey }[] = [
   { value: 'here', label: 'search_reach_here' },
   { value: 'site', label: 'search_reach_site' },
   { value: 'all', label: 'search_reach_all' },
+];
+
+const DUES: { value: SearchDue; label: Nutin.MessageKey }[] = [
+  { value: 'any', label: 'search_due_any' },
+  { value: 'overdue', label: 'search_due_overdue' },
+  { value: 'soon', label: 'search_due_soon' },
+  { value: 'dated', label: 'search_due_dated' },
 ];
 
 const WIDER: Record<SearchReach, { reach: SearchReach; label: Nutin.MessageKey } | null> = {
@@ -78,6 +88,8 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
   private _keys: IScopeKeys | null = activeTabService.keys;
   private _kinds: Record<ScopeContentKind, boolean> = { notes: true, todos: true };
   private _reach: SearchReach = this._keys ? 'here' : 'all';
+  // Open to-dos by due date: with one picked, a blank query lists them all (see lib/search.ts).
+  private _due: SearchDue = 'any';
   private _limit = PAGE_SIZE;
   // The results shown, in order: what a result's index points to.
   private _shown: ISearchEntry[] = [];
@@ -87,7 +99,7 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
   private _loadId = 0;
 
   constructor(mountTarget: HTMLElement, options: ISearchPanelOptions) {
-    super({ templateFn, mountTarget, config: { reaches: [], selected: 'here', available: true } });
+    super({ templateFn, mountTarget, config: { reaches: [], dues: [], selected: 'here', available: true } });
     this._options = options;
     this.config = this.view();
     this.listen('scope-content-changed', () => void this.load());
@@ -148,6 +160,17 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
     if (kind !== 'notes' && kind !== 'todos') return;
     this._kinds[kind] = checked;
     this.showKinds();
+    this.showDue();
+    this._limit = PAGE_SIZE;
+    this.update();
+    this.scheduleAnnounce();
+  }
+
+  // @ts-ignore : function used in HTML template
+  private _setDue(due: string): void {
+    const picked = DUES.find((entry) => entry.value === due);
+    if (!picked) return;
+    this._due = picked.value;
     this._limit = PAGE_SIZE;
     this.update();
     this.scheduleAnnounce();
@@ -225,6 +248,11 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
     this.scheduleAnnounce(0);
   }
 
+  // A due filter lists results without a query.
+  private hasQuery(): boolean {
+    return this.query().trim() !== '' || this._due !== 'any';
+  }
+
   // The field's label says what it looks in, patched in place: "Find in notes", "Find in to-dos",
   // or both. None picked: the label asks for one, and it and the checkboxes show as an error, the
   // checkboxes described by the label.
@@ -244,6 +272,15 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
     else group.removeAttribute('aria-describedby');
   }
 
+  // The due filter only applies to to-dos: unavailable (and back to "Any") while they're left out.
+  private showDue(): void {
+    const select = this.element.querySelector<HTMLSelectElement>('.search-panel__due-select');
+    if (!select) return;
+    select.disabled = !this._kinds.todos;
+    if (!this._kinds.todos) this._due = 'any';
+    select.value = this._due;
+  }
+
   // The dropdown patched in place (a render would rebuild the field).
   private showReach(): void {
     const select = this.element.querySelector<HTMLSelectElement>('.search-panel__reach-select');
@@ -260,7 +297,7 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
   private scheduleAnnounce(delay: number = ANNOUNCE_DELAY): void {
     clearTimeout(this._announceTimer);
     this._announceTimer = window.setTimeout(() => {
-      if (this.isDestroyed || !this.query().trim()) return;
+      if (this.isDestroyed || !this.hasQuery()) return;
       const view = this.resultsView();
       announce(view.state === 'results' ? view.count : view.message);
     }, delay);
@@ -277,6 +314,7 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
   private view(): ISearchPanelView {
     return {
       reaches: REACHES.map(({ value, label }) => ({ value, label: translate(label) })),
+      dues: DUES.map(({ value, label }) => ({ value, label: translate(label) })),
       selected: this._reach,
       available: this._keys !== null,
     };
@@ -286,8 +324,9 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
     const query = this.query();
     const empty = { count: '', groups: [], more: false };
     if (!this._kinds.notes && !this._kinds.todos) return { ...empty, state: 'message', message: '', wider: null };
-    if (!query.trim()) return { ...empty, state: 'message', message: translate('search_prompt'), wider: null };
-    const outcome = search(this._entries, query, { ...this._kinds, reach: this._reach, keys: this._keys, limit: this._limit });
+    if (!this.hasQuery()) return { ...empty, state: 'message', message: translate('search_prompt'), wider: null };
+    const now = Date.now();
+    const outcome = search(this._entries, query, { ...this._kinds, reach: this._reach, keys: this._keys, limit: this._limit, due: this._due, now });
     const words = queryWords(query);
     this._shown = outcome.groups.flatMap((group) => group.results.map((result) => result.entry));
     if (!outcome.total) {
@@ -307,7 +346,7 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
           return {
             index: index++,
             title: highlight(entry.title, words),
-            meta: metaOf(entry),
+            meta: metaOf(entry, now),
             excerpt: cut ? highlight(cut, words) : null,
           };
         }),
@@ -333,7 +372,9 @@ function hostLabel(pageKey: string): string {
   }
 }
 
-function metaOf({ kind, checklist, done, item }: ISearchEntry): string {
+// "To-do · 2 days ago", and an open to-do's due date: "To-do · 2 days ago · Due tomorrow".
+function metaOf({ kind, checklist, done, due, item }: ISearchEntry, now: Timestamp): string {
   const name = translate(kind === 'notes' ? 'search_result_note' : checklist ? 'search_result_checklist' : 'search_result_todo');
-  return translate(done ? 'search_result_meta_done' : 'search_result_meta', name, formatTimeAgo(item.updatedAt));
+  const meta = translate(done ? 'search_result_meta_done' : 'search_result_meta', name, formatTimeAgo(item.updatedAt));
+  return due && !done ? `${meta} · ${dueTooltip(due, now)}` : meta;
 }

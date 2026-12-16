@@ -1,4 +1,6 @@
 import { hasRequestedFocus } from '#root/dist/src/app/lib/focus.js';
+import { setDraft } from '#root/dist/src/app/lib/drafts.js';
+import { addDays, todayString } from '#root/dist/src/app/lib/todo-due.js';
 import { TodoComposerComponent } from '#root/dist/src/app/components/todo-composer/todo-composer.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { KEYS, keydown, settle, startPanel, typeInto } from '../../testing/panel.js';
@@ -61,6 +63,52 @@ describe('TodoComposerComponent', () => {
     keydown(input(), 'Enter');
     await settle();
     expect(await stored('page')).toEqual(['Renew the certificate']);
+  });
+
+  it('adds a to-do with a due date, revealed in place, then hides the field for the next one', async () => {
+    mount('page');
+    const textarea = input();
+    typeInto(input(), 'Renew the certificate');
+    $('.todo-composer__due-add').click();
+    expect(document.activeElement).toBe($('.todo-composer__due-input'));
+    expect(input()).toBe(textarea);
+    $('.todo-composer__due-input').value = '2026-12-24';
+    await submit();
+
+    const [todo] = (await scopeStoreService.load(KEYS)).page.todos;
+    expect([todo.text, todo.due, todo.reminder]).toEqual(['Renew the certificate', '2026-12-24', true]);
+    expect($('.todo-composer__due').hidden).toBe(true);
+    expect($('.todo-composer__due-add').hidden).toBe(false);
+  });
+
+  it('disables dates before today, and drops a kept date that has passed since', async () => {
+    const today = todayString(Date.now());
+    setDraft(`todo-due:page:${KEYS.page}`, addDays(today, -1));
+    mount('page');
+    expect($('.todo-composer__due').hidden).toBe(true);
+    expect($('.todo-composer__due-input').min).toBe(today);
+    $('.todo-composer__due-add').click();
+    typeInto(input(), 'Renew');
+    $('.todo-composer__due-input').value = addDays(today, -1);
+    // A past date typed in: the form refuses it, as a blank to-do.
+    expect($('.todo-composer').checkValidity()).toBe(false);
+  });
+
+  it('keeps the date as a draft across a recreate, and through checklist mode', async () => {
+    mount('page');
+    $('.todo-composer__due-add').click();
+    $('.todo-composer__due-input').value = '2026-12-24';
+    $('.todo-composer__due-input').dispatchEvent(new window.Event('change', { bubbles: true }));
+    $('.todo-composer__checklist').click();
+    expect($('.todo-composer__due-input').value).toBe('2026-12-24');
+    composer.destroy();
+    mount('page');
+    expect($('.todo-composer__due').hidden).toBe(false);
+    expect($('.todo-composer__due-input').value).toBe('2026-12-24');
+    $('.due-field__remove').click();
+    composer.destroy();
+    mount('page');
+    expect($('.todo-composer__due').hidden).toBe(true);
   });
 
   it('ignores an empty or blank to-do', async () => {

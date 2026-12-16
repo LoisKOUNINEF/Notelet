@@ -122,15 +122,18 @@ function rowOptions(kind: ScopeContentKind, keys: IScopeKeys): ISitePageRowOptio
 
 // The pages holding the kind, with what they hold of it.
 function entriesOf(pages: ISitePage[], currentPage: string, kind: ScopeContentKind): ISitePageEntry[] {
-  return pages.flatMap(({ key, label, notes, todos, openTodos }) => {
-    const count = kind === 'notes' ? notes : todos;
+  return pages.flatMap((page) => {
+    const count = kind === 'notes' ? page.notes : page.todos;
     if (count === 0) return [];
-    return [{ key, label, count, countText: countText(kind, notes, todos, openTodos), current: key === currentPage }];
+    return [{ key: page.key, label: page.label, count, countText: countText(kind, page), current: page.key === currentPage }];
   });
 }
 
-// Its notes; or its open to-dos, like the scope tabs count them, or its done ones if that's all.
-function countText(kind: ScopeContentKind, notes: number, todos: number, openTodos: number): string {
+// Its notes; or its open to-dos, like the scope tabs count them, and how many are overdue
+// ("4 to-dos · 1 overdue"), or its done ones if that's all.
+function countText(kind: ScopeContentKind, { notes, todos, openTodos, overdueTodos }: ISitePage): string {
   if (kind === 'notes') return plural('count_notes', notes);
-  return openTodos > 0 ? plural('count_todos', openTodos) : plural('count_todos_done', todos);
+  if (openTodos === 0) return plural('count_todos_done', todos);
+  const open = plural('count_todos', openTodos);
+  return overdueTodos > 0 ? `${open} · ${plural('count_overdue', overdueTodos)}` : open;
 }

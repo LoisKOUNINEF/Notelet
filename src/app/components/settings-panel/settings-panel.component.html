@@ -139,6 +139,24 @@
 
   <div class="settings-panel__section">
     <h3 class="settings-panel__subtitle">
+      <button class="settings-panel__toggle" type="button" tabindex="0" aria-expanded="${open.reminders ? 'true' : 'false'}" aria-controls="settings-section-reminders" data-section="reminders" data-event="click:_toggleSection:@dataset:section">
+        <span class="settings-panel__subtitle-text">${translate('settings_reminders_title')}</span>
+        <span class="settings-panel__chevron" aria-hidden="true"></span>
+      </button>
+    </h3>
+    <div class="settings-panel__section-body" id="settings-section-reminders" ${open.reminders ? '' : raw('hidden')}>
+      <a11y-switch label="${translate('settings_reminders_switch')}">
+        <input class="settings-panel__reminders" type="checkbox" tabindex="0" ${reminders ? raw('checked') : ''} data-event="change:_setReminders:@checked">
+      </a11y-switch>
+      <a11y-switch label="${translate('settings_reminders_today')}">
+        <input class="settings-panel__reminders-today" type="checkbox" tabindex="0" ${remindToday ? raw('checked') : ''} ${reminders ? '' : raw('disabled')} data-event="change:_setRemindToday:@checked">
+      </a11y-switch>
+      <p class="settings-panel__text">${translate('settings_reminders_hint')}</p>
+    </div>
+  </div>
+
+  <div class="settings-panel__section">
+    <h3 class="settings-panel__subtitle">
       <button class="settings-panel__toggle" type="button" tabindex="0" aria-expanded="${open.help ? 'true' : 'false'}" aria-controls="settings-section-help" data-section="help" data-event="click:_toggleSection:@dataset:section">
         <span class="settings-panel__subtitle-text">${translate('settings_help_title')}</span>
         <span class="settings-panel__chevron" aria-hidden="true"></span>
@@ -168,6 +186,14 @@
         <details class="settings-panel__subsection">
           <summary>${translate('help_search')}</summary>
           <p>${translate('help_search_text')}</p>
+        </details>
+        <details class="settings-panel__subsection">
+          <summary>${translate('help_due')}</summary>
+          <p>${translate('help_due_set')}</p>
+          <p>${translate('help_due_icon')}</p>
+          <p>${translate('help_due_find')}</p>
+          <p>${translate('help_due_checklists')}</p>
+          <p>${translate('help_due_reminder')}</p>
         </details>
         <details class="settings-panel__subsection">
           <summary>${translate('help_checklists')}</summary>

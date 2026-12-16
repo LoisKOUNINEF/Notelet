@@ -1,0 +1,79 @@
+// The overdue reminder's content (inside OverdueDialogComponent's dialog).
+.overdue-list__title {
+  margin-bottom: var(--space-3);
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.overdue-list__heading {
+  margin-bottom: var(--space-2);
+  font-size: var(--font-small);
+  font-weight: 700;
+}
+
+.overdue-list__lines {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+// One page or site: its label and counts, its "⋯" menu; "Postpone to…" opens a row under them.
+.overdue-list__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-muted);
+}
+
+.overdue-list__text {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.overdue-list__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.overdue-list__meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-small);
+}
+
+.overdue-list__postpone {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.overdue-list__postpone-field {
+  flex: 0 1 12rem;
+  min-width: 0;
+}
+
+.overdue-list__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.overdue-list__snooze {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}

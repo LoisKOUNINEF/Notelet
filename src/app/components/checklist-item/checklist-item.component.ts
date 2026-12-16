@@ -10,6 +10,7 @@ import { onWidthChange, overflowsOneLine } from '../../lib/dom.js';
 import { revealDoneGroup } from '../../lib/done-group.js';
 import { byData } from '../../lib/focus.js';
 import { itemLabel, todoMessage } from '../../lib/labels.js';
+import { askReopen, dropDueEditRequest, type IReopen } from '../../lib/reopen-overdue.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
@@ -108,11 +109,18 @@ export class ChecklistItemComponent extends Component<HTMLElement, IChecklistIte
     const id = this._item.id;
     // Checking the last open item moves the checklist to "Done": it unfolds first, to show it there.
     if (done && (this._todo.items ?? []).every((item) => item.done || item.id === id)) await revealDoneGroup();
-    const updated = await runAction(translate('error_update_item', itemLabel(this._item.text)), () => scopeStoreService.updateWith('todos', this._todo, checking(id, done)), {
+    // Unchecking an item of a done checklist reopens it: past its due date, it asks about the date.
+    const reopen: IReopen = !done && this._todo.done ? await askReopen(this._todo) : { changes: {}, focus: [] };
+    if (this.isDestroyed) return;
+    const check = checking(id, done);
+    const updated = await runAction(translate('error_update_item', itemLabel(this._item.text)), () => scopeStoreService.updateWith('todos', this._todo, (current) => ({ ...check(current), ...reopen.changes })), {
       // If "Done" couldn't be unfolded, the checklist leaves the view: the focus goes to the group's toggle.
-      focus: [`${byData('todo-id', this._todo.id)} ${byData('item-id', id)} .checklist-item__checkbox`, DONE_TOGGLE],
+      focus: [...reopen.focus, `${byData('todo-id', this._todo.id)} ${byData('item-id', id)} .checklist-item__checkbox`, DONE_TOGGLE],
       // The checkbox shows what's stored again.
-      onError: () => this.render(),
+      onError: () => {
+        dropDueEditRequest(this._todo.id);
+        this.render();
+      },
     });
     if (updated?.done && !this._todo.done && !settingsService.doneExpanded) {
       notifierService.undoable(translate('toast_checklist_done', itemLabel(updated.text)), () => scopeStoreService.updateWith('todos', updated, checking(id, false)), todoMessage('error_update', updated), 'success');

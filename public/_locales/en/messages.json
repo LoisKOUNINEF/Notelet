@@ -3522,5 +3522,473 @@
   "file_label_todos": {
     "message": "To-dos",
     "description": "Label above a page's to-dos, inside a downloaded file holding a whole site or every site (\"Download as one file\")."
+  },
+  "due_today": {
+    "message": "Due today",
+    "description": "Tooltip and screen-reader name of a to-do's calendar icon: its due date is today."
+  },
+  "due_tomorrow": {
+    "message": "Due tomorrow",
+    "description": "Tooltip and screen-reader name of a to-do's calendar icon: its due date is tomorrow."
+  },
+  "due_on": {
+    "message": "Due $DATE$",
+    "description": "Tooltip and screen-reader name of a to-do's calendar icon: its due date, in numbers in the panel's language.",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "12/10/2026"
+      }
+    }
+  },
+  "due_overdue_since": {
+    "message": "Overdue since $DATE$",
+    "description": "Tooltip and screen-reader name of an overdue to-do's calendar icon: the due date that has passed.",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "12/03/2026"
+      }
+    }
+  },
+  "due_overdue_pill": {
+    "message": "Overdue",
+    "description": "Small label next to the calendar icon of a to-do whose due date has passed."
+  },
+  "label_due_date": {
+    "message": "Due date",
+    "description": "Label of the date field in the new to-do field and the to-do editor."
+  },
+  "button_add_due": {
+    "message": "Add due date",
+    "description": "Button of the new to-do field and the to-do editor: shows the due date field."
+  },
+  "button_remove_due": {
+    "message": "Remove",
+    "description": "Button next to the due date field: removes the date and hides the field."
+  },
+  "button_remove_due_label": {
+    "message": "Remove due date",
+    "description": "Screen-reader name of the \"Remove\" button next to the due date field."
+  },
+  "menu_set_due": {
+    "message": "Set due date…",
+    "description": "Menu item of an open to-do without a due date: opens its editor on the date field."
+  },
+  "menu_change_due": {
+    "message": "Change due date…",
+    "description": "Menu item of an open to-do with a due date: opens its editor on the date field."
+  },
+  "toast_moved_into_checklist_due": {
+    "message": "“$ITEM$” moved into “$CHECKLIST$”. The checklist is now due $DATE$.",
+    "description": "Warning toast, with Undo, after moving a dated to-do into a checklist that had no due date or a later one: the checklist takes the to-do's date. Both names are cut short.",
+    "placeholders": {
+      "item": {
+        "content": "$1",
+        "example": "Buy milk"
+      },
+      "checklist": {
+        "content": "$2",
+        "example": "Groceries"
+      },
+      "date": {
+        "content": "$3",
+        "example": "12/10/2026"
+      }
+    }
+  },
+  "confirm_reopen_overdue_title": {
+    "message": "“$ITEM$” is overdue",
+    "description": "Title of the question asked when a done to-do whose due date has passed is marked as not done. ITEM is cut short.",
+    "placeholders": {
+      "item": {
+        "content": "$1",
+        "example": "Buy milk"
+      }
+    }
+  },
+  "confirm_reopen_overdue_message": {
+    "message": "Its due date was $DATE$. Replace it with a new due date?",
+    "description": "Question asked when a done to-do whose due date has passed is marked as not done. Cancel keeps the old date.",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "12/03/2026"
+      }
+    }
+  },
+  "confirm_reopen_overdue_confirm": {
+    "message": "New due date",
+    "description": "Confirm button of the question about an overdue to-do marked as not done: opens its editor on the date field."
+  },
+  "count_overdue_one": {
+    "message": "$COUNT$ overdue",
+    "description": "How many to-dos are past their due date: read after the \"To-dos\" tab (\"To-dos, 3 open, 1 overdue\") and shown in \"Pages on this site\" and \"Manage by site\" (\"4 to-dos · 1 overdue\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "count_overdue_other": {
+    "message": "$COUNT$ overdue",
+    "description": "How many to-dos are past their due date: read after the \"To-dos\" tab (\"To-dos, 3 open, 2 overdue\") and shown in \"Pages on this site\" and \"Manage by site\" (\"4 to-dos · 2 overdue\").",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "search_due_label": {
+    "message": "Due",
+    "description": "Label of the search screen's dropdown that finds open to-dos by their due date."
+  },
+  "search_due_any": {
+    "message": "Any",
+    "description": "Option of the search's \"Due\" dropdown: no filter by due date."
+  },
+  "search_due_overdue": {
+    "message": "Overdue",
+    "description": "Option of the search's \"Due\" dropdown: open to-dos past their due date."
+  },
+  "search_due_soon": {
+    "message": "Due soon",
+    "description": "Option of the search's \"Due\" dropdown: open to-dos due today or tomorrow."
+  },
+  "search_due_dated": {
+    "message": "Has a date",
+    "description": "Option of the search's \"Due\" dropdown: open to-dos with any due date."
+  },
+  "help_due": {
+    "message": "Due dates",
+    "description": "Settings → Help entry about to-dos' due dates."
+  },
+  "help_due_set": {
+    "message": "A to-do or a checklist can have a due date: press \"Add due date\" while writing or editing it, or pick \"Set due date…\" in its \"⋯\" menu. Dates before today can't be picked. \"Remove\" takes the date away.",
+    "description": "Settings → Help, \"Due dates\". The quoted names are button_add_due, menu_set_due and button_remove_due."
+  },
+  "help_due_icon": {
+    "message": "A calendar icon after the to-do shows its date when hovered or focused. Gray: later. Yellow: today or tomorrow, with a mark on the left edge for today. Red, with \"Overdue\": the date has passed. Done to-dos are never overdue.",
+    "description": "Settings → Help, \"Due dates\": the calendar icon's colours."
+  },
+  "help_due_find": {
+    "message": "The \"To-dos\" tab, \"Pages on this site\" and \"Manage by site\" count the overdue ones. In the search, \"Due\" lists overdue to-dos, those due soon, or all those with a date, earliest first, even with nothing typed.",
+    "description": "Settings → Help, \"Due dates\". The quoted names are the To-dos tab, the \"Pages on this site\" list, the \"Manage by site\" screen and search_due_label."
+  },
+  "help_due_checklists": {
+    "message": "A to-do moved into a checklist gives it its date when the checklist has none or a later one. Items taken out of a checklist keep its date.",
+    "description": "Settings → Help, \"Due dates\": dates and checklists."
+  },
+  "error_due_past": {
+    "message": "Pick today or a later date.",
+    "description": "Shown under the due date field when a date before today is typed in (past dates can't be picked)."
+  },
+  "overdue_title_one": {
+    "message": "You have $COUNT$ overdue to-do",
+    "description": "Title of the overdue reminder shown when Notelet opens.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "overdue_title_other": {
+    "message": "You have $COUNT$ overdue to-dos",
+    "description": "Title of the overdue reminder shown when Notelet opens.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "5"
+      }
+    }
+  },
+  "overdue_line_site": {
+    "message": "$SITE$ (whole site)",
+    "description": "A line of the overdue reminder for a site's own to-dos (not one page's).",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "overdue_line_meta_one": {
+    "message": "$COUNT$ to-do · since $DATE$",
+    "description": "Under a line of the overdue reminder: how many to-dos of that page or site are overdue, and the earliest due date.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "date": {
+        "content": "$2",
+        "example": "12/03/2026"
+      }
+    }
+  },
+  "overdue_line_meta_other": {
+    "message": "$COUNT$ to-dos · since $DATE$",
+    "description": "Under a line of the overdue reminder: how many to-dos of that page or site are overdue, and the earliest due date.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "date": {
+        "content": "$2",
+        "example": "12/03/2026"
+      }
+    }
+  },
+  "overdue_open_page": {
+    "message": "Open page",
+    "description": "Menu item of a line of the overdue reminder: opens that page in the current tab and closes the reminder."
+  },
+  "overdue_open_site": {
+    "message": "Open site",
+    "description": "Menu item of a site's line in the overdue reminder: opens the site in the current tab and closes the reminder."
+  },
+  "overdue_postpone": {
+    "message": "Postpone to…",
+    "description": "Menu item of a line of the overdue reminder: shows a date field to give its to-dos a new due date."
+  },
+  "overdue_postpone_label": {
+    "message": "New due date",
+    "description": "Label of the date field shown by \"Postpone to…\" in the overdue reminder."
+  },
+  "overdue_postpone_submit": {
+    "message": "Postpone",
+    "description": "Button next to the overdue reminder's \"New due date\" field: gives the line's to-dos that date."
+  },
+  "overdue_acknowledge": {
+    "message": "Acknowledge",
+    "description": "Main button of the reminder shown when Notelet opens: the listed to-dos aren't listed again (overdue ones until their date changes, those due today until they're overdue), and the reminder closes."
+  },
+  "overdue_snooze_label": {
+    "message": "Remind me in",
+    "description": "Label of the overdue reminder's dropdown: how long to wait before showing it again."
+  },
+  "overdue_snooze_1h": {
+    "message": "1 hour",
+    "description": "Option of the overdue reminder's \"Remind me in\" dropdown."
+  },
+  "overdue_snooze_2h": {
+    "message": "2 hours",
+    "description": "Option of the overdue reminder's \"Remind me in\" dropdown."
+  },
+  "overdue_snooze_3h": {
+    "message": "3 hours",
+    "description": "Option of the overdue reminder's \"Remind me in\" dropdown."
+  },
+  "overdue_snooze_4h": {
+    "message": "4 hours",
+    "description": "Option of the overdue reminder's \"Remind me in\" dropdown."
+  },
+  "overdue_snooze_tomorrow": {
+    "message": "Tomorrow at 9:00",
+    "description": "Option of the overdue reminder's \"Remind me in\" dropdown: the next morning, 9 a.m. local time."
+  },
+  "overdue_snooze_button": {
+    "message": "Remind me later",
+    "description": "Button next to the overdue reminder's \"Remind me in\" dropdown: closes it until then."
+  },
+  "overdue_opt_out": {
+    "message": "Don't show this again",
+    "description": "Checkbox of the overdue reminder: once it closes, Settings → Reminders is turned off."
+  },
+  "toast_overdue_done_one": {
+    "message": "$COUNT$ to-do marked as done.",
+    "description": "Toast, with Undo, after \"Mark all as done\" on a line of the overdue reminder.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_overdue_done_other": {
+    "message": "$COUNT$ to-dos marked as done.",
+    "description": "Toast, with Undo, after \"Mark all as done\" on a line of the overdue reminder.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "toast_overdue_deleted_one": {
+    "message": "$COUNT$ to-do deleted.",
+    "description": "Toast, with Undo, after \"Delete all\" on a line of the overdue reminder.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "toast_overdue_deleted_other": {
+    "message": "$COUNT$ to-dos deleted.",
+    "description": "Toast, with Undo, after \"Delete all\" on a line of the overdue reminder.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "toast_overdue_postponed_one": {
+    "message": "$COUNT$ to-do postponed to $DATE$.",
+    "description": "Toast, with Undo, after \"Postpone to…\" on a line of the overdue reminder.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "date": {
+        "content": "$2",
+        "example": "12/24/2026"
+      }
+    }
+  },
+  "toast_overdue_postponed_other": {
+    "message": "$COUNT$ to-dos postponed to $DATE$.",
+    "description": "Toast, with Undo, after \"Postpone to…\" on a line of the overdue reminder.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "date": {
+        "content": "$2",
+        "example": "12/24/2026"
+      }
+    }
+  },
+  "error_overdue_load": {
+    "message": "Couldn't read the overdue to-dos.",
+    "description": "The overdue reminder couldn't read storage."
+  },
+  "error_overdue_update": {
+    "message": "Couldn't update these to-dos.",
+    "description": "An action of the overdue reminder (Acknowledge, Postpone, Mark all as done) failed to save."
+  },
+  "error_overdue_delete": {
+    "message": "Couldn't delete these to-dos.",
+    "description": "\"Delete all\" in the overdue reminder failed."
+  },
+  "error_reminders": {
+    "message": "Couldn't save the reminder setting.",
+    "description": "Failed to save Settings → Reminders, or \"Remind me in\"."
+  },
+  "settings_reminders_title": {
+    "message": "Reminders",
+    "description": "Settings section: the overdue reminder."
+  },
+  "settings_reminders_switch": {
+    "message": "Show overdue to-dos when Notelet opens",
+    "description": "Switch in Settings → Reminders."
+  },
+  "settings_reminders_hint": {
+    "message": "Only on this device. Notelet never sends notifications: the reminder shows when you open the panel.",
+    "description": "Under the Reminders switch in Settings."
+  },
+  "help_due_reminder": {
+    "message": "When Notelet opens with overdue to-dos, a reminder lists them by page and site, then those due today (Settings → Reminders, \"Include to-dos due today\"). \"Acknowledge\" stops listing them: overdue ones until their date changes, those due today until they're overdue. \"Remind me later\" waits as long as picked; each line's \"⋯\" menu opens its page, postpones its to-dos, marks them as done or deletes them. Settings → Reminders turns it off.",
+    "description": "Settings → Help, \"Due dates\": the overdue reminder. The quoted names are overdue_acknowledge, overdue_snooze_button and settings_reminders_title."
+  },
+  "reminder_title_today_one": {
+    "message": "You have $COUNT$ to-do due today",
+    "description": "Title of the reminder shown when Notelet opens, when it only lists to-dos due today.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reminder_title_today_other": {
+    "message": "You have $COUNT$ to-dos due today",
+    "description": "Title of the reminder shown when Notelet opens, when it only lists to-dos due today.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "reminder_title_both": {
+    "message": "You have to-dos overdue and due today",
+    "description": "Title of the reminder shown when Notelet opens, when it lists both overdue to-dos and to-dos due today (each under its own heading)."
+  },
+  "reminder_section_overdue_one": {
+    "message": "Overdue ($COUNT$)",
+    "description": "Heading of the reminder's overdue to-dos, when to-dos due today are listed too.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reminder_section_overdue_other": {
+    "message": "Overdue ($COUNT$)",
+    "description": "Heading of the reminder's overdue to-dos, when to-dos due today are listed too.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "4"
+      }
+    }
+  },
+  "reminder_section_today_one": {
+    "message": "Due today ($COUNT$)",
+    "description": "Heading of the reminder's to-dos due today, when overdue ones are listed too.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reminder_section_today_other": {
+    "message": "Due today ($COUNT$)",
+    "description": "Heading of the reminder's to-dos due today, when overdue ones are listed too.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "reminder_line_today_one": {
+    "message": "$COUNT$ to-do",
+    "description": "Under a line of the reminder's to-dos due today: how many of that page's or site's to-dos are due today.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "reminder_line_today_other": {
+    "message": "$COUNT$ to-dos",
+    "description": "Under a line of the reminder's to-dos due today: how many of that page's or site's to-dos are due today.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "error_due_after_today": {
+    "message": "Pick a date after today.",
+    "description": "Error under the reminder's \"New due date\" field, postponing to-dos already due today."
+  },
+  "settings_reminders_today": {
+    "message": "Include to-dos due today",
+    "description": "Second switch in Settings → Reminders: the reminder also lists to-dos due today. Disabled while the first switch is off."
   }
 }

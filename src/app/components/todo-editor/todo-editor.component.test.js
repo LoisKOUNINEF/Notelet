@@ -1,5 +1,6 @@
 import { TodoEditorComponent } from '#root/dist/src/app/components/todo-editor/todo-editor.component.js';
 import { clearDrafts, getEditDraft, setEditDraft } from '#root/dist/src/app/lib/drafts.js';
+import { addDays, todayString } from '#root/dist/src/app/lib/todo-due.js';
 import { keydown, mouseClick, resetAnnouncer, spoken } from '../../testing/panel.js';
 import { refusesBlank } from '../../testing/fields.js';
 import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
@@ -22,7 +23,10 @@ describe('TodoEditorComponent', () => {
     editor = new TodoEditorComponent(placeholder, {
       todo,
       draft,
-      onSave: (text, items, takenOut, { outside }) => calls.push(outside ? ['save', text, items, takenOut, 'outside'] : ['save', text, items, takenOut]),
+      onSave: ({ text, items, takenOut, due }, { outside }) => {
+        const call = ['save', text, items, takenOut, ...(due ? [{ due }] : [])];
+        calls.push(outside ? [...call, 'outside'] : call);
+      },
       onCancel: () => calls.push(['cancel']),
     });
     editor.render();
@@ -35,6 +39,8 @@ describe('TodoEditorComponent', () => {
   const label = () => $('.todo-editor__field a11y-label').textContent;
   const fields = () => $$('.checklist-field__input');
   const values = () => fields().map((f) => f.value);
+  // The due date's "Remove" is hidden with its field while there's no date.
+  const visibleButtons = () => $$('.todo-editor button').filter((b) => !b.closest('[hidden]')).map((b) => b.textContent);
   const submit = () => $('.todo-editor__form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
 
   beforeEach(() => {
@@ -61,7 +67,7 @@ describe('TodoEditorComponent', () => {
     expect(fields()).toEqual([]);
     expect($('.todo-editor__restored')).toBeFalsy();
     expect($('.todo-editor__taken-out')).toBeFalsy();
-    expect($$('.todo-editor button').map((b) => b.textContent)).toEqual(['Add item', 'Save', 'Cancel']);
+    expect(visibleButtons()).toEqual(['Add item', 'Add due date', 'Save', 'Cancel']);
   });
 
   it('shows a checklist by its name, with one field per item', () => {
@@ -202,6 +208,77 @@ describe('TodoEditorComponent', () => {
       items: [{ id: 'b', text: 'Bread', done: false }],
       takenOut: [list.items[0]],
     });
+  });
+
+  it('reveals the due date field in place, focus in it, and removes it back to its button', () => {
+    mount(single);
+    const textarea = input();
+    textarea.value = 'Call back soon';
+    $('.todo-editor__due-add').click();
+    expect($('.todo-editor__due').hidden).toBe(false);
+    expect($('.todo-editor__due-add').hidden).toBe(true);
+    expect(document.activeElement).toBe($('.todo-editor__due-input'));
+    expect($('.todo-editor__due a11y-label').textContent).toBe('Due date');
+
+    $('.due-field__remove').click();
+    expect($('.todo-editor__due').hidden).toBe(true);
+    expect(document.activeElement).toBe($('.todo-editor__due-add'));
+    // Patched, not re-rendered: the same field, with what was typed.
+    expect(input()).toBe(textarea);
+    expect(input().value).toBe('Call back soon');
+  });
+
+  it('shows a to-do\'s date, saves a new one, and saves its removal as empty', () => {
+    mount({ ...single, due: '2026-12-10' });
+    expect($('.todo-editor__due').hidden).toBe(false);
+    expect($('.todo-editor__due-input').value).toBe('2026-12-10');
+    $('.todo-editor__due-input').value = '2026-12-24';
+    submit();
+    expect(calls).toEqual([['save', 'Call back', [], [], { due: '2026-12-24' }]]);
+
+    calls = [];
+    $('.due-field__remove').click();
+    submit();
+    expect(calls).toEqual([['save', 'Call back', [], []]]);
+  });
+
+  it('disables dates before today, keeping an overdue to-do\'s own date valid so its text can still be saved', () => {
+    const today = todayString(Date.now());
+    mount(single);
+    $('.todo-editor__due-add').click();
+    expect($('.todo-editor__due-input').min).toBe(today);
+    expect($('.todo-editor__due a11y-input').getAttribute('range-underflow-message')).toBe('Pick today or a later date.');
+    $('.todo-editor__due-input').value = addDays(today, -1);
+    expect($('.todo-editor__due-input').validity.rangeUnderflow).toBe(true);
+    // An outside click doesn't save it either.
+    mouseClick(document.body);
+    expect(calls).toEqual([]);
+    destroy();
+
+    const late = addDays(today, -5);
+    mount({ ...single, due: late });
+    expect($('.todo-editor__due-input').min).toBe(late);
+    input().value = 'Call back now';
+    submit();
+    expect(calls).toEqual([['save', 'Call back now', [], [], { due: late }]]);
+  });
+
+  it('focuses the date field when asked ("Set due date…")', () => {
+    mount(single);
+    editor.focusDue();
+    expect(document.activeElement).toBe($('.todo-editor__due-input'));
+  });
+
+  it('keeps the date in its draft, and starts from it', () => {
+    mount(single);
+    $('.todo-editor__due-add').click();
+    $('.todo-editor__due-input').value = '2026-12-24';
+    destroy();
+    expect(getEditDraft('todo', 't1')).toEqual({ text: 'Call back', items: [], takenOut: [], due: '2026-12-24' });
+
+    mount(single, getEditDraft('todo', 't1'));
+    expect($('.todo-editor__due-input').value).toBe('2026-12-24');
+    expect($('.todo-editor__due').hidden).toBe(false);
   });
 
   it('leaves no draft when nothing was changed', () => {

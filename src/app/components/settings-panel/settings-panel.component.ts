@@ -55,7 +55,7 @@ interface ITextSizeOption {
 }
 
 // The sections that fold behind their name, all folded when Settings opens. "Support Notelet" always shows.
-const SECTIONS = ['storage', 'manage', 'backup', 'copy', 'appearance', 'panel', 'help'] as const;
+const SECTIONS = ['storage', 'manage', 'backup', 'copy', 'appearance', 'panel', 'reminders', 'help'] as const;
 export type SettingsSection = (typeof SECTIONS)[number];
 
 interface ISettingsPanelView {
@@ -65,6 +65,10 @@ interface ISettingsPanelView {
   textSizes: ITextSizeOption[];
   // "Format", of downloads and copied notes: .md or .txt (see lib/file-names.ts).
   formats: IFormatOption[];
+  // "Show overdue to-dos when Notelet opens".
+  reminders: boolean;
+  // "Include to-dos due today" (off while the reminder is).
+  remindToday: boolean;
   busy: boolean;
   // The option picked but not applied yet.
   pending: StorageAreaName | null;
@@ -74,7 +78,7 @@ interface ISettingsPanelView {
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ open, areas, themes, textSizes, formats, busy, pending, browser, syncConfirm }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ open, areas, themes, textSizes, formats, reminders, remindToday, busy, pending, browser, syncConfirm }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Where the focus goes when the settings open, and back from "Manage by site".
 export const SETTINGS_TITLE = '#settings-title';
@@ -163,6 +167,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
       this.showTheme(settingsService.theme);
       this.showTextSize(settingsService.textSize);
       this.showFormat(settingsService.format);
+      this.showReminders();
     });
   }
 
@@ -195,6 +200,8 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
       themes: THEME_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.theme })),
       textSizes: TEXT_SIZE_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.textSize })),
       formats: FORMAT_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.format })),
+      reminders: settingsService.remindersEnabled,
+      remindToday: settingsService.remindTodayEnabled,
     };
   }
 
@@ -225,6 +232,32 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
     await runAction(translate('error_theme'), () => settingsService.setTheme(theme), {
       onError: () => { if (!this.isDestroyed) this.showTheme(settingsService.theme); },
     });
+  }
+
+  // @ts-ignore : function used in HTML template
+  // Also turned off from the overdue reminder ("Don't show this again").
+  private async _setReminders(enabled: boolean): Promise<void> {
+    await runAction(translate('error_reminders'), () => settingsService.setRemindersEnabled(enabled), {
+      onError: () => { if (!this.isDestroyed) this.showReminders(); },
+    });
+  }
+
+  // @ts-ignore : function used in HTML template
+  private async _setRemindToday(enabled: boolean): Promise<void> {
+    await runAction(translate('error_reminders'), () => settingsService.setRemindTodayEnabled(enabled), {
+      onError: () => { if (!this.isDestroyed) this.showReminders(); },
+    });
+  }
+
+  // Both switches as saved; "Include to-dos due today" only applies while reminders are on.
+  private showReminders(): void {
+    const reminders = this.element.querySelector<HTMLInputElement>('.settings-panel__reminders');
+    const today = this.element.querySelector<HTMLInputElement>('.settings-panel__reminders-today');
+    if (reminders) reminders.checked = settingsService.remindersEnabled;
+    if (today) {
+      today.checked = settingsService.remindTodayEnabled;
+      today.disabled = !settingsService.remindersEnabled;
+    }
   }
 
   private showTheme(theme: ThemeName): void {

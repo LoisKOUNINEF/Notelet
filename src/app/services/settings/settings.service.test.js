@@ -233,6 +233,29 @@ describe('SettingsService', () => {
     expect(settingsService.format).toBe('md');
   });
 
+  it('shows the overdue reminder by default, with no snooze, and saves both', async () => {
+    await settingsService.init();
+    expect(settingsService.remindersEnabled).toBe(true);
+    expect(settingsService.snoozedUntil).toBe(0);
+    expect(settingsService.remindTodayEnabled).toBe(true);
+    await settingsService.setRemindTodayEnabled(false);
+    expect(fake.storage.local.data.get('settings:remindTodayEnabled')).toBe(false);
+    await settingsService.setRemindersEnabled(false);
+    await settingsService.setSnoozedUntil(1234);
+    expect(fake.storage.local.data.get('settings:remindersEnabled')).toBe(false);
+    expect(fake.storage.local.data.get('settings:snoozedUntil')).toBe(1234);
+    expect(settingsService.remindersEnabled).toBe(false);
+    expect(settingsService.snoozedUntil).toBe(1234);
+  });
+
+  it('ignores reminder settings it can\'t hold', async () => {
+    fake.storage.local.data.set('settings:remindersEnabled', 'no');
+    fake.storage.local.data.set('settings:snoozedUntil', -5);
+    await settingsService.init();
+    expect(settingsService.remindersEnabled).toBe(true);
+    expect(settingsService.snoozedUntil).toBe(0);
+  });
+
   it('turns 1.1.0\'s "Copy notes as plain text", checked, into Format .txt, once, and removes it', async () => {
     fake.storage.local.data.set('settings:copyPlainText', true);
     fake.storage.local.data.set('settings:zipFormat', 'md');

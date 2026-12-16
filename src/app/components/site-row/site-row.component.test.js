@@ -29,6 +29,13 @@ describe('SiteRowComponent', () => {
     await panel.stop();
   });
 
+  it('adds how many of its to-dos are overdue', () => {
+    const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
+    row = new SiteRowComponent(placeholder, { ...site, overdueTodos: 1, index: 0 }, { currentSite: null, lastFocus: '.site-manager__select' });
+    row.render();
+    expect($('.site-row__meta').textContent).toBe('2 notes and 1 to-do · 1 overdue · Edited 2 days ago');
+  });
+
   it('shows the site, what it holds and when it was last edited', () => {
     mount();
     expect($('.site-row__name').textContent).toBe('example.com');

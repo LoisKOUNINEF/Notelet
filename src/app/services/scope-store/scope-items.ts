@@ -1,4 +1,5 @@
 import { kindOf } from '../../lib/scope-keys.js';
+import { isDueDate } from '../../lib/todo-due.js';
 
 // The pure rules behind ScopeStoreService: what a stored item must look like, how lists are
 // sorted and merged, and when a to-do is done. No storage here.
@@ -71,6 +72,9 @@ function normalizeItem<K extends ScopeContentKind>(kind: K, value: unknown): ISc
   if (Array.isArray(stored.items)) todo.items = stored.items.filter(isChecklistItem).map(repairChecklistItem);
   else delete todo.items;
   if (todo.collapsed !== undefined && typeof todo.collapsed !== 'boolean') delete todo.collapsed;
+  if (todo.due !== undefined && !isDueDate(todo.due)) delete todo.due;
+  if (todo.reminder !== undefined && typeof todo.reminder !== 'boolean') delete todo.reminder;
+  if (todo.dueTodaySeen !== undefined && !isDueDate(todo.dueTodaySeen)) delete todo.dueTodaySeen;
   return todo as IScopeItemKinds[K];
 }
 
@@ -130,10 +134,29 @@ export function settingItems(done: (item: IChecklistItem) => boolean): (current:
   return (current) => ({ items: (current.items ?? []).map((item) => ({ ...item, done: done(item) })) });
 }
 
+/**
+ * The to-do with `changes` applied, as an edit made at `now`. A new due date puts it back in the
+ * reminders (`reminder`, `dueTodaySeen`); `due: undefined` removes the date.
+ */
 export function applyTodoEdit(current: ITodo, changes: Partial<ITodo>, now: Timestamp): ITodo {
   const todo: ITodo = { ...current, ...changes, updatedAt: now };
   if (isChecklist(todo)) todo.done = checklistDone(todo.items);
   else delete todo.items;
   if (todo.done !== current.done) todo.doneAt = todo.done ? now : null;
+  if ('due' in changes && changes.due !== current.due) {
+    delete todo.dueTodaySeen;
+    if (changes.due) todo.reminder = true;
+    else {
+      delete todo.due;
+      delete todo.reminder;
+    }
+  }
   return todo;
+}
+
+// The earlier of two due dates, either of which may be missing.
+export function earlierDue(a: string | undefined, b: string | undefined): string | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  return a < b ? a : b;
 }

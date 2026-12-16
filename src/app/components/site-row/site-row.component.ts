@@ -68,7 +68,7 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
       templateFn,
       mountTarget,
       props: { className: 'site-row' },
-      config: { site, counts: countsText(site), current, url: homeOf(site.site) },
+      config: { site, counts: rowCounts(site), current, url: homeOf(site.site) },
     });
     this._site = site;
     this._lastFocus = options.lastFocus;
@@ -194,4 +194,10 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
 
 function movedCounts({ notes, todos }: IMovedSite): ICounts {
   return { notes: notes.moved.length, todos: todos.moved.length };
+}
+
+// What it holds, and how many of its to-dos are overdue: "2 notes and 4 to-dos · 1 overdue".
+function rowCounts(site: ISiteSummary): string {
+  const counts = countsText(site);
+  return site.overdueTodos > 0 ? `${counts} · ${plural('count_overdue', site.overdueTodos)}` : counts;
 }

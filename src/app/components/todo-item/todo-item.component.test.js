@@ -1,6 +1,8 @@
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
+import { addDays, formatDue, todayString } from '#root/dist/src/app/lib/todo-due.js';
+import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
 import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
 import { KEYS, keydown, mouseClick, settle, startPanel } from '../../testing/panel.js';
@@ -680,7 +682,7 @@ describe('TodoItemComponent - checklists', () => {
 
   it('offers "Mark all as done" after "Copy" and the downloads in a checklist\'s menu, not in a single to-do\'s', () => {
     const labels = (todo) => [...document.getElementById(`todo-${todo.id}-menu`).querySelectorAll('[role="menuitem"]')].map((m) => m.textContent);
-    expect(labels(list)).toEqual(['Copy to clipboard', 'Download', 'Mark all as done', 'Move to this site']);
+    expect(labels(list)).toEqual(['Copy to clipboard', 'Download', 'Mark all as done', 'Set due date…', 'Move to this site']);
     expect(labels(single)).not.toContain('Mark all as done');
   });
 
@@ -878,7 +880,7 @@ describe('TodoItemComponent - checklists', () => {
 
   it('moves a single to-do into a checklist, picked in a popup, with Undo', async () => {
     const menu = document.getElementById(`todo-${single.id}-menu`);
-    expect([...menu.querySelectorAll('[role="menuitem"]')].map((m) => m.textContent)).toEqual(['Copy to clipboard', 'Download', 'Mark as done', 'Move into a checklist…', 'Move to this site']);
+    expect([...menu.querySelectorAll('[role="menuitem"]')].map((m) => m.textContent)).toEqual(['Copy to clipboard', 'Download', 'Mark as done', 'Set due date…', 'Move into a checklist…', 'Move to this site']);
     expect(document.getElementById(`todo-${list.id}-menu`)?.querySelector('[data-action="move-into-checklist"]')).toBeFalsy();
 
     menu.querySelector('[data-action="move-into-checklist"]').click();
@@ -1105,5 +1107,170 @@ describe('TodoItemComponent - download', () => {
     await pick(done, 'md');
     await settle();
     expect((await downloads.files())[0].text).toBe('- [x] Call back\\\n  about the invoice\n');
+  });
+});
+
+describe('TodoItemComponent - due dates', () => {
+  let panel;
+  let sidebar;
+
+  const today = () => todayString(Date.now());
+  const badge = (todo) => item(todo).querySelector('.todo-item__due');
+  const tooltip = (todo) => document.getElementById(`todo-${todo.id}-due-tooltip`);
+  const stored = async (id) => (await scopeStoreService.load(KEYS)).page.todos.find((t) => t.id === id);
+  const dialog = () => $('#confirm-dialog');
+  const answer = async (yes) => {
+    dialog().querySelector(yes ? '.confirm-dialog__confirm' : '.confirm-dialog__cancel').click();
+    await settle();
+  };
+  const add = async (text, due, items = []) => {
+    const todo = await scopeStoreService.addTodo('page', KEYS.page, text, items, due);
+    await settle();
+    return todo;
+  };
+
+  beforeEach(async () => {
+    panel = await startPanel({ settings: { contentKind: 'todos', doneExpanded: true } });
+    sidebar = new SidebarComponent('#app');
+    sidebar.render();
+    await settle();
+  });
+
+  afterEach(async () => {
+    sidebar.destroy();
+    await panel.stop();
+  });
+
+  it('shows no icon without a date, or once done', async () => {
+    const plain = await add('Plain');
+    expect(badge(plain)).toBeFalsy();
+    const late = await add('Late', addDays(today(), -3));
+    await scopeStoreService.update('todos', late, { done: true });
+    await settle();
+    expect(badge(late)).toBeFalsy();
+    expect(item(late).classList.contains('todo-item--overdue')).toBe(false);
+  });
+
+  it('colours the icon by how close the date is, named by its tooltip\'s text', async () => {
+    const later = await add('Later', addDays(today(), 5));
+    const soon = await add('Soon', addDays(today(), 1));
+    const late = await add('Late', addDays(today(), -3));
+
+    expect(badge(later).classList.contains('todo-item__due--upcoming')).toBe(true);
+    expect(badge(later).getAttribute('aria-label')).toBe(`Due ${formatDue(addDays(today(), 5))}`);
+    expect(badge(later).tabIndex).toBe(0);
+    expect(tooltip(later).textContent).toBe(`Due ${formatDue(addDays(today(), 5))}`);
+    expect(badge(later).querySelector('.todo-item__overdue').hidden).toBe(true);
+
+    expect(badge(soon).classList.contains('todo-item__due--soon')).toBe(true);
+    expect(tooltip(soon).textContent).toBe('Due tomorrow');
+    expect(item(soon).classList.contains('todo-item--due-today')).toBe(false);
+    const dueToday = await add('Today', today());
+    expect(item(dueToday).classList.contains('todo-item--due-today')).toBe(true);
+    expect(item(later).classList.contains('todo-item--due-today')).toBe(false);
+
+    expect(badge(late).classList.contains('todo-item__due--overdue')).toBe(true);
+    expect(badge(late).querySelector('.todo-item__overdue').hidden).toBe(false);
+    expect(badge(late).querySelector('.todo-item__overdue').textContent).toBe('Overdue');
+    expect(item(late).classList.contains('todo-item--overdue')).toBe(true);
+    expect(tooltip(late).textContent).toBe(`Overdue since ${formatDue(addDays(today(), -3))}`);
+  });
+
+  it('turns overdue at midnight on the clock\'s tick, patched without a re-render', async () => {
+    const todo = await add('Today', today());
+    const el = item(todo);
+    const icon = badge(todo);
+    expect(icon.classList.contains('todo-item__due--soon')).toBe(true);
+    expect(el.classList.contains('todo-item--due-today')).toBe(true);
+
+    const now = spyOn(Date, 'now').andReturn(new Date(`${addDays(today(), 1)}T00:01`).getTime());
+    panel.bus.emit('minute-tick');
+    now.restore();
+    expect(item(todo)).toBe(el);
+    expect(badge(todo)).toBe(icon);
+    expect(icon.classList.contains('todo-item__due--overdue')).toBe(true);
+    expect(icon.classList.contains('todo-item__due--soon')).toBe(false);
+    expect(el.classList.contains('todo-item--overdue')).toBe(true);
+    expect(el.classList.contains('todo-item--due-today')).toBe(false);
+    expect(icon.querySelector('.todo-item__overdue').hidden).toBe(false);
+    expect(tooltip(todo).textContent).toBe(`Overdue since ${formatDue(today())}`);
+  });
+
+  it('opens the editor on the date field from "Set due date…" or "Change due date…"', async () => {
+    const plain = await add('Plain');
+    const menu = (todo) => document.getElementById(`todo-${todo.id}-menu`);
+    expect(menu(plain).querySelector('[data-action="set-due"]').textContent).toBe('Set due date…');
+    menu(plain).querySelector('[data-action="set-due"]').click();
+    expect(document.activeElement).toBe(item(plain).querySelector('.todo-editor__due-input'));
+    item(plain).querySelector('.todo-editor__due-input').value = addDays(today(), 2);
+    item(plain).querySelector('.todo-editor form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+    await settle();
+    expect((await stored(plain.id)).due).toBe(addDays(today(), 2));
+    expect(menu(plain).querySelector('[data-action="set-due"]').textContent).toBe('Change due date…');
+  });
+
+  it('asks, reopening an overdue to-do, whether to give it a new date: yes opens its editor on the date', async () => {
+    const late = await add('Late', addDays(today(), -3));
+    await scopeStoreService.update('todos', late, { done: true });
+    await settle();
+    item(late).querySelector('.todo-item__undone').click();
+    await settle();
+    expect(dialog().querySelector('.confirm-dialog__title').textContent).toBe('“Late” is overdue');
+    expect(dialog().textContent).toContain(`Its due date was ${formatDue(addDays(today(), -3))}. Replace it with a new due date?`);
+    await answer(true);
+
+    expect((await stored(late.id)).done).toBe(false);
+    expect(item(late).querySelector('.todo-editor')).toBeTruthy();
+    expect(document.activeElement).toBe(item(late).querySelector('.todo-editor__due-input'));
+  });
+
+  it('keeps the old date when told no, the to-do overdue again and back in the reminder', async () => {
+    const late = await add('Late', addDays(today(), -3));
+    await scopeStoreService.setReminders([late], false);
+    await scopeStoreService.update('todos', late, { done: true });
+    await settle();
+    const box = item(late).querySelector('.todo-item__checkbox');
+    box.checked = false;
+    box.dispatchEvent(new window.Event('change', { bubbles: true }));
+    await settle();
+    await answer(false);
+
+    const reopened = await stored(late.id);
+    expect([reopened.done, reopened.due, reopened.reminder]).toEqual([false, addDays(today(), -3), true]);
+    expect(item(late).querySelector('.todo-editor')).toBeFalsy();
+    expect(item(late).classList.contains('todo-item--overdue')).toBe(true);
+  });
+
+  it('asks from a checklist\'s "Mark all as undone" too, and not for a date still to come', async () => {
+    const list = await add('Trip', addDays(today(), -3), [{ id: 'a', text: 'Passport', done: true }]);
+    item(list).querySelector('.todo-item__undone').click();
+    await settle();
+    expect(dialog().querySelector('.confirm-dialog__title').textContent).toBe('“Trip” is overdue');
+    await answer(false);
+    expect((await stored(list.id)).done).toBe(false);
+
+    const later = await add('Later', addDays(today(), 3));
+    await scopeStoreService.update('todos', later, { done: true });
+    await settle();
+    const asks = spyOn(confirmService, 'ask');
+    item(later).querySelector('.todo-item__undone').click();
+    await settle();
+    asks.restore();
+    expect(asks.callCount).toBe(0);
+    expect((await stored(later.id)).done).toBe(false);
+  });
+
+  it('says, with a warning and Undo, when a to-do moved into a checklist makes it due earlier', async () => {
+    const list = await add('Trip', addDays(today(), 10), [{ id: 'a', text: 'Passport', done: false }]);
+    const single = await add('Charger', addDays(today(), 2));
+    document.getElementById(`todo-${single.id}-menu`).querySelector('[data-action="move-into-checklist"]').click();
+    dialog().querySelector('.confirm-dialog__choice').click();
+    await settle();
+    const toast = panel.toasts.at(-1);
+    expect(toast.message).toBe(`“Charger” moved into “Trip”. The checklist is now due ${formatDue(addDays(today(), 2))}.`);
+    expect(toast.type).toBe('warning');
+    toast.onAction();
+    await settle();
+    expect((await stored(list.id)).due).toBe(addDays(today(), 10));
   });
 });

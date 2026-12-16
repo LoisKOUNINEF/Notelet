@@ -1,4 +1,4 @@
-import { applyTodoEdit, checklistDone, isChecklist, mergeContent, scopeLists, sortItems, topPosition } from '#root/dist/src/app/services/scope-store/scope-items.js';
+import { applyTodoEdit, checklistDone, earlierDue, isChecklist, mergeContent, scopeLists, sortItems, topPosition } from '#root/dist/src/app/services/scope-store/scope-items.js';
 import { note as baseNote, todo as baseTodo } from '../../testing/fixtures.js';
 
 // The fixtures, with fields set.
@@ -93,5 +93,50 @@ describe('isChecklist / checklistDone / topPosition', () => {
   it('puts a to-do above every open one that was arranged', () => {
     expect(topPosition([todo('a', { position: 2 }), todo('b', { position: -1 }), todo('c', { done: true, position: -9 })])).toBe(-2);
     expect(topPosition([todo('a')])).toBe(-1);
+  });
+});
+
+describe('due dates', () => {
+  it('keeps a valid due date and reminder, and drops invalid ones', () => {
+    const [kept] = sortItems('todos', [todo('t', { due: '2026-12-10', reminder: false })]);
+    expect(kept.due).toBe('2026-12-10');
+    expect(kept.reminder).toBe(false);
+    const [repaired] = sortItems('todos', [todo('t', { due: '2026-02-30', reminder: 'yes' })]);
+    expect('due' in repaired).toBe(false);
+    expect('reminder' in repaired).toBe(false);
+    expect('due' in sortItems('todos', [todo('t', { due: 20261210 })])[0]).toBe(false);
+    expect(sortItems('todos', [todo('t', { due: '2026-12-10', dueTodaySeen: '2026-12-10' })])[0].dueTodaySeen).toBe('2026-12-10');
+    expect('dueTodaySeen' in sortItems('todos', [todo('t', { due: '2026-12-10', dueTodaySeen: 'today' })])[0]).toBe(false);
+  });
+
+  it('puts a to-do back in the reminder when its date changes, and removes both with the date', () => {
+    const dated = applyTodoEdit(todo('t', { due: '2026-12-01', reminder: false }), { due: '2026-12-10' }, 5);
+    expect(dated.due).toBe('2026-12-10');
+    expect(dated.reminder).toBe(true);
+    expect(dated.updatedAt).toBe(5);
+
+    const same = applyTodoEdit(todo('t', { due: '2026-12-01', reminder: false }), { due: '2026-12-01', text: 'x' }, 5);
+    expect(same.reminder).toBe(false);
+
+    const kept = applyTodoEdit(todo('t', { due: '2026-12-01', reminder: false }), { text: 'Renamed' }, 5);
+    expect([kept.due, kept.reminder]).toEqual(['2026-12-01', false]);
+
+    const removed = applyTodoEdit(todo('t', { due: '2026-12-01', reminder: true }), { due: undefined }, 5);
+    expect('due' in removed).toBe(false);
+    expect('reminder' in removed).toBe(false);
+  });
+
+  it('lists a to-do due today again once its date changes', () => {
+    const seen = todo('t', { due: '2026-12-01', dueTodaySeen: '2026-12-01' });
+    expect(applyTodoEdit(seen, { text: 'Renamed' }, 5).dueTodaySeen).toBe('2026-12-01');
+    expect('dueTodaySeen' in applyTodoEdit(seen, { due: '2026-12-02' }, 5)).toBe(false);
+    expect('dueTodaySeen' in applyTodoEdit(seen, { due: undefined }, 5)).toBe(false);
+  });
+
+  it('gives the earlier of two dates, either missing', () => {
+    expect(earlierDue('2026-12-10', '2026-12-03')).toBe('2026-12-03');
+    expect(earlierDue(undefined, '2026-12-03')).toBe('2026-12-03');
+    expect(earlierDue('2026-12-10', undefined)).toBe('2026-12-10');
+    expect(earlierDue(undefined, undefined)).toBeUndefined();
   });
 });

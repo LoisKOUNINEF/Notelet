@@ -141,3 +141,44 @@ describe('excerpt', () => {
     expect(excerpt(entry(note('a', 'Title\n- **Milk** and [jam](https://jam.io)')), ['milk'], 'en').text).toBe('- Milk and jam (https://jam.io)');
   });
 });
+
+describe('search by due date', () => {
+  // Noon local time, 2026-12-10: "today".
+  const NOW = new Date(2026, 11, 10, 12).getTime();
+  const due = (extra) => filters({ reach: 'all', now: NOW, ...extra });
+  const stored = [
+    todo('late', 'Pay invoice', { due: '2026-12-03' }),
+    todo('later', 'Plan trip', { due: '2026-12-30' }),
+    todo('today', 'Call back', { due: '2026-12-10' }),
+    todo('tomorrow', 'Pay rent', { due: '2026-12-11' }),
+    todo('done', 'Pay old bill', { due: '2026-12-01', done: true }),
+    todo('none', 'Pay someday'),
+    note('note', 'Pay attention'),
+    todo('site-late', 'Site task', { scope: 'site', key: KEYS.site, due: '2026-12-01' }),
+  ];
+
+  it('lists every open to-do the filter picks, with nothing typed', () => {
+    expect(ids(find(stored, '', due({ due: 'overdue' })))).toEqual(['site-late', 'late']);
+    expect(ids(find(stored, '', due({ due: 'soon' })))).toEqual(['today', 'tomorrow']);
+    expect(ids(find(stored, '', due({ due: 'dated' }))).sort()).toEqual(['late', 'later', 'site-late', 'today', 'tomorrow']);
+  });
+
+  it('still finds nothing for a blank query without a filter', () => {
+    expect(find(stored, '', due()).total).toBe(0);
+  });
+
+  it('narrows a query to the filter, leaving out notes, done to-dos and undated ones', () => {
+    expect(ids(find(stored, 'pay', due({ due: 'dated' })))).toEqual(['late', 'tomorrow']);
+    expect(find(stored, 'pay', due({ due: 'any' })).total).toBe(5);
+  });
+
+  it('orders by due date in each place, and places by their earliest date', () => {
+    const outcome = find(stored, '', due({ due: 'dated' }));
+    expect(outcome.groups.map((group) => group.scope)).toEqual(['site', 'page']);
+    expect(outcome.groups[1].results.map((r) => r.entry.item.id)).toEqual(['late', 'today', 'tomorrow', 'later']);
+  });
+
+  it('finds nothing by due date while to-dos are left out', () => {
+    expect(find(stored, '', due({ due: 'overdue', todos: false })).total).toBe(0);
+  });
+});

@@ -2,7 +2,8 @@ import { AppEventBus, Service } from '../../../core/index.js';
 import { hostOf, isScopeContentKey, pageLabelOf, siteOf, storageKey } from '../../lib/scope-keys.js';
 import { chromeApiService } from '../chrome-api/chrome-api.service.js';
 import { settingsService } from '../settings/settings.service.js';
-import { applyTodoEdit, checklistDone, isChecklist, mergeContent, scopeLists, sortItems, topPosition, type IStoredList } from './scope-items.js';
+import { isOverdue, todayString } from '../../lib/todo-due.js';
+import { applyTodoEdit, checklistDone, earlierDue, isChecklist, mergeContent, scopeLists, sortItems, topPosition, type IStoredList } from './scope-items.js';
 import { createBackup, readBackup, type IBackup } from './backup.js';
 import { SettingsNotLoadedError } from './store-errors.js';
 import { checkSyncQuota } from './sync-quota.js';
@@ -45,9 +46,23 @@ export type ScopeItemChanges<K extends ScopeContentKind> = Partial<Omit<IScopeIt
 
 // What moveIntoChecklist() did, for its Undo (moveOutOfChecklist).
 export interface IMovedIntoChecklist {
-  before: ITodo[];
+  // The to-do and the checklist as they were.
+  before: [ITodo, IChecklist];
   checklist: IChecklist;
   itemId: string;
+  // The checklist took the to-do's due date (it had none, or a later one).
+  dueChanged: boolean;
+}
+
+// The overdue to-dos of one list (a page's or a site's), or those due today, for the reminder
+// shown when the panel opens (see listReminders).
+export interface IReminderList {
+  when: 'overdue' | 'today';
+  scope: NoteScope;
+  key: string;
+  todos: ITodo[];
+  // The earliest due date among them.
+  since: string;
 }
 
 // What moveAll() did, for its Undo (moveManyBack).
@@ -114,11 +129,12 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
       const items = sortItems(kind, value);
       if (items.length === 0) continue;
 
-      const page = pages.get(key) ?? { key, label: pageLabelOf(key), notes: 0, todos: 0, openTodos: 0 };
+      const page = pages.get(key) ?? { key, label: pageLabelOf(key), notes: 0, todos: 0, openTodos: 0, overdueTodos: 0 };
       if (kind === 'notes') page.notes = items.length;
       else {
         page.todos = items.length;
         page.openTodos = (items as ITodo[]).filter((todo) => !todo.done).length;
+        page.overdueTodos = countOverdue(items as ITodo[]);
       }
       pages.set(key, page);
     }
@@ -129,10 +145,80 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     return this.add('notes', this.newItem(scope, key, text));
   }
 
-  // A single to-do, or a checklist when given items.
-  public addTodo(scope: NoteScope, key: string, text: string, items: IChecklistItem[] = []): Promise<ITodo> {
-    const todo: ITodo = { ...this.newItem(scope, key, text), done: false, doneAt: null };
+  // A single to-do, or a checklist when given items; with a due date when given one.
+  public addTodo(scope: NoteScope, key: string, text: string, items: IChecklistItem[] = [], due?: string): Promise<ITodo> {
+    const todo: ITodo = { ...this.newItem(scope, key, text), done: false, doneAt: null, ...(due ? { due, reminder: true } : {}) };
     return this.add('todos', items.length > 0 ? { ...todo, items, done: checklistDone(items) } : todo);
+  }
+
+  // Sets a to-do's due date (an edit), or removes it (null). A new date puts it back in the reminder.
+  public setDue(todo: ITodo, due: string | null): Promise<ITodo> {
+    return this.update('todos', todo, { due: due ?? undefined });
+  }
+
+  // setDue() for several to-dos of one list, in a single write ("Postpone to…").
+  public setDueMany(todos: ITodo[], due: string): Promise<ITodo[]> {
+    return this.updateManyWith('todos', todos, () => ({ due }));
+  }
+
+  /**
+   * Puts to-dos in the overdue reminder or takes them out of it, wherever they are, in a single
+   * write. Not an edit: keeps updatedAt.
+   */
+  public setReminders(todos: ITodo[], reminder: boolean): Promise<void> {
+    return this.changeReminders(todos, () => ({ reminder }));
+  }
+
+  /**
+   * "Acknowledge" at `now`: overdue to-dos leave the overdue reminder; those due today leave the
+   * "due today" one, and are listed again once overdue. In a single write; keeps updatedAt.
+   */
+  public acknowledgeReminders(todos: ITodo[], now: Timestamp): Promise<void> {
+    const today = todayString(now);
+    return this.changeReminders(todos, (todo) => {
+      if (isOverdue(todo, now)) return { reminder: false };
+      return todo.due === today ? { dueTodaySeen: today } : {};
+    });
+  }
+
+  private changeReminders(todos: ITodo[], change: (current: ITodo) => Pick<ITodo, 'reminder' | 'dueTodaySeen'>): Promise<void> {
+    if (todos.length === 0) return Promise.resolve();
+    const keys = [...new Set(todos.map((todo) => storageKey('todos', todo.scope, todo.key)))];
+    const ids = new Set(todos.map((todo) => todo.id));
+    return this.enqueue(async () => {
+      const stored = await chromeApiService.storageGet(this.area, keys);
+      const lists: Record<string, ITodo[]> = {};
+      for (const key of keys) {
+        const items = sortItems('todos', stored[key]);
+        if (!items.some((todo) => ids.has(todo.id))) continue;
+        lists[key] = items.map((todo) => (ids.has(todo.id) ? { ...todo, ...change(todo) } : todo));
+      }
+      if (Object.keys(lists).length > 0) await this.writeLists(lists);
+    });
+  }
+
+  /**
+   * Every list holding overdue to-dos (and, with `today`, open ones due today), in one read: each
+   * with them (earliest due first) and its earliest date. Overdue lists come first, most overdue
+   * first, then those due today. Read only, so not queued.
+   */
+  public async listReminders(now: Timestamp, { today = false }: { today?: boolean } = {}): Promise<IReminderList[]> {
+    const day = todayString(now);
+    const overdue: IReminderList[] = [];
+    const dueToday: IReminderList[] = [];
+    for (const { key: item, kind, value } of await this.readAll()) {
+      if (kind !== 'todos') continue;
+      const [, scope, ...rest] = item.split(':');
+      const list = { scope: scope as NoteScope, key: rest.join(':') };
+      const todos = sortItems('todos', value);
+      const late = todos.filter((todo) => isOverdue(todo, now)).sort((a, b) => a.due!.localeCompare(b.due!));
+      if (late[0]) overdue.push({ ...list, when: 'overdue', todos: late, since: late[0].due! });
+      const due = today ? todos.filter((todo) => !todo.done && todo.due === day) : [];
+      if (due.length > 0) dueToday.push({ ...list, when: 'today', todos: due, since: day });
+    }
+    overdue.sort((a, b) => a.since.localeCompare(b.since) || a.key.localeCompare(b.key));
+    dueToday.sort((a, b) => a.key.localeCompare(b.key));
+    return [...overdue, ...dueToday];
   }
 
   /**
@@ -346,19 +432,24 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     });
   }
 
-  // Saves an edited to-do, in one write
-  public editTodo(todo: ITodo, text: string, items: IChecklistItem[], takenOut: IChecklistItem[] = []): Promise<ITodo> {
+  /**
+   * Saves an edited to-do, in one write. `due`: its new date, null to remove it, or left out to
+   * keep it. Items taken out become single to-dos, with the checklist's date.
+   */
+  public editTodo(todo: ITodo, text: string, items: IChecklistItem[], takenOut: IChecklistItem[] = [], due?: string | null): Promise<ITodo> {
     return this.enqueue(() => this.writeList('todos', todo.scope, todo.key, (todos) => {
       const current = todos.find((t) => t.id === todo.id);
       // Gone meanwhile (deleted in another window): left gone.
       if (!current) return { items: todos, result: todo };
       const now = Date.now();
-      const edited = applyTodoEdit(current, { text, items }, now);
+      const edited = applyTodoEdit(current, { text, items, ...(due === undefined ? {} : { due: due ?? undefined }) }, now);
+      const dated = edited.due ? { due: edited.due, reminder: true } : {};
 
       const singles: ITodo[] = takenOut.map((item) => ({
         ...this.newItem(todo.scope, todo.key, item.text),
         done: item.done,
         doneAt: item.done ? now : null,
+        ...dated,
       }));
       const rest = todos.map((t) => (t.id === todo.id ? edited : t));
       const openSingles = singles.filter((t) => !t.done);
@@ -381,20 +472,32 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
       const target = todos.find((t) => t.id === checklist.id);
       if (!single || !target || isChecklist(single) || !isChecklist(target)) return { items: todos, result: null };
       const itemId = crypto.randomUUID();
-      const moved = applyTodoEdit(target, { items: [...target.items, { id: itemId, text: single.text, done: single.done }] }, Date.now());
+      // The checklist is due by the earlier of the two dates.
+      const due = single.done ? target.due : earlierDue(single.due, target.due);
+      const dueChanged = due !== target.due;
+      const changes: Partial<ITodo> = { items: [...target.items, { id: itemId, text: single.text, done: single.done }], ...(dueChanged ? { due } : {}) };
+      const moved = applyTodoEdit(target, changes, Date.now());
       return {
         items: todos.filter((t) => t.id !== single.id).map((t) => (t.id === target.id ? moved : t)),
-        result: { before: [single, target], checklist: moved as IChecklist, itemId },
+        result: { before: [single, target], checklist: moved as IChecklist, itemId, dueChanged },
       };
     }));
   }
 
-  public moveOutOfChecklist(single: ITodo, checklist: IChecklist, itemId: string): Promise<void> {
+  /**
+   * Undoes moveIntoChecklist(): the item leaves the checklist, and `single` is back as it was.
+   * Given the checklist as it was (`before`), its due date and reminder are restored too.
+   */
+  public moveOutOfChecklist(single: ITodo, checklist: IChecklist, itemId: string, before?: ITodo): Promise<void> {
     return this.enqueue(() => this.write('todos', checklist.scope, checklist.key, (todos) => {
       const now = Date.now();
       const rest = todos.filter((t) => t.id !== single.id).map((t) => {
         if (t.id !== checklist.id || !t.items?.some((item) => item.id === itemId)) return t;
-        return applyTodoEdit(t, { items: t.items.filter((item) => item.id !== itemId) }, now);
+        const restored = applyTodoEdit(t, { items: t.items.filter((item) => item.id !== itemId) }, now);
+        if (!before) return restored;
+        delete restored.due;
+        delete restored.reminder;
+        return { ...restored, ...(before.due ? { due: before.due } : {}), ...(before.reminder !== undefined ? { reminder: before.reminder } : {}) };
       });
       return [...rest, single];
     }));
@@ -461,8 +564,9 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
       if (!site) continue;
       const items: IScopeItem[] = sortItems(kind, value);
       if (items.length === 0) continue;
-      const summary = sites.get(site) ?? { site, notes: 0, todos: 0, lastEdited: 0 };
+      const summary = sites.get(site) ?? { site, notes: 0, todos: 0, overdueTodos: 0, lastEdited: 0 };
       summary[kind] += items.length;
+      if (kind === 'todos') summary.overdueTodos += countOverdue(items as ITodo[]);
       summary.lastEdited = Math.max(summary.lastEdited, ...items.map((item) => item.updatedAt));
       sites.set(site, summary);
     }
@@ -624,6 +728,11 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
 }
 
 export const scopeStoreService = ScopeStoreService.getInstance();
+
+function countOverdue(todos: ITodo[]): number {
+  const now = Date.now();
+  return todos.filter((todo) => isOverdue(todo, now)).length;
+}
 
 // A site's own list first, then its pages' by key.
 // Lists of one site: its own first, then its pages' by key, each in the order shown; empty ones left out.

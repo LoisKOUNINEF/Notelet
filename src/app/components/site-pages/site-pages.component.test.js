@@ -68,6 +68,11 @@ describe('SitePagesComponent', () => {
     expect(counts()).toEqual(['2 to-dos done', '2 to-dos']);
   });
 
+  it('adds how many of a page\'s to-dos are overdue', () => {
+    mount({ pages: [{ ...pages[1], overdueTodos: 1 }], kind: 'todos' });
+    expect(counts()).toEqual(['2 to-dos · 1 overdue']);
+  });
+
   it('gives each page a "⋯" menu and a Delete, described by its path', () => {
     mount({ pages });
     const row = $$('.site-page-row')[0];

@@ -18,7 +18,10 @@ import { onWidthChange, overflowsOneLine } from '../../lib/dom.js';
 import { getEditDraft } from '../../lib/drafts.js';
 import { byData, clearRequestedFocus } from '../../lib/focus.js';
 import { itemLabel, todoMessage } from '../../lib/labels.js';
+import { removeOverlays } from '../../lib/overlays.js';
 import { todoText } from '../../lib/plain-text.js';
+import { askReopen, dropDueEditRequest, takeDueEditRequest } from '../../lib/reopen-overdue.js';
+import { dueState, dueTooltip, formatDue, todayString, type DueState } from '../../lib/todo-due.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { isChecklist, settingItems } from '../../services/scope-store/scope-items.js';
@@ -27,7 +30,7 @@ import { settingsService } from '../../services/settings/settings.service.js';
 import { ChecklistAddComponent } from '../checklist-add/checklist-add.component.js';
 import { ChecklistItemComponent } from '../checklist-item/checklist-item.component.js';
 import { ItemMenuComponent, type IMenuAction } from '../item-menu/item-menu.component.js';
-import { TodoEditorComponent, type ITodoEditDraft } from '../todo-editor/todo-editor.component.js';
+import { TodoEditorComponent, type ITodoEdit, type ITodoEditDraft } from '../todo-editor/todo-editor.component.js';
 import { TODO_COMPOSER_INPUT } from '../todo-composer/todo-composer.component.js';
 import { todoCatalog } from '../todo-list/todo-list.selectors.js';
 
@@ -46,8 +49,18 @@ export interface ITodoItemOptions {
   onSelect: (id: string, selected: boolean) => void;
 }
 
+// Its due date's calendar icon: its state (its colour), and what it says.
+interface IDueView {
+  state: Exclude<DueState, 'none'>;
+  // Due today (of the "soon" ones): its left edge is marked too.
+  today: boolean;
+  label: string;
+}
+
 interface ITodoItemView {
   todo: ITodo;
+  // Null without a date, or once done.
+  due: IDueView | null;
   // A checklist: its name, its items and how many are done.
   items: IChecklistItem[];
   doneCount: number;
@@ -61,10 +74,31 @@ interface ITodoItemView {
   selected: boolean;
 }
 
-type TodoMenuAction = 'copy' | 'download' | 'mark-done' | 'mark-all-done' | 'move' | 'move-into-checklist';
+type TodoMenuAction = 'copy' | 'download' | 'set-due' | 'mark-done' | 'mark-all-done' | 'move' | 'move-into-checklist';
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ todo, items, doneCount, editing, collapsed, reorderable, selecting, selected }: ITodoItemView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ todo, due, items, doneCount, editing, collapsed, reorderable, selecting, selected }: ITodoItemView) => html`__TEMPLATE_PLACEHOLDER__`;
+
+// The calendar icon after the text: focusable, named by its tooltip's text. Overdue, it also says so
+// in words (the pill), not by its colour alone.
+// @ts-ignore : function used in HTML template
+function dueBadge(id: string, due: IDueView | null): Nutin.Template | string {
+  if (!due) return '';
+  return html`<span class="todo-item__due todo-item__due--${due.state}" id="todo-${id}-due" tabindex="0" role="img" aria-label="${due.label}">
+  <svg class="todo-item__due-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="5" width="18" height="16" rx="2"/>
+    <path d="M16 3v4M8 3v4M3 10h18"/>
+  </svg><span class="todo-item__overdue" aria-hidden="true" ${due.state === 'overdue' ? '' : raw('hidden')}>${translate('due_overdue_pill')}</span>
+</span>`;
+}
+
+function dueView(todo: ITodo, now: Timestamp): IDueView | null {
+  const state = dueState(todo, now);
+  return state === 'none' || !todo.due ? null : { state, today: todo.due === todayString(now), label: dueTooltip(todo.due, now) };
+}
+
+// Where the overlays (the due date's tooltip) are kept (see lib/overlays.ts).
+const OVERLAYS = '.todo-item__overlays';
 
 /**
  * One to-do: a checkbox labelled by its text, and its actions.
@@ -92,17 +126,23 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     const { index, ...todo } = config;
     const items = todo.items ?? [];
     const selected = options.selecting && options.isSelected(todo.id);
+    const due = dueView(todo, Date.now());
     // The item's own root, directly inside the catalog's <li>.
     super({
       templateFn,
       mountTarget,
-      props: { className: ['todo-item', todo.done ? 'todo-item--done' : '', selected ? 'todo-item--selected' : ''].filter(Boolean).join(' ') },
+      props: {
+        className: ['todo-item', todo.done ? 'todo-item--done' : '', selected ? 'todo-item--selected' : '', due?.state === 'overdue' ? 'todo-item--overdue' : '', due?.today ? 'todo-item--due-today' : '']
+          .filter(Boolean).join(' '),
+      },
       config: {
         todo,
+        due,
         items,
         doneCount: items.filter((item) => item.done).length,
-        // An edit left open when this to-do last went away comes back, still open.
-        editing: getEditDraft<ITodoEditDraft>('todo', todo.id) !== null,
+        // An edit left open when this to-do last went away comes back, still open; so does one
+        // asked for when it was reopened past its due date (see lib/reopen-overdue.ts).
+        editing: getEditDraft<ITodoEditDraft>('todo', todo.id) !== null || takeDueEditRequest(todo),
         collapsed: !!todo.collapsed,
         reorderable: options.reorderable,
         selecting: options.selecting,
@@ -119,6 +159,29 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     this.listen('text-size-changed', () => {
       if (!this.config.editing) this.fit();
     });
+    // Midnight turns a date's "tomorrow" into "today", and "today" into overdue.
+    this.listen('minute-tick', () => this.refreshDue());
+  }
+
+  // Patches the calendar icon, its tooltip and the overdue marks when its state changed (at
+  // midnight), without a render: focus and an open editor stay as they are.
+  private refreshDue(): void {
+    const previous = this.config.due;
+    const due = dueView(this._todo, Date.now());
+    if (!previous || !due || (due.state === previous.state && due.label === previous.label)) return;
+    this.config = { ...this.config, due };
+    this.element.classList.toggle('todo-item--overdue', due.state === 'overdue');
+    this.element.classList.toggle('todo-item--due-today', due.today);
+    const badge = this.element.querySelector<HTMLElement>('.todo-item__due');
+    if (badge) {
+      badge.classList.remove(`todo-item__due--${previous.state}`);
+      badge.classList.add(`todo-item__due--${due.state}`);
+      badge.setAttribute('aria-label', due.label);
+      const pill = badge.querySelector<HTMLElement>('.todo-item__overdue');
+      if (pill) pill.hidden = due.state !== 'overdue';
+    }
+    const tooltip = document.getElementById(`todo-${this._todo.id}-due-tooltip`);
+    if (tooltip) tooltip.textContent = due.label;
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
@@ -128,7 +191,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
         factory: (el) => (this._editor = new TodoEditorComponent(el, {
           todo: this._todo,
           draft: getEditDraft<ITodoEditDraft>('todo', this._todo.id),
-          onSave: (text, items, takenOut, { outside }) => void this.save(text, items, takenOut, outside),
+          onSave: (edit, { outside }) => void this.save(edit, outside),
           onCancel: () => this.cancel(),
         })),
       }];
@@ -157,6 +220,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
   }
 
   protected override onBeforeRender(): void {
+    removeOverlays(this.element, OVERLAYS);
     this.stopWatching();
     super.onBeforeRender();
   }
@@ -176,6 +240,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
   }
 
   protected override onBeforeDestroy(): void {
+    removeOverlays(this.element, OVERLAYS);
     this.stopWatching();
     super.onBeforeDestroy();
   }
@@ -213,6 +278,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     return [
       ...text,
       single ? { value: 'mark-done' as const, label: translate('button_mark_done') } : { value: 'mark-all-done' as const, label: translate('button_mark_all_done') },
+      { value: 'set-due' as const, label: translate(this._todo.due ? 'menu_change_due' : 'menu_set_due') },
       ...(single && this._options.hasChecklists ? [{ value: 'move-into-checklist' as const, label: translate('menu_move_into_checklist') }] : []),
       { value: 'move', label: translate(this._todo.scope === 'page' ? 'action_move_to_site' : 'action_move_to_page') },
     ];
@@ -222,6 +288,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     switch (action) {
       case 'copy': void copyWithToast(todoText(this._todo), todoMessage('toast_copied', this._todo)); break;
       case 'download': void downloadWithToast(todosFile([this._todo], settingsService.format)); break;
+      case 'set-due': this.editDue(); break;
       case 'mark-done': void this._toggle(true); break;
       case 'mark-all-done': void this.markAllDone(); break;
       case 'move': void this.move(); break;
@@ -239,11 +306,17 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     // "Done" unfolds to show it there, focus still on its checkbox. If that fails, it disappears into
     // the folded group: focus stays among the open ones.
     if (done) await revealDoneGroup();
+    // Reopened past its due date: a new date, or the old one, overdue again.
+    const reopen = done ? null : await askReopen(this._todo);
+    if (this.isDestroyed) return;
     const hidden = done && !settingsService.doneExpanded;
-    const updated = await runAction(todoMessage('error_update', this._todo), () => scopeStoreService.update('todos', this._todo, { done }), {
-      focus: hidden ? this.focusAfterLeaving() : [this.own('.todo-item__checkbox')],
+    const updated = await runAction(todoMessage('error_update', this._todo), () => scopeStoreService.update('todos', this._todo, { done, ...reopen?.changes }), {
+      focus: hidden ? this.focusAfterLeaving() : [...(reopen?.focus ?? []), this.own('.todo-item__checkbox')],
       // The checkbox shows what's stored again.
-      onError: () => this.render(),
+      onError: () => {
+        dropDueEditRequest(this._todo.id);
+        this.render();
+      },
     });
     if (updated && hidden) {
       notifierService.undoable(todoMessage('toast_marked_done', updated), () => scopeStoreService.update('todos', updated, { done: false }), todoMessage('error_update', updated), 'success');
@@ -274,8 +347,12 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
   // unchecked, which moves it back to the open ones; Undo checks them all again, as they were.
   private async _markUndone(): Promise<void> {
     if (!isChecklist(this._todo)) return this._toggle(false);
-    const updated = await runAction(todoMessage('error_update', this._todo), () => scopeStoreService.updateWith('todos', this._todo, settingItems(() => false)), {
-      focus: [this.own('.checklist-item__checkbox')],
+    const reopen = await askReopen(this._todo);
+    if (this.isDestroyed) return;
+    const unchecked = settingItems(() => false);
+    const updated = await runAction(todoMessage('error_update', this._todo), () => scopeStoreService.updateWith('todos', this._todo, (current) => ({ ...unchecked(current), ...reopen.changes })), {
+      focus: [...reopen.focus, this.own('.checklist-item__checkbox')],
+      onError: () => dropDueEditRequest(this._todo.id),
     });
     if (updated) {
       notifierService.undoable(todoMessage('toast_marked_undone', updated), () => scopeStoreService.updateWith('todos', updated, settingItems(() => true)), todoMessage('error_update', updated), 'success');
@@ -309,9 +386,15 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     this._editor?.focus(itemId);
   }
 
+  // "Set due date…" / "Change due date…": the editor, focus on its date field.
+  private editDue(): void {
+    if (!this.config.editing) this.setEditing(true);
+    this._editor?.focusDue();
+  }
+
   // From a click outside the editor (`outside`), the focus stays where that click put it.
-  private async save(text: string, items: IChecklistItem[], takenOut: IChecklistItem[], outside: boolean): Promise<void> {
-    if (text === this._todo.text && sameItems(items, this._todo.items ?? []) && takenOut.length === 0) {
+  private async save({ text, items, takenOut, due }: ITodoEdit, outside: boolean): Promise<void> {
+    if (text === this._todo.text && sameItems(items, this._todo.items ?? []) && takenOut.length === 0 && due === (this._todo.due ?? '')) {
       if (outside) this.closeEditor();
       else this.cancel();
       return;
@@ -319,7 +402,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     // Comes back through `scope-content-changed` as a new list item, in view mode: this one goes
     // away with no draft to keep.
     this._editor?.close();
-    await runAction(todoMessage('error_save', this._todo), () => scopeStoreService.editTodo(this._todo, text, items, takenOut), {
+    await runAction(todoMessage('error_save', this._todo), () => scopeStoreService.editTodo(this._todo, text, items, takenOut, due || null), {
       focus: outside ? undefined : [this.own('.todo-item__edit'), this.own('.todo-item__delete')],
       onError: () => this._editor?.reopen(),
     });
@@ -360,7 +443,12 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
       clearRequestedFocus();
       return;
     }
-    notifierService.undoable(translate('toast_moved_into_checklist', item, into), () => scopeStoreService.moveOutOfChecklist(this._todo, checklist, moved.itemId), translate('error_move_out_of_checklist', item));
+    // A dated to-do can make the checklist due earlier: said in the same toast, its Undo restoring both.
+    const message = moved.dueChanged && moved.checklist.due
+      ? translate('toast_moved_into_checklist_due', item, into, formatDue(moved.checklist.due))
+      : translate('toast_moved_into_checklist', item, into);
+    const undo = () => scopeStoreService.moveOutOfChecklist(this._todo, checklist, moved.itemId, moved.before[1]);
+    notifierService.undoable(message, undo, translate('error_move_out_of_checklist', item), moved.dueChanged ? 'warning' : 'info');
   }
 
   // @ts-ignore : function used in HTML template

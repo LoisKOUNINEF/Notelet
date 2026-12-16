@@ -52,7 +52,7 @@ describe('SitePageRowComponent', () => {
 
     const moved = await content();
     expect(moved.site.notes.map((n) => n.text).sort()).toEqual(['Blog note 1', 'Blog note 2', 'Site note']);
-    expect((await scopeStoreService.listSitePages(KEYS.site)).find((p) => p.key === BLOG)).toEqual({ key: BLOG, label: '/blog', notes: 0, todos: 1, openTodos: 1 });
+    expect((await scopeStoreService.listSitePages(KEYS.site)).find((p) => p.key === BLOG)).toEqual({ key: BLOG, label: '/blog', notes: 0, todos: 1, openTodos: 1, overdueTodos: 0 });
     expect(labels()).toEqual(['/docs']);
     // The next row takes the moved one's place, and the focus.
     expect(document.activeElement).toBe(row(KEYS.page).querySelector('.site-page-row__delete'));
