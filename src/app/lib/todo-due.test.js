@@ -1,4 +1,4 @@
-import { addDays, dueState, dueTooltip, formatDue, isDueDate, isOverdue, todayString } from '#root/dist/src/app/lib/todo-due.js';
+import { addDays, countOverdue, dueState, dueTooltip, formatDue, isDueDate, isOverdue, todayString } from '#root/dist/src/app/lib/todo-due.js';
 import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
 // Local times, so the tests hold in any time zone.
@@ -36,6 +36,13 @@ describe('todo-due', () => {
     expect(dueState(todo, at(2026, 12, 11, 0, 0))).toBe('overdue');
     expect(isOverdue(todo, at(2026, 12, 11, 0, 0))).toBe(true);
     expect(isOverdue(todo, at(2026, 12, 10, 23, 59))).toBe(false);
+  });
+
+  it('counts the open to-dos past their date', () => {
+    const todos = [{ due: '2026-12-09', done: false }, { due: '2026-12-09', done: true }, { due: '2026-12-10', done: false }, { done: false }];
+    expect(countOverdue(todos, at(2026, 12, 10, 12, 0))).toBe(1);
+    expect(countOverdue(todos, at(2026, 12, 11, 0, 0))).toBe(2);
+    expect(countOverdue([], at(2026, 12, 11))).toBe(0);
   });
 
   it('counts a done to-do, or one without a date, as having none: never overdue', () => {

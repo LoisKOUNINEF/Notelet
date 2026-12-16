@@ -18,7 +18,13 @@ export interface IReopen {
   focus: string[];
 }
 
-// To-dos to show with their date picker open when they're next rendered open.
+/**
+ * To-dos to show with their date picker open when they're next rendered open: askReopen() adds
+ * one on "yes", before the reopen is saved; the save re-creates the to-do's item, whose constructor
+ * (TodoItemComponent) takes the request (takeDuePickRequest), using it up. A failed save drops it
+ * (dropDuePickRequest), so a later render doesn't open the picker out of the blue. Kept here, not
+ * in the item: the item that asked is destroyed by the save, and a new one shows the reopened to-do.
+ */
 const duePickRequests = new Set<string>();
 
 export async function askReopen(todo: ITodo, now: Timestamp = Date.now()): Promise<IReopen> {

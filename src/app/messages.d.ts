@@ -381,6 +381,7 @@ declare namespace Nutin {
     "search_result_checklist": [];
     "search_result_meta": [kind: string | number, age: string | number];
     "search_result_meta_done": [kind: string | number, age: string | number];
+    "search_result_meta_due": [kind: string | number, age: string | number, due: string | number];
     "search_result_note": [];
     "search_result_todo": [];
     "search_title": [];
@@ -480,6 +481,7 @@ declare namespace Nutin {
     "toast_storage_local": [];
     "toast_storage_sync_chrome": [];
     "toast_storage_sync_firefox": [];
+    "toast_two_sentences": [first: string | number, second: string | number];
     "todo_composer_blocked": [];
     "todo_composer_items": [];
     "todo_composer_label_checklist_page": [];

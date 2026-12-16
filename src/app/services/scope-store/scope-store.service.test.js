@@ -1,5 +1,6 @@
 import { scopeStoreService, QuotaExceededError } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
+import { chromeApiService } from '#root/dist/src/app/services/chrome-api/chrome-api.service.js';
 import { todayString } from '#root/dist/src/app/lib/todo-due.js';
 import { useEventBus } from '#root/dist/src/core/index.js';
 import { MockEventBus } from '#root/tools/testin-nutin/mocks/mock-event-bus.js';
@@ -92,7 +93,7 @@ describe('ScopeStoreService', () => {
   it('leaves alone what was deleted meanwhile in another window: an edited checklist, a moved-out item', async () => {
     const list = await scopeStoreService.addTodo('page', keys.page, 'Trip', [{ id: 'a', text: 'Passport', done: false }]);
     await scopeStoreService.remove('todos', list);
-    expect(await scopeStoreService.editTodo(list, 'Renamed', list.items)).toBe(list);
+    expect(await scopeStoreService.editTodo(list, { text: 'Renamed', items: list.items, takenOut: [], due: '' })).toBe(list);
     expect((await scopeStoreService.load(keys)).page.todos).toEqual([]);
 
     // Undoing a move into a checklist whose item was removed since: the single to-do still comes back.
@@ -824,7 +825,7 @@ describe('ScopeStoreService - checklists', () => {
     const before = await scopeStoreService.addTodo('page', keys.page, 'Before');
     const list = await scopeStoreService.addTodo('page', keys.page, 'Trip', [item('a', 'Passport', true), item('b', 'Tickets'), item('c', 'Charger')]);
     await scopeStoreService.addTodo('page', keys.page, 'After');
-    const saved = await scopeStoreService.editTodo(list, 'Holiday', [item('c', 'Charger')], [item('a', 'Passport', true), item('b', 'Tickets')]);
+    const saved = await scopeStoreService.editTodo(list, { text: 'Holiday', items: [item('c', 'Charger')], takenOut: [item('a', 'Passport', true), item('b', 'Tickets')], due: '' });
 
     expect(saved.text).toBe('Holiday');
     expect(saved.items).toEqual([item('c', 'Charger')]);
@@ -840,18 +841,18 @@ describe('ScopeStoreService - checklists', () => {
 
   it('makes a checklist single once editTodo leaves it no items, and derives its done state otherwise', async () => {
     const list = await scopeStoreService.addTodo('page', keys.page, 'Trip', [item('a', 'Passport')]);
-    const done = await scopeStoreService.editTodo(list, 'Trip', [item('a', 'Passport', true)]);
+    const done = await scopeStoreService.editTodo(list, { text: 'Trip', items: [item('a', 'Passport', true)], takenOut: [], due: '' });
     expect(done.done).toBe(true);
     expect(done.doneAt).toBeTruthy();
 
-    const single = await scopeStoreService.editTodo(done, 'Trip', [], [item('a', 'Passport', true)]);
+    const single = await scopeStoreService.editTodo(done, { text: 'Trip', items: [], takenOut: [item('a', 'Passport', true)], due: '' });
     expect(single.items).toBeUndefined();
     expect((await stored()).map((t) => t.text).sort()).toEqual(['Passport', 'Trip']);
   });
 
   it('turns a single to-do into a checklist with editTodo', async () => {
     const single = await scopeStoreService.addTodo('page', keys.page, 'Call back');
-    const list = await scopeStoreService.editTodo(single, 'Call back', [item('a', 'Ask about the invoice')]);
+    const list = await scopeStoreService.editTodo(single, { text: 'Call back', items: [item('a', 'Ask about the invoice')], takenOut: [], due: '' });
     expect(list.items).toEqual([item('a', 'Ask about the invoice')]);
     expect(list.done).toBe(false);
   });
@@ -868,8 +869,8 @@ describe('ScopeStoreService - checklists', () => {
     expect(again.checklist.done).toBe(false);
     expect((await stored()).map((t) => t.text)).toEqual(['Trip']);
 
-    await scopeStoreService.restoreMany('todos', again.before);
-    await scopeStoreService.restoreMany('todos', moved.before);
+    await scopeStoreService.restoreMany('todos', [again.before.single, again.before.checklist]);
+    await scopeStoreService.restoreMany('todos', [moved.before.single, moved.before.checklist]);
     const todos = await stored();
     expect(todos.map((t) => t.text).sort()).toEqual(['Charger', 'Tickets', 'Trip']);
     expect(todos.find((t) => t.id === list.id).items.length).toBe(1);
@@ -1630,6 +1631,31 @@ describe('ScopeStoreService - due dates', () => {
     expect([ackDue.reminder, ackDue.dueTodaySeen, ackDue.updatedAt]).toEqual([true, today, due.updatedAt]);
   });
 
+  it('undoes date changes in one write: each date and reminder state back as it was, keeping updatedAt', async () => {
+    const today = todayString(Date.now());
+    const late = await scopeStoreService.addTodo('page', keys.page, 'Late', [], PAST);
+    const due = await scopeStoreService.addTodo('site', keys.site, 'Today', [], today);
+    const plain = await scopeStoreService.addTodo('page', keys.page, 'Plain');
+    const gone = await scopeStoreService.addTodo('page', keys.page, 'Gone', [], PAST);
+    await scopeStoreService.acknowledgeReminders([late, due], Date.now());
+    const before = [await byId(late.id), await byId(due.id), await byId(plain.id)];
+    await scopeStoreService.setDueMany([before[0], before[2]], FUTURE);
+    await scopeStoreService.setDue(before[1], FUTURE);
+    await scopeStoreService.remove('todos', gone);
+    const edited = await byId(late.id);
+    expect(edited.reminder).toBe(true);
+
+    const writes = spyOn(chromeApiService, 'storageSet');
+    await scopeStoreService.restoreDue([...before, gone]);
+    expect(writes.callCount).toBe(1);
+    writes.restore();
+    const [backLate, backDue, backPlain] = [await byId(late.id), await byId(due.id), await byId(plain.id)];
+    expect([backLate.due, backLate.reminder, backLate.updatedAt]).toEqual([PAST, false, edited.updatedAt]);
+    expect([backDue.due, backDue.dueTodaySeen]).toEqual([today, today]);
+    expect(['due' in backPlain, 'reminder' in backPlain]).toEqual([false, false]);
+    expect(await byId(gone.id)).toBeUndefined();
+  });
+
   it('counts the overdue to-dos of a site\'s pages and of each site', async () => {
     await scopeStoreService.addTodo('page', keys.page, 'Late', [], PAST);
     await scopeStoreService.addTodo('page', keys.page, 'Later', [], FUTURE);
@@ -1640,14 +1666,14 @@ describe('ScopeStoreService - due dates', () => {
 
   it('gives items taken out of a dated checklist its date, and keeps the date on a plain edit', async () => {
     const list = await scopeStoreService.addTodo('page', keys.page, 'Trip', [item('a', 'Passport'), item('b', 'Tickets')], FUTURE);
-    const saved = await scopeStoreService.editTodo(list, 'Trip', [item('b', 'Tickets')], [item('a', 'Passport')]);
+    const saved = await scopeStoreService.editTodo(list, { text: 'Trip', items: [item('b', 'Tickets')], takenOut: [item('a', 'Passport')], due: FUTURE });
     expect(saved.due).toBe(FUTURE);
     const single = (await stored()).find((t) => t.text === 'Passport');
     expect([single.due, single.reminder]).toEqual([FUTURE, true]);
 
-    const changed = await scopeStoreService.editTodo(saved, 'Trip', saved.items, [], PAST);
+    const changed = await scopeStoreService.editTodo(saved, { text: 'Trip', items: saved.items, takenOut: [], due: PAST });
     expect(changed.due).toBe(PAST);
-    const removed = await scopeStoreService.editTodo(changed, 'Trip', saved.items, [], null);
+    const removed = await scopeStoreService.editTodo(changed, { text: 'Trip', items: saved.items, takenOut: [], due: '' });
     expect('due' in removed).toBe(false);
   });
 
@@ -1661,7 +1687,7 @@ describe('ScopeStoreService - due dates', () => {
     expect(moved.dueChanged).toBe(true);
     expect([moved.checklist.due, moved.checklist.reminder]).toEqual([PAST, true]);
 
-    await scopeStoreService.moveOutOfChecklist(single, before, moved.itemId, moved.before[1]);
+    await scopeStoreService.moveOutOfChecklist(single, before, moved.itemId, moved.before.checklist);
     const back = (await stored()).find((t) => t.id === list.id);
     expect([back.due, back.reminder]).toEqual([FUTURE, false]);
     expect((await stored()).find((t) => t.id === single.id).due).toBe(PAST);
@@ -1677,7 +1703,7 @@ describe('ScopeStoreService - due dates', () => {
     const dated = await scopeStoreService.addTodo('page', keys.page, 'Dated', [], FUTURE);
     const given = await scopeStoreService.moveIntoChecklist(dated, plain);
     expect([given.dueChanged, given.checklist.due]).toEqual([true, FUTURE]);
-    await scopeStoreService.moveOutOfChecklist(dated, plain, given.itemId, given.before[1]);
+    await scopeStoreService.moveOutOfChecklist(dated, plain, given.itemId, given.before.checklist);
     expect('due' in (await stored()).find((t) => t.id === plain.id)).toBe(false);
   });
 });

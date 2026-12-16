@@ -1,11 +1,31 @@
 import { translate } from '../../core/index.js';
-import type { ISearchResultsView } from '../components/search-results/search-results.component.js';
 import { formatTimeAgo } from './pipes.js';
 import { pageLabelOf } from './scope-keys.js';
-import { excerpt, highlight, type ISearchEntry, type ISearchGroup, type ISearchOutcome } from './search.js';
+import { excerpt, highlight, type ISearchEntry, type ISearchGroup, type ISearchOutcome, type ITextPart } from './search.js';
 import { dueTooltip } from './todo-due.js';
 
 // How search results are shown (SearchResultsComponent), for the search and the calendar alike.
+
+// One result as shown: its parts, the matches marked.
+export interface ISearchResultView {
+  // Its place in the panel's flat list of shown results (see SearchPanelComponent).
+  index: number;
+  title: ITextPart[];
+  meta: string;
+  excerpt: ITextPart[] | null;
+}
+
+export interface ISearchResultsView {
+  // 'message': a prompt or "No matches." (with "Search wider"); empty with no kind picked (the
+  // field's label asks for one).
+  state: 'message' | 'results';
+  message: string;
+  // The "Search wider" button's label, or null when there's nothing wider.
+  wider: string | null;
+  count: string;
+  groups: { heading: string; results: ISearchResultView[] }[];
+  more: boolean;
+}
 
 /**
  * The outcome's groups as shown, the matches of `words` marked, and the entries in the order shown:
@@ -49,6 +69,7 @@ function hostLabel(pageKey: string): string {
 // "To-do · 2 days ago", and an open to-do's due date: "To-do · 2 days ago · Due tomorrow".
 export function resultMeta({ kind, checklist, done, due, item }: ISearchEntry, now: Timestamp): string {
   const name = translate(kind === 'notes' ? 'search_result_note' : checklist ? 'search_result_checklist' : 'search_result_todo');
-  const meta = translate(done ? 'search_result_meta_done' : 'search_result_meta', name, formatTimeAgo(item.updatedAt));
-  return due && !done ? `${meta} · ${dueTooltip(due, now)}` : meta;
+  const age = formatTimeAgo(item.updatedAt);
+  if (done) return translate('search_result_meta_done', name, age);
+  return due ? translate('search_result_meta_due', name, age, dueTooltip(due, now)) : translate('search_result_meta', name, age);
 }

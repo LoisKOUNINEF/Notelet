@@ -6,7 +6,7 @@
   </thead>
   <tbody>
     ${nutinFor(weeks, (week) => html`<tr>
-      ${nutinFor(week, (day) => nutinIf(day !== null, () => html`<td class="${day?.className}" data-date="${day?.date}" tabindex="${day?.selected ? '0' : '-1'}" aria-selected="${day?.selected ? 'true' : 'false'}" ${day?.today ? raw('aria-current="date"') : ''} data-event="click:_pick:@dataset:date">
+      ${nutinFor(week, (day) => nutinIf(day !== null, () => html`<td class="${day?.className}" data-date="${day?.date}" tabindex="${day?.selected ? '0' : '-1'}" aria-selected="${day?.selected ? 'true' : 'false'}" aria-current="${day?.today ? 'date' : 'false'}" data-event="click:_pick:@dataset:date">
         <span class="month-grid__number" aria-hidden="true">${day?.number}</span>
         <span class="month-grid__dot" aria-hidden="true"></span>
         <span class="a11y-visually-hidden">${day?.label}</span>

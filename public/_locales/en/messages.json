@@ -4282,5 +4282,37 @@
   "help_due_calendar": {
     "message": "The calendar button, next to Search, shows the month: days with open to-dos due are marked, red once past and yellow for today. Pick a day (arrow keys move by day and week, Page Up and Page Down by month) to list its to-dos by page and site; open one to go to it.",
     "description": "Settings → Help, \"Due dates\": the calendar screen."
+  },
+  "search_result_meta_due": {
+    "message": "$KIND$ · $AGE$ · $DUE$",
+    "description": "Under a search result's title, for an open to-do with a due date: its kind, when it was last edited, then its due date (\"To-do · 2 days ago · Due tomorrow\").",
+    "placeholders": {
+      "kind": {
+        "content": "$1",
+        "example": "To-do"
+      },
+      "age": {
+        "content": "$2",
+        "example": "2 days ago"
+      },
+      "due": {
+        "content": "$3",
+        "example": "Due tomorrow"
+      }
+    }
+  },
+  "toast_two_sentences": {
+    "message": "$FIRST$ $SECOND$",
+    "description": "Places two whole sentences in one message (a toast): what was done, then a note about it (\"3 to-dos are now due Friday, December 20. 1 done to-do kept its date.\"). Change the space or the order if your language needs it.",
+    "placeholders": {
+      "first": {
+        "content": "$1",
+        "example": "3 to-dos are now due Friday, December 20."
+      },
+      "second": {
+        "content": "$2",
+        "example": "1 done to-do kept its date."
+      }
+    }
   }
 }

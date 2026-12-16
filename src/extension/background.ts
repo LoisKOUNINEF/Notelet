@@ -2,6 +2,9 @@
 // toggles the side panel, and its badge counts the to-dos the reminder lists. Chrome runs it as a
 // service worker, Firefox as a background script: no state is kept between events.
 import { countDue, type IDueCount } from '../app/lib/due-count.js';
+import { kindOf } from '../app/lib/scope-keys.js';
+import { settingKey, SETTINGS_STORAGE_AREA } from '../app/lib/setting-keys.js';
+import type { SettingName } from '../app/services/settings/settings.service.js';
 
 // Firefox's sidebar API, which @types/chrome doesn't know.
 declare const browser: { sidebarAction: { toggle(): Promise<void> } };
@@ -19,8 +22,13 @@ if (chrome.sidePanel) {
 
 // The badge: the open to-dos overdue (and, with "Include to-dos due today", due today), as the
 // reminder lists them; none while Settings → Reminders is off. Red with an overdue one, else yellow.
-// The settings are the keys settings.service.ts writes, always in the local area.
-const SETTINGS = { area: 'settings:storageArea', reminders: 'settings:remindersEnabled', today: 'settings:remindTodayEnabled' };
+// The settings it follows, as settings.service.ts stores them.
+const SETTINGS = {
+  area: settingKey<SettingName>('storageArea'),
+  reminders: settingKey<SettingName>('remindersEnabled'),
+  today: settingKey<SettingName>('remindTodayEnabled'),
+};
+const SETTING_KEYS = new Set<string>(Object.values(SETTINGS));
 const MIDNIGHT_ALARM = 'notelet-midnight';
 // The light theme's --color-danger and --color-warning: both read with white text.
 const OVERDUE_COLOR = '#783024';
@@ -28,7 +36,7 @@ const TODAY_COLOR = '#886818';
 
 async function refreshBadge(): Promise<void> {
   try {
-    const settings = await chrome.storage.local.get(Object.values(SETTINGS));
+    const settings = await chrome.storage[SETTINGS_STORAGE_AREA].get(Object.values(SETTINGS));
     const enabled = settings[SETTINGS.reminders] !== false;
     const area = settings[SETTINGS.area] === 'sync' ? chrome.storage.sync : chrome.storage.local;
     const count = enabled ? countDue(await area.get(null), Date.now(), { today: settings[SETTINGS.today] !== false }) : { overdue: 0, today: 0 };
@@ -74,8 +82,13 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   armMidnight();
   void refreshBadge();
 });
-// Any change: a list (in either area), a setting, another window, another device's sync.
-chrome.storage.onChanged.addListener(() => void refreshBadge());
+// A change that can change the count: a to-do list (in either area: another window, another
+// device's sync, a move between areas) or a setting it follows. Not the drafts, saved in the
+// session area while typing.
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === 'session') return;
+  if (Object.keys(changes).some((key) => kindOf(key) === 'todos' || SETTING_KEYS.has(key))) void refreshBadge();
+});
 chrome.runtime.onStartup.addListener(() => {
   armMidnight();
   void refreshBadge();

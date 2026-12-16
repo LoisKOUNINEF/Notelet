@@ -12,6 +12,7 @@ import { formKeys, lineField, outsideClick, requireElement, requireText } from '
 import { keepDraftsOf, setEditDraft } from '../../lib/drafts.js';
 import { dueMin, dueValid, dueValue, removeDue, revealDue } from '../../lib/due-field.js';
 import { submitShortcut } from '../../lib/platform.js';
+import type { ITodoEdit } from '../../services/scope-store/scope-store.service.js';
 import { ChecklistFieldsComponent } from '../checklist-fields/checklist-fields.component.js';
 
 // What an edit in progress holds, kept as a draft if the editor goes away unsaved.
@@ -24,13 +25,6 @@ export interface ITodoEditDraft {
   due?: string;
 }
 
-// What a save hands over: `due` is '' to remove the date.
-export interface ITodoEdit {
-  text: string;
-  items: IChecklistItem[];
-  takenOut: IChecklistItem[];
-  due: string;
-}
 
 export interface ITodoEditorConfig {
   todo: ITodo;

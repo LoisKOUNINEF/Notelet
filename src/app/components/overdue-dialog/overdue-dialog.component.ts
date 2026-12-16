@@ -4,6 +4,7 @@ import { failureMessage } from '../../lib/errors.js';
 import { removeOverlays } from '../../lib/overlays.js';
 import { todayString } from '../../lib/todo-due.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
+import { isReminding } from '../../services/scope-store/scope-items.js';
 import { scopeStoreService, type IReminderList } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
 import { OverdueListComponent } from '../overdue-list/overdue-list.component.js';
@@ -99,9 +100,9 @@ export class OverdueDialogComponent extends Component<HTMLElement> {
     return settingsService.remindersEnabled && Date.now() >= settingsService.snoozedUntil;
   }
 
-  // Still to be shown: an overdue to-do not acknowledged, or one due today not acknowledged today.
+  // Still to be shown: some to-do listed still calls for the reminder (see isReminding).
   private static reminding(lists: IReminderList[]): boolean {
-    return lists.some((list) => list.todos.some((todo) => (list.when === 'overdue' ? todo.reminder !== false : todo.dueTodaySeen !== todo.due)));
+    return lists.some((list) => list.todos.some((todo) => isReminding(todo, list.when)));
   }
 
   /**

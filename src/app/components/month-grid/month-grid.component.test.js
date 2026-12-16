@@ -48,7 +48,7 @@ describe('MonthGridComponent', () => {
     expect($$('.month-grid__day[tabindex="0"]')).toEqual([cell('2026-12-16')]);
     expect(cell('2026-12-16').getAttribute('aria-selected')).toBe('true');
     expect(cell('2026-12-16').getAttribute('aria-current')).toBe('date');
-    expect(cell('2026-12-17').hasAttribute('aria-current')).toBe(false);
+    expect(cell('2026-12-17').getAttribute('aria-current')).toBe('false');
     expect(cell('2026-12-03').classList.contains('month-grid__day--overdue')).toBe(true);
     expect(cell('2026-12-03').textContent).toContain('Thursday, December 3, 2026, 2 overdue to-dos');
     expect(cell('2026-12-24').classList.contains('month-grid__day--later')).toBe(true);
@@ -87,6 +87,14 @@ describe('MonthGridComponent', () => {
     keydown(document.activeElement, 'ArrowRight');
     expect(document.activeElement).toBe(cell('2026-02-01'));
     expect(picked.at(-1)).toBe('2026-02-01');
+  });
+
+  it('does nothing more for the day already picked than focus it', () => {
+    grid.select('2026-12-16');
+    expect(picked).toEqual([]);
+    grid.select('2026-12-16', { focus: true });
+    expect(picked).toEqual([]);
+    expect(document.activeElement).toBe(cell('2026-12-16'));
   });
 
   it('picks a day clicked, and another one from outside without taking the focus', () => {

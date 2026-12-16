@@ -28,6 +28,17 @@ describe('keepUnchanged', () => {
     expect(kept[0]).toBe(next[0]);
     expect(kept[1]).toBe(previous[1]);
   });
+
+  it('gives a new object to a to-do whose date or reminder state changed without an edit (acknowledged, an Undo)', () => {
+    const previous = [item('a', 1, { due: '2026-12-01', reminder: true }), item('b', 1, { due: '2026-12-16' }), item('c', 1, { due: '2026-12-09' }), item('d', 1, { due: '2026-12-01' })];
+    const next = [item('a', 1, { due: '2026-12-01', reminder: false }), item('b', 1, { due: '2026-12-16', dueTodaySeen: '2026-12-16' }), item('c', 1, { due: '2026-12-01' }), item('d', 1, { due: '2026-12-01' })];
+    const kept = keepUnchanged(previous, next);
+    expect(kept.slice(0, 3)).toEqual(next.slice(0, 3));
+    expect(kept[0]).toBe(next[0]);
+    expect(kept[1]).toBe(next[1]);
+    expect(kept[2]).toBe(next[2]);
+    expect(kept[3]).toBe(previous[3]);
+  });
 });
 
 describe('inOrder', () => {

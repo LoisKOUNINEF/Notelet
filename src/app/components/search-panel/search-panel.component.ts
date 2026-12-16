@@ -19,15 +19,11 @@ import {
   type SearchDue,
   type SearchReach,
 } from '../../lib/search.js';
-import { resultGroups } from '../../lib/search-view.js';
+import { resultGroups, type ISearchResultsView } from '../../lib/search-view.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
-import {
-  SEARCH_RESULT,
-  SearchResultsComponent,
-  type ISearchResultsView,
-} from '../search-results/search-results.component.js';
+import { SEARCH_RESULT, SearchResultsComponent } from '../search-results/search-results.component.js';
 
 export interface ISearchPanelOptions {
   // A result picked: on this page or site, elsewhere, or (background) for a new tab behind this one.

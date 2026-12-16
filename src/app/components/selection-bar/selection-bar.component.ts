@@ -39,6 +39,13 @@ export interface ISelectionBarConfig {
   onCancel: () => void;
 }
 
+// What the list last said about the selection (see update).
+interface ISelectionState {
+  count: number;
+  moveBlocked: boolean;
+  doneBlocked: boolean;
+}
+
 type SelectionAction = 'copy' | 'download' | 'download-zip' | 'mark-done' | 'set-due' | 'move';
 
 interface ISelectionBarView {
@@ -67,6 +74,8 @@ const templateFn = ({ count, moreLabel, moveBlockedHint, actions, picking }: ISe
  */
 export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarView> {
   private readonly _bar: ISelectionBarConfig;
+  // The last state given (see update): a render (the picker opening or closing) shows it again.
+  private _state: ISelectionState = { count: 0, moveBlocked: false, doneBlocked: false };
 
   constructor(mountTarget: HTMLElement, bar: ISelectionBarConfig) {
     super({
@@ -91,9 +100,6 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
     this._bar = bar;
   }
 
-  // The last state given (see update): a render (the picker opening or closing) shows it again.
-  private _state: [number, boolean, boolean] = [0, false, false];
-
   public override registerChildren(): Nutin.ComponentConfig[] {
     return [{
       selector: 'due-picker',
@@ -109,15 +115,17 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
     }];
   }
 
+  // The picker closes, then the list dates the selection (and decides where the focus goes).
   private setDue(due: string | null): void {
-    this.config = { ...this.config, picking: false };
+    this.stopPicking({ focus: false });
     this._bar.onSetDue?.(due);
   }
 
-  private stopPicking(): void {
+  // Closed (Cancel, Escape, a change of selection): the focus back on "⋯".
+  private stopPicking({ focus = true }: { focus?: boolean } = {}): void {
     this.config = { ...this.config, picking: false };
     this.render();
-    this.element.querySelector<HTMLElement>('.selection-bar__more')?.focus();
+    if (focus) this.element.querySelector<HTMLElement>('.selection-bar__more')?.focus();
   }
 
   // The list calls it on every change and once it's rendered: a re-created bar shows the state too.
@@ -125,8 +133,8 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
   // read out but inert (aria-disabled, skipped by the arrow keys), as in the items' menus.
   public update(count: number, moveBlocked: boolean, doneBlocked = false): void {
     // A change of selection closes the picker: what it would date has changed.
-    const changed = count !== this._state[0];
-    this._state = [count, moveBlocked, doneBlocked];
+    const changed = count !== this._state.count;
+    this._state = { count, moveBlocked, doneBlocked };
     if (this.config.picking && changed) {
       this.stopPicking();
       return;
@@ -156,7 +164,7 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
 
   protected override onAfterRender(): void {
     super.onAfterRender();
-    const [count, moveBlocked, doneBlocked] = this._state;
+    const { count, moveBlocked, doneBlocked } = this._state;
     this.update(count, moveBlocked, doneBlocked);
     const menu = delegateActions(MENU_ID, (action) => {
       const item = document.getElementById(MENU_ID)?.querySelector(`[data-action="${action}"]`);

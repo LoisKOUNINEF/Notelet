@@ -1225,6 +1225,22 @@ describe('TodoItemComponent - due dates', () => {
     expect('due' in (await stored(plain.id))).toBe(false);
   });
 
+  it('undoes a new date without putting an acknowledged overdue to-do back in the reminder', async () => {
+    const late = await add('Late', addDays(today(), -3));
+    await scopeStoreService.setReminders([late], false);
+    await settle();
+    document.getElementById(`todo-${late.id}-menu`).querySelector('[data-action="set-due"]').click();
+    item(late).querySelector('.due-picker__input').value = addDays(today(), 2);
+    item(late).querySelector('.due-picker form').requestSubmit();
+    await settle();
+    expect((await stored(late.id)).reminder).toBe(true);
+
+    panel.toasts.at(-1).onAction();
+    await settle();
+    const back = await stored(late.id);
+    expect([back.due, back.reminder]).toEqual([addDays(today(), -3), false]);
+  });
+
   it('removes the date from "Change due date…", and Cancel or Escape closes the picker', async () => {
     const dated = await add('Dated', addDays(today(), 4));
     const menu = () => document.getElementById(`todo-${dated.id}-menu`);

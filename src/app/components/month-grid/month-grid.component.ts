@@ -5,8 +5,6 @@ import {
   nutinFor,
   // @ts-ignore : function used in HTML template
   nutinIf,
-  // @ts-ignore : function used in HTML template
-  raw,
   translate,
 } from '../../../core/index.js';
 import { addMonths, monthOf, monthWeeks, weekBounds, weekStartOf } from '../../lib/calendar.js';
@@ -78,6 +76,11 @@ export class MonthGridComponent extends Component<HTMLElement, IMonthGridView> {
    * `focus`: the day takes the focus, as when moved to with the keyboard.
    */
   public select(date: string, { focus = false }: { focus?: boolean } = {}): void {
+    // Already picked: nothing changes (no new day to show), only the focus moves to it.
+    if (date === this._selected) {
+      if (focus) this.cell(date)?.focus();
+      return;
+    }
     const previous = this._selected;
     this._selected = date;
     if (monthOf(previous) !== monthOf(date)) this.refresh();

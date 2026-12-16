@@ -4,7 +4,7 @@ import type { IStoredItem } from '../services/scope-store/scope-store.service.js
 import { stripMarkdown } from './markdown.js';
 import { uiLocale } from './pipes.js';
 import { hostOf } from './scope-keys.js';
-import { dueState } from './todo-due.js';
+import { dueState } from './due-dates.js';
 
 // How far a search reaches, each one holding the one before: the active tab's page and site, the
 // whole site (its pages too), or every site.
@@ -179,10 +179,16 @@ function rankOf(entry: ISearchEntry, keys: IScopeKeys | null): number {
 
 const REACH_RANK: Record<SearchReach, number> = { here: 1, site: 2, all: 3 };
 
-// Whether an entry passes the due filter: only open to-dos with a date do, unless it's 'any'.
-function matchesDue(entry: ISearchEntry, due: SearchDue, now: Timestamp): boolean {
-  if (due === 'any') return true;
+// Sorts after every date: entries without one come last.
+const NO_DATE = '\uffff';
+
+// Whether an entry passes the date filters: with none, any entry; with `due` (a kind of date) or
+// `dueOn` (a day), only the open to-dos they pick.
+function matchesDue(entry: ISearchEntry, { due, dueOn }: { due: SearchDue; dueOn: string | undefined }, now: Timestamp): boolean {
+  if (due === 'any' && dueOn === undefined) return true;
   if (entry.kind !== 'todos') return false;
+  if (dueOn !== undefined && (entry.done || entry.due !== dueOn)) return false;
+  if (due === 'any') return true;
   const state = dueState({ due: entry.due, done: entry.done }, now);
   if (due === 'dated') return state !== 'none';
   return state === due;
@@ -190,7 +196,7 @@ function matchesDue(entry: ISearchEntry, due: SearchDue, now: Timestamp): boolea
 
 // Earliest due first; entries without one last.
 function byDue(a: ISearchEntry, b: ISearchEntry): number {
-  return (a.due ?? '\uffff').localeCompare(b.due ?? '\uffff');
+  return (a.due ?? NO_DATE).localeCompare(b.due ?? NO_DATE);
 }
 
 /**
@@ -210,8 +216,7 @@ export function search(entries: ISearchEntry[], query: string, { notes, todos, r
   const matched: (ISearchResult & { rank: number })[] = [];
   for (const entry of entries) {
     if (entry.kind === 'notes' ? !notes : !todos) continue;
-    if (!matchesDue(entry, due, now)) continue;
-    if (dueOn !== undefined && (entry.kind !== 'todos' || entry.done || entry.due !== dueOn)) continue;
+    if (!matchesDue(entry, { due, dueOn }, now)) continue;
     const rank = rankOf(entry, keys);
     if (rank > widest) continue;
     const fields = [entry.title, ...entry.body];
@@ -221,7 +226,7 @@ export function search(entries: ISearchEntry[], query: string, { notes, todos, r
   const groups = new Map<string, ISearchGroup & { latest: number; earliest: string }>();
   for (const { entry, rank, inTitle } of matched) {
     const id = `${entry.item.scope}:${entry.item.key}`;
-    const group = groups.get(id) ?? { scope: entry.item.scope, key: entry.item.key, rank, results: [], latest: 0, earliest: '\uffff' };
+    const group = groups.get(id) ?? { scope: entry.item.scope, key: entry.item.key, rank, results: [], latest: 0, earliest: NO_DATE };
     group.results.push({ entry, inTitle });
     group.latest = Math.max(group.latest, entry.item.updatedAt);
     if (entry.due && entry.due < group.earliest) group.earliest = entry.due;

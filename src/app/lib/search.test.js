@@ -184,6 +184,13 @@ describe('search by due date', () => {
     expect(find(stored, '', due({ dueOn: '2026-12-02' })).total).toBe(0);
   });
 
+  it('takes a day and a kind of date together, and a query on top', () => {
+    expect(ids(find(stored, '', due({ dueOn: '2026-12-03', due: 'overdue' })))).toEqual(['late']);
+    expect(find(stored, '', due({ dueOn: '2026-12-03', due: 'soon' })).total).toBe(0);
+    expect(ids(find(stored, 'pay', due({ dueOn: '2026-12-11' })))).toEqual(['tomorrow']);
+    expect(find(stored, 'call', due({ dueOn: '2026-12-11' })).total).toBe(0);
+  });
+
   it('finds nothing by due date while to-dos are left out', () => {
     expect(find(stored, '', due({ due: 'overdue', todos: false })).total).toBe(0);
   });

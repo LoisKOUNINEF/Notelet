@@ -50,3 +50,7 @@ export function dueState(todo: Pick<ITodo, 'due' | 'done'>, now: Timestamp): Due
 export function isOverdue(todo: Pick<ITodo, 'due' | 'done'>, now: Timestamp): boolean {
   return dueState(todo, now) === 'overdue';
 }
+
+export function countOverdue(todos: Pick<ITodo, 'due' | 'done'>[], now: Timestamp): number {
+  return todos.filter((todo) => isOverdue(todo, now)).length;
+}

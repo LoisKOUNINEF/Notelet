@@ -1,4 +1,4 @@
-import { isDueDate, todayString } from './due-dates.js';
+import { isDueDate, isOverdue, todayString } from './due-dates.js';
 import { kindOf } from './scope-keys.js';
 
 // What the toolbar badge counts: open to-dos past their date, and those due today.
@@ -21,7 +21,7 @@ export function countDue(stored: Record<string, unknown>, now: Timestamp, { toda
       if (!item || typeof item !== 'object') continue;
       const { done, due } = item as Partial<ITodo>;
       if (done === true || !isDueDate(due)) continue;
-      if (due < day) count.overdue++;
+      if (isOverdue({ due, done: false }, now)) count.overdue++;
       else if (today && due === day) count.today++;
     }
   }

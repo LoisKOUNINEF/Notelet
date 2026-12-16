@@ -150,7 +150,7 @@ describe('SearchPanelComponent', () => {
     due().value = 'dated';
     due().dispatchEvent(new window.Event('change', { bubbles: true }));
     expect(titles()).toEqual(['Late', 'Later']);
-    expect($('.search-results__meta').textContent).toContain(`Overdue since ${formatDue(addDays(today, -2))}`);
+    expect($('.search-results__meta').textContent).toBe(`To-do · now · Overdue since ${formatDue(addDays(today, -2))}`);
     due().value = 'overdue';
     due().dispatchEvent(new window.Event('change', { bubbles: true }));
     expect(titles()).toEqual(['Late']);

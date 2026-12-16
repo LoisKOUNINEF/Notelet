@@ -47,6 +47,8 @@ describe('DuePickerComponent', () => {
   it('offers Remove date only when asked, with its own Set label', () => {
     mount({ canRemove: true, setLabel: 'Postpone' });
     expect($$('.due-picker button').map((b) => b.textContent)).toEqual(['Postpone', 'Remove date', 'Cancel']);
+    // Nothing to describe the field: no aria-describedby pointing at nothing.
+    expect($('.due-picker__input').hasAttribute('aria-describedby')).toBe(false);
     $('.due-picker__remove').click();
     expect(calls).toEqual([['remove']]);
   });

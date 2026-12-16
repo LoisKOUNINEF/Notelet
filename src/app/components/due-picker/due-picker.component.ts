@@ -33,11 +33,10 @@ interface IDuePickerView {
   minMessage: string;
   setLabel: string;
   canRemove: boolean;
-  describedBy: string;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ label, value, min, minMessage, setLabel, canRemove, describedBy }: IDuePickerView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ label, value, min, minMessage, setLabel, canRemove }: IDuePickerView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
  * A row to pick a due date: a native date field (the browser's own calendar, opened at once where it
@@ -60,7 +59,6 @@ export class DuePickerComponent extends Component<HTMLElement, IDuePickerView> {
         minMessage: options.minMessage,
         setLabel: options.setLabel ?? translate('due_picker_set'),
         canRemove: !!(options.canRemove && options.onRemove),
-        describedBy: options.describedBy ?? '',
       },
     });
     this._options = options;
@@ -83,6 +81,9 @@ export class DuePickerComponent extends Component<HTMLElement, IDuePickerView> {
 
   protected override onAfterRender(): void {
     super.onAfterRender();
+    // Only when given: an empty aria-describedby points at nothing.
+    const { describedBy } = this._options;
+    if (describedBy) this.input?.setAttribute('aria-describedby', describedBy);
     const onKeydown = (event: Event): void => {
       if ((event as KeyboardEvent).key !== 'Escape') return;
       event.preventDefault();

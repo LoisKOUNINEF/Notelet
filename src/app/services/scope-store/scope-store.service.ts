@@ -2,8 +2,8 @@ import { AppEventBus, Service } from '../../../core/index.js';
 import { hostOf, isScopeContentKey, pageLabelOf, siteOf, storageKey } from '../../lib/scope-keys.js';
 import { chromeApiService } from '../chrome-api/chrome-api.service.js';
 import { settingsService } from '../settings/settings.service.js';
-import { isOverdue, todayString } from '../../lib/todo-due.js';
-import { applyTodoEdit, checklistDone, earlierDue, isChecklist, mergeContent, scopeLists, sortItems, topPosition, type IStoredList } from './scope-items.js';
+import { countOverdue, isOverdue, todayString } from '../../lib/due-dates.js';
+import { applyTodoEdit, checklistDone, earlierDue, isChecklist, withDueOf, mergeContent, scopeLists, sortItems, topPosition, type IStoredList } from './scope-items.js';
 import { createBackup, readBackup, type IBackup } from './backup.js';
 import { SettingsNotLoadedError } from './store-errors.js';
 import { checkSyncQuota } from './sync-quota.js';
@@ -44,10 +44,20 @@ type ItemIdentity = Exclude<keyof IScopeItem, 'text'>;
 // What an update may change: everything else.
 export type ScopeItemChanges<K extends ScopeContentKind> = Partial<Omit<IScopeItemKinds[K], ItemIdentity | 'doneAt'>>;
 
+// An edited to-do, as the editor saves it (see editTodo).
+export interface ITodoEdit {
+  text: string;
+  items: IChecklistItem[];
+  // Items taken out of the checklist: single to-dos once saved.
+  takenOut: IChecklistItem[];
+  // Its due date, '' for none.
+  due: string;
+}
+
 // What moveIntoChecklist() did, for its Undo (moveOutOfChecklist).
 export interface IMovedIntoChecklist {
   // The to-do and the checklist as they were.
-  before: [ITodo, IChecklist];
+  before: { single: ITodo; checklist: IChecklist };
   checklist: IChecklist;
   itemId: string;
   // The checklist took the to-do's due date (it had none, or a later one).
@@ -134,7 +144,7 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
       else {
         page.todos = items.length;
         page.openTodos = (items as ITodo[]).filter((todo) => !todo.done).length;
-        page.overdueTodos = countOverdue(items as ITodo[]);
+        page.overdueTodos = countOverdue(items as ITodo[], Date.now());
       }
       pages.set(key, page);
     }
@@ -166,7 +176,7 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
    * write. Not an edit: keeps updatedAt.
    */
   public setReminders(todos: ITodo[], reminder: boolean): Promise<void> {
-    return this.changeReminders(todos, () => ({ reminder }));
+    return this.rewriteTodos(todos, (todo) => ({ ...todo, reminder }));
   }
 
   /**
@@ -175,13 +185,24 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
    */
   public acknowledgeReminders(todos: ITodo[], now: Timestamp): Promise<void> {
     const today = todayString(now);
-    return this.changeReminders(todos, (todo) => {
-      if (isOverdue(todo, now)) return { reminder: false };
-      return todo.due === today ? { dueTodaySeen: today } : {};
+    return this.rewriteTodos(todos, (todo) => {
+      if (isOverdue(todo, now)) return { ...todo, reminder: false };
+      return todo.due === today ? { ...todo, dueTodaySeen: today } : todo;
     });
   }
 
-  private changeReminders(todos: ITodo[], change: (current: ITodo) => Pick<ITodo, 'reminder' | 'dueTodaySeen'>): Promise<void> {
+  /**
+   * Undoes a date change (setDue, setDueMany): each to-do's date and reminder state back as in its
+   * snapshot, wherever it is, in a single write. Not an edit (a new date would put it back in the
+   * reminder): keeps updatedAt. To-dos deleted meanwhile stay deleted.
+   */
+  public restoreDue(snapshots: ITodo[]): Promise<void> {
+    const byId = new Map(snapshots.map((todo) => [todo.id, todo]));
+    return this.rewriteTodos(snapshots, (todo) => withDueOf(todo, byId.get(todo.id) ?? todo));
+  }
+
+  // Rewrites these to-dos as currently stored, wherever they are, in a single write.
+  private rewriteTodos(todos: ITodo[], rewrite: (current: ITodo) => ITodo): Promise<void> {
     if (todos.length === 0) return Promise.resolve();
     const keys = [...new Set(todos.map((todo) => storageKey('todos', todo.scope, todo.key)))];
     const ids = new Set(todos.map((todo) => todo.id));
@@ -191,7 +212,7 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
       for (const key of keys) {
         const items = sortItems('todos', stored[key]);
         if (!items.some((todo) => ids.has(todo.id))) continue;
-        lists[key] = items.map((todo) => (ids.has(todo.id) ? { ...todo, ...change(todo) } : todo));
+        lists[key] = items.map((todo) => (ids.has(todo.id) ? rewrite(todo) : todo));
       }
       if (Object.keys(lists).length > 0) await this.writeLists(lists);
     });
@@ -433,16 +454,16 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
   }
 
   /**
-   * Saves an edited to-do, in one write. `due`: its new date, null to remove it, or left out to
-   * keep it. Items taken out become single to-dos, with the checklist's date.
+   * Saves an edited to-do, in one write: its text, items and date ('' removes it). Items taken out
+   * become single to-dos, with the checklist's date.
    */
-  public editTodo(todo: ITodo, text: string, items: IChecklistItem[], takenOut: IChecklistItem[] = [], due?: string | null): Promise<ITodo> {
+  public editTodo(todo: ITodo, { text, items, takenOut, due }: ITodoEdit): Promise<ITodo> {
     return this.enqueue(() => this.writeList('todos', todo.scope, todo.key, (todos) => {
       const current = todos.find((t) => t.id === todo.id);
       // Gone meanwhile (deleted in another window): left gone.
       if (!current) return { items: todos, result: todo };
       const now = Date.now();
-      const edited = applyTodoEdit(current, { text, items, ...(due === undefined ? {} : { due: due ?? undefined }) }, now);
+      const edited = applyTodoEdit(current, { text, items, due: due || undefined }, now);
       const dated = edited.due ? { due: edited.due, reminder: true } : {};
 
       const singles: ITodo[] = takenOut.map((item) => ({
@@ -479,14 +500,14 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
       const moved = applyTodoEdit(target, changes, Date.now());
       return {
         items: todos.filter((t) => t.id !== single.id).map((t) => (t.id === target.id ? moved : t)),
-        result: { before: [single, target], checklist: moved as IChecklist, itemId, dueChanged },
+        result: { before: { single, checklist: target }, checklist: moved as IChecklist, itemId, dueChanged },
       };
     }));
   }
 
   /**
    * Undoes moveIntoChecklist(): the item leaves the checklist, and `single` is back as it was.
-   * Given the checklist as it was (`before`), its due date and reminder are restored too.
+   * Given the checklist as it was (`before`), its due date and reminder state are restored too.
    */
   public moveOutOfChecklist(single: ITodo, checklist: IChecklist, itemId: string, before?: ITodo): Promise<void> {
     return this.enqueue(() => this.write('todos', checklist.scope, checklist.key, (todos) => {
@@ -494,10 +515,7 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
       const rest = todos.filter((t) => t.id !== single.id).map((t) => {
         if (t.id !== checklist.id || !t.items?.some((item) => item.id === itemId)) return t;
         const restored = applyTodoEdit(t, { items: t.items.filter((item) => item.id !== itemId) }, now);
-        if (!before) return restored;
-        delete restored.due;
-        delete restored.reminder;
-        return { ...restored, ...(before.due ? { due: before.due } : {}), ...(before.reminder !== undefined ? { reminder: before.reminder } : {}) };
+        return before ? withDueOf(restored, before) : restored;
       });
       return [...rest, single];
     }));
@@ -566,7 +584,7 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
       if (items.length === 0) continue;
       const summary = sites.get(site) ?? { site, notes: 0, todos: 0, overdueTodos: 0, lastEdited: 0 };
       summary[kind] += items.length;
-      if (kind === 'todos') summary.overdueTodos += countOverdue(items as ITodo[]);
+      if (kind === 'todos') summary.overdueTodos += countOverdue(items as ITodo[], Date.now());
       summary.lastEdited = Math.max(summary.lastEdited, ...items.map((item) => item.updatedAt));
       sites.set(site, summary);
     }
@@ -728,11 +746,6 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
 }
 
 export const scopeStoreService = ScopeStoreService.getInstance();
-
-function countOverdue(todos: ITodo[]): number {
-  const now = Date.now();
-  return todos.filter((todo) => isOverdue(todo, now)).length;
-}
 
 // A site's own list first, then its pages' by key.
 // Lists of one site: its own first, then its pages' by key, each in the order shown; empty ones left out.

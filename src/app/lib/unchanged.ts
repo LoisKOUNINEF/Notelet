@@ -1,13 +1,33 @@
 // A reloaded list, with each item that didn't change replaced by its previous object,
 // so a catalog (which compares items shallowly) keeps it, along with an edit in progress.
-// Every change to an item gives it a new updatedAt (folding it, or one of a checklist's items, aside).
+// Every edit gives an item a new updatedAt. Changes that aren't edits keep it, so they're compared
+// one by one: folding it (or one of a checklist's items), and a to-do's reminder state or a date
+// put back by an Undo (see ScopeStoreService.acknowledgeReminders, restoreDue).
 // Its position doesn't count: reordering alone keeps every item.
-export function keepUnchanged<T extends IScopeItem & { collapsed?: boolean; nameCollapsed?: boolean; items?: { collapsed?: boolean }[] }>(previous: T[], next: T[]): T[] {
+export function keepUnchanged<T extends IScopeItem & IKeptFields>(previous: T[], next: T[]): T[] {
   const byId = new Map(previous.map((item) => [item.id, item]));
   return next.map((item) => {
     const kept = byId.get(item.id);
-    return kept && kept.updatedAt === item.updatedAt && kept.collapsed === item.collapsed && kept.nameCollapsed === item.nameCollapsed && sameFolds(kept.items, item.items) ? kept : item;
+    return kept && kept.updatedAt === item.updatedAt && sameFields(kept, item) && sameFolds(kept.items, item.items) ? kept : item;
   });
+}
+
+// What can change without a new updatedAt.
+interface IKeptFields {
+  collapsed?: boolean;
+  nameCollapsed?: boolean;
+  items?: { collapsed?: boolean }[];
+  due?: string;
+  reminder?: boolean;
+  dueTodaySeen?: string;
+}
+
+function sameFields(a: IKeptFields, b: IKeptFields): boolean {
+  return a.collapsed === b.collapsed
+    && a.nameCollapsed === b.nameCollapsed
+    && a.due === b.due
+    && a.reminder === b.reminder
+    && a.dueTodaySeen === b.dueTodaySeen;
 }
 
 // The same checklist items folded (an unchanged updatedAt means the same items otherwise).

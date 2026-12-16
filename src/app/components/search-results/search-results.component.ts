@@ -9,33 +9,14 @@ import {
   translate,
 } from '../../../core/index.js';
 import type { ITextPart } from '../../lib/search.js';
-
-// One result as shown: its parts, the matches marked.
-export interface ISearchResultView {
-  // Its place in the panel's flat list of shown results (see SearchPanelComponent).
-  index: number;
-  title: ITextPart[];
-  meta: string;
-  excerpt: ITextPart[] | null;
-}
-
-export interface ISearchResultsView {
-  // 'message': a prompt or "No matches." (with "Search wider"); empty with no kind picked (the
-  // field's label asks for one).
-  state: 'message' | 'results';
-  message: string;
-  // The "Search wider" button's label, or null when there's nothing wider.
-  wider: string | null;
-  count: string;
-  groups: { heading: string; results: ISearchResultView[] }[];
-  more: boolean;
-}
+import type { ISearchResultsView } from '../../lib/search-view.js';
 
 export interface ISearchResultsOptions {
   // `background`: Ctrl/⌘+click or a middle click, for a new tab behind this one.
   onOpen: (index: number, background: boolean) => void;
-  onMore: () => void;
-  onWider: () => void;
+  // "Show more" and "Search wider": only shown when the view offers them (`more`, `wider`).
+  onMore?: () => void;
+  onWider?: () => void;
 }
 
 interface ISearchResultsConfig {
@@ -89,11 +70,11 @@ export class SearchResultsComponent extends Component<HTMLElement, ISearchResult
 
   // @ts-ignore : function used in HTML template
   private _more(): void {
-    this._options.onMore();
+    this._options.onMore?.();
   }
 
   // @ts-ignore : function used in HTML template
   private _wider(): void {
-    this._options.onWider();
+    this._options.onWider?.();
   }
 }

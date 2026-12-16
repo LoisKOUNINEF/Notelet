@@ -7,7 +7,7 @@ import {
   translate,
 } from '../../../core/index.js';
 import { countsText } from '../../lib/counts.js';
-import { isOverdue } from '../../lib/todo-due.js';
+import { countOverdue } from '../../lib/due-dates.js';
 import type { IScopeContent, ScopedContent } from '../../services/scope-store/scope-store.service.js';
 import { NoteComposerComponent } from '../note-composer/note-composer.component.js';
 import { NoteListComponent } from '../note-list/note-list.component.js';
@@ -69,7 +69,7 @@ export class ScopePanelComponent extends Component<HTMLElement, IScopePanelView>
     // At midnight, dates turn overdue: the To-dos tab counts them again (the lists are kept).
     this.listen('minute-tick', () => {
       const { content, scope } = this._state;
-      if (countOverdue(content[scope].todos) !== this._overdue) this.render();
+      if (countOverdue(content[scope].todos, Date.now()) !== this._overdue) this.render();
     });
   }
 
@@ -97,7 +97,7 @@ export class ScopePanelComponent extends Component<HTMLElement, IScopePanelView>
     const { keys, scope, kind, content, sitePages } = this._state;
     const scopeKey = `${scope}|${keys[scope]}`;
     const shown = counts(content[scope]);
-    this._overdue = countOverdue(content[scope].todos);
+    this._overdue = countOverdue(content[scope].todos, Date.now());
 
     return [
       {
@@ -182,11 +182,6 @@ function counts({ notes, todos }: IScopeContent): Record<ScopeContentKind, numbe
 // How a scope tab's count is read out, e.g. ", 2 notes, 1 to-do".
 function scopeCountText(notes: number, todos: number): string {
   return `, ${countsText({ notes, todos }, 'list') || translate('count_no_items')}`;
-}
-
-function countOverdue(todos: ITodo[]): number {
-  const now = Date.now();
-  return todos.filter((todo) => isOverdue(todo, now)).length;
 }
 
 // How a kind tab's count is read out: ", 2" alone would be unclear next to "To-dos", which also

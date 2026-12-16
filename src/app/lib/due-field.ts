@@ -1,4 +1,4 @@
-import { isDueDate, todayString } from './todo-due.js';
+import { isDueDate, todayString } from './due-dates.js';
 
 /**
  * The earliest date the field accepts: today, so past dates are disabled in the picker and refused

@@ -1,5 +1,6 @@
 import { AppEventBus, Service } from '../../../core/index.js';
 import type { TextFormat } from '../../lib/plain-text.js';
+import { settingKey, SETTINGS_STORAGE_AREA } from '../../lib/setting-keys.js';
 import { chromeApiService } from '../chrome-api/chrome-api.service.js';
 
 interface ISettings {
@@ -26,12 +27,10 @@ interface ISettings {
   snoozedUntil: Timestamp;
 }
 
-type SettingName = keyof ISettings;
+export type SettingName = keyof ISettings;
 
-// Settings always live on this device: they say where the notes are.
-const SETTINGS_AREA: StorageAreaName = 'local';
-// Each setting is its own storage item (`settings:storageArea`...)
-const KEY_PREFIX = 'settings:';
+// Settings always live on this device, each its own storage item (see lib/setting-keys.ts).
+const SETTINGS_AREA: StorageAreaName = SETTINGS_STORAGE_AREA;
 const DEFAULTS: ISettings = { storageArea: 'local', doneExpanded: false, contentKind: 'notes', sitesOrder: 'recent', theme: 'system', textSize: 'default', zipFormat: 'md', remindersEnabled: true, remindTodayEnabled: true, snoozedUntil: 0 };
 const NAMES = Object.keys(DEFAULTS) as SettingName[];
 
@@ -189,7 +188,7 @@ export class SettingsService extends Service<SettingsService> {
 }
 
 // 1.1.0's "Copy notes as plain text", replaced by "Format" in 1.2.0.
-const OLD_COPY_PLAIN_TEXT = `${KEY_PREFIX}copyPlainText`;
+const OLD_COPY_PLAIN_TEXT = settingKey('copyPlainText');
 
 // Checked, it becomes Format .txt, so notes are still copied as plain text; then it's removed. A
 // failed write leaves it stored: it's tried again on the next start.
@@ -216,7 +215,7 @@ function assign<N extends SettingName>(settings: ISettings, name: N, value: ISet
 }
 
 function storageKey(name: SettingName): string {
-  return `${KEY_PREFIX}${name}`;
+  return settingKey(name);
 }
 
 export const settingsService = SettingsService.getInstance();

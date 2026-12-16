@@ -1,4 +1,4 @@
-import { applyTodoEdit, checklistDone, earlierDue, isChecklist, mergeContent, scopeLists, sortItems, topPosition } from '#root/dist/src/app/services/scope-store/scope-items.js';
+import { applyTodoEdit, checklistDone, earlierDue, isChecklist, isReminding, mergeContent, scopeLists, sortItems, topPosition, withDueOf } from '#root/dist/src/app/services/scope-store/scope-items.js';
 import { note as baseNote, todo as baseTodo } from '../../testing/fixtures.js';
 
 // The fixtures, with fields set.
@@ -109,6 +109,15 @@ describe('due dates', () => {
     expect('dueTodaySeen' in sortItems('todos', [todo('t', { due: '2026-12-10', dueTodaySeen: 'today' })])[0]).toBe(false);
   });
 
+  it('says whether a listed to-do still calls for the reminder: overdue until acknowledged, today until acknowledged today', () => {
+    expect(isReminding(todo('t', { due: '2026-12-01', reminder: true }), 'overdue')).toBe(true);
+    expect(isReminding(todo('t', { due: '2026-12-01' }), 'overdue')).toBe(true);
+    expect(isReminding(todo('t', { due: '2026-12-01', reminder: false }), 'overdue')).toBe(false);
+    expect(isReminding(todo('t', { due: '2026-12-16' }), 'today')).toBe(true);
+    expect(isReminding(todo('t', { due: '2026-12-16', dueTodaySeen: '2026-12-16' }), 'today')).toBe(false);
+    expect(isReminding(todo('t', { due: '2026-12-16', dueTodaySeen: '2026-12-15' }), 'today')).toBe(true);
+  });
+
   it('puts a to-do back in the reminder when its date changes, and removes both with the date', () => {
     const dated = applyTodoEdit(todo('t', { due: '2026-12-01', reminder: false }), { due: '2026-12-10' }, 5);
     expect(dated.due).toBe('2026-12-10');
@@ -131,6 +140,15 @@ describe('due dates', () => {
     expect(applyTodoEdit(seen, { text: 'Renamed' }, 5).dueTodaySeen).toBe('2026-12-01');
     expect('dueTodaySeen' in applyTodoEdit(seen, { due: '2026-12-02' }, 5)).toBe(false);
     expect('dueTodaySeen' in applyTodoEdit(seen, { due: undefined }, 5)).toBe(false);
+  });
+
+  it('puts a date and its reminder state back as in a snapshot, leaving the rest as it is', () => {
+    const snapshot = todo('t', { due: '2026-12-01', reminder: false, dueTodaySeen: '2026-11-30' });
+    const changed = { ...todo('t', { text: 'Renamed', due: '2026-12-09', reminder: true }), updatedAt: 9 };
+    expect(withDueOf(changed, snapshot)).toEqual({ ...changed, due: '2026-12-01', reminder: false, dueTodaySeen: '2026-11-30' });
+    // A snapshot without them: the date and reminder state go.
+    const restored = withDueOf(changed, todo('t'));
+    expect(['due' in restored, 'reminder' in restored, 'dueTodaySeen' in restored, restored.text]).toEqual([false, false, false, 'Renamed']);
   });
 
   it('gives the earlier of two dates, either missing', () => {

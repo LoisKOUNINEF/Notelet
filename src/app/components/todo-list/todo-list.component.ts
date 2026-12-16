@@ -191,13 +191,12 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
   }
 
   // The selection bar's "Set due date…": the open ones get the date (or lose theirs), in one write;
-  // done ones keep theirs, as the toast says. Undo gives each its old date back.
+  // done ones keep theirs, as the toast says. Undo gives each its old date (and reminder state) back.
   protected override setSelectedDue = async (due: string | null): Promise<void> => {
     const picked = this.selectedItems();
     const open = picked.filter((todo) => !todo.done);
     if (open.length === 0) return;
     const ids = new Set(picked.map((todo) => todo.id));
-    const before = new Map(open.map((todo) => [todo.id, todo.due]));
     const skipped = picked.length - open.length;
     this.stopSelecting();
     const updated = await runAction(translate('error_update_todos'), () => scopeStoreService.setDueMany(open, due), {
@@ -207,8 +206,8 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
     if (!updated || updated.length === 0) return;
     const message = due ? plural('toast_due_set_many', updated.length, formatDue(due)) : plural('toast_due_removed_many', updated.length);
     notifierService.undoable(
-      skipped > 0 ? `${message} ${plural('toast_due_skipped_done', skipped)}` : message,
-      () => scopeStoreService.updateManyWith('todos', updated, (current) => ({ due: before.get(current.id) })),
+      skipped > 0 ? translate('toast_two_sentences', message, plural('toast_due_skipped_done', skipped)) : message,
+      () => scopeStoreService.restoreDue(open),
       translate('error_update_todos'),
       'success'
     );

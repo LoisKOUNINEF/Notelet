@@ -1,5 +1,5 @@
 import { kindOf } from '../../lib/scope-keys.js';
-import { isDueDate } from '../../lib/todo-due.js';
+import { isDueDate } from '../../lib/due-dates.js';
 
 // The pure rules behind ScopeStoreService: what a stored item must look like, how lists are
 // sorted and merged, and when a to-do is done. No storage here.
@@ -152,6 +152,32 @@ export function applyTodoEdit(current: ITodo, changes: Partial<ITodo>, now: Time
     }
   }
   return todo;
+}
+
+/**
+ * `todo` with its due date and reminder state (`due`, `reminder`, `dueTodaySeen`) as they are in
+ * `snapshot`: an Undo puts them back as they were, where a new date would put it back in the reminder.
+ */
+export function withDueOf(todo: ITodo, snapshot: ITodo): ITodo {
+  const restored: ITodo = { ...todo };
+  delete restored.due;
+  delete restored.reminder;
+  delete restored.dueTodaySeen;
+  return {
+    ...restored,
+    ...(snapshot.due !== undefined ? { due: snapshot.due } : {}),
+    ...(snapshot.reminder !== undefined ? { reminder: snapshot.reminder } : {}),
+    ...(snapshot.dueTodaySeen !== undefined ? { dueTodaySeen: snapshot.dueTodaySeen } : {}),
+  };
+}
+
+/**
+ * Whether a to-do listed by the reminder (see ScopeStoreService.listReminders) still calls for it:
+ * overdue, until acknowledged (`reminder` false; a new date sets it again); due today, until
+ * acknowledged today (`dueTodaySeen`).
+ */
+export function isReminding(todo: ITodo, when: 'overdue' | 'today'): boolean {
+  return when === 'overdue' ? todo.reminder !== false : todo.dueTodaySeen !== todo.due;
 }
 
 // The earlier of two due dates, either of which may be missing.

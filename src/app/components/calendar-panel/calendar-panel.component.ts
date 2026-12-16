@@ -10,12 +10,12 @@ import { dateOf, todayString } from '../../lib/due-dates.js';
 import { failureMessage } from '../../lib/errors.js';
 import { uiLocale } from '../../lib/pipes.js';
 import { prepareEntries, search, type ISearchEntry } from '../../lib/search.js';
-import { resultGroups } from '../../lib/search-view.js';
+import { resultGroups, type ISearchResultsView } from '../../lib/search-view.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 import { MonthGridComponent, type IDayInfo } from '../month-grid/month-grid.component.js';
-import { SearchResultsComponent, type ISearchResultsView } from '../search-results/search-results.component.js';
+import { SearchResultsComponent } from '../search-results/search-results.component.js';
 
 export interface ICalendarPanelOptions {
   // A to-do picked: as a search result (see SidebarComponent.openResult).
@@ -92,8 +92,6 @@ export class CalendarPanelComponent extends Component<HTMLElement, ICalendarPane
             const entry = this._shown[index];
             if (entry) this._options.onOpen(entry, background);
           },
-          onMore: () => {},
-          onWider: () => {},
         })),
         keep: 'results',
       },
@@ -160,8 +158,9 @@ export class CalendarPanelComponent extends Component<HTMLElement, ICalendarPane
   private onSelect(date: string): void {
     const title = this.element.querySelector('.calendar-panel__month');
     const month = monthTitle(date);
-    if (title && title.textContent !== month) {
-      title.textContent = month;
+    if (month !== this.config.month) {
+      this.config = { ...this.config, month };
+      if (title) title.textContent = month;
       announce(month);
     }
     this.showDay();
