@@ -66,6 +66,9 @@
   --space-3: 0.75rem;
   --space-4: 1rem;
   --font-small: 0.8125rem;
+  // The notes' and to-dos' own text, and the fields they're written in: Settings → Appearance →
+  // "Text size" (`data-text-size`, below). Buttons, tabs, meta lines and hints keep their sizes.
+  --content-font-size: 0.9375rem;
   --duration: 150ms;
   --transition: var(--duration) ease;
   // Something lifted off the page (an item being dragged).
@@ -75,6 +78,8 @@
   // Disabled controls (fields, checkboxes...): the theme's, not the library's light grey, which
   // stood out in the dark theme.
   --a11y-color-surface-disabled: var(--color-surface-muted);
+  // Fields' hints and counters (a11y-input, a11y-textarea) when their own token isn't set.
+  --a11y-color-text-muted: var(--color-text-muted);
   --a11y-color-text-disabled: var(--color-text-disabled);
   --a11y-textarea-color-background: var(--color-surface);
   --a11y-textarea-color-border: var(--color-border);
@@ -84,6 +89,8 @@
   --a11y-textarea-color-error: var(--color-danger);
   --a11y-textarea-control-border-radius: var(--radius-small);
   --a11y-textarea-resize: vertical;
+  --a11y-textarea-control-font-size: var(--content-font-size);
+  --a11y-toolbar-gap: var(--space-1);
   --a11y-label-color-text: var(--color-text);
   --a11y-label-color-required: var(--color-danger);
   --a11y-radio-group-color-background: var(--color-surface);
@@ -168,6 +175,15 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   @include dark-tokens;
+}
+
+// "Text size" in Settings: absent, the default size.
+:root[data-text-size='small'] {
+  --content-font-size: 0.875rem;
+}
+
+:root[data-text-size='large'] {
+  --content-font-size: 1.0625rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -367,4 +383,28 @@ $button-inactive: ":disabled, [aria-disabled='true']";
 .a11y-modal-content:has(.confirm-dialog__title) {
   display: flex;
   flex-direction: column;
+}
+
+// A search result shown in its list (see flashItem in lib/focus.ts): a ring that fades out, or
+// stays still for 2 s under reduced motion.
+.item-revealed {
+  animation: item-revealed 2s ease-out;
+}
+
+@keyframes item-revealed {
+  from,
+  40% {
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+
+  to {
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item-revealed {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
 }

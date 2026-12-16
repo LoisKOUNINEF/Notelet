@@ -1,0 +1,23 @@
+<section class="search-panel" aria-labelledby="search-title">
+  <h2 class="search-panel__title" id="search-title" tabindex="-1">${translate('search_title')}</h2>
+  <a11y-input class="search-panel__field">
+    <a11y-label><span class="search-panel__label-text" id="search-label-text">${translate('search_field_label')}</span></a11y-label>
+    <input class="search-panel__input" id="search-input" type="search" name="query" autocomplete="off" spellcheck="false" tabindex="0" data-event="input:_onInput">
+  </a11y-input>
+  <div class="search-panel__filters">
+    <div class="search-panel__kinds" role="group" aria-label="${translate('search_kinds_label')}">
+      <a11y-checkbox label="${translate('search_kind_notes')}">
+        <input class="search-panel__kind" type="checkbox" tabindex="0" name="notes" checked data-event="change:_setKind:@name,@checked">
+      </a11y-checkbox>
+      <a11y-checkbox label="${translate('search_kind_todos')}">
+        <input class="search-panel__kind" type="checkbox" tabindex="0" name="todos" checked data-event="change:_setKind:@name,@checked">
+      </a11y-checkbox>
+    </div>
+    <a11y-select class="search-panel__reach" label="${translate('search_reach_label')}">
+      <select class="search-panel__reach-select" name="reach" tabindex="0" data-event="change:_setReach:@value">
+        ${nutinFor(reaches, (reach) => html`<option value="${reach.value}" ${reach.value === 'all' ? '' : raw('data-needs-page')} ${reach.value === selected ? raw('selected') : ''} ${reach.value !== 'all' && !available ? raw('disabled') : ''}>${reach.label}</option>`)}
+      </select>
+    </a11y-select>
+  </div>
+  <div data-component="search-results"></div>
+</section>

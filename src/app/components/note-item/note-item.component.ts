@@ -22,12 +22,14 @@ import {
   renderSummary,
 } from '../../lib/markdown.js';
 import { byData } from '../../lib/focus.js';
-import { noteText, type TextFormat } from '../../lib/plain-text.js';
+import { removeOverlays } from '../../lib/overlays.js';
+import { noteText } from '../../lib/plain-text.js';
 import {
   // @ts-ignore : function used in HTML template
   formatDateTime,
   formatTimeAgo,
 } from '../../lib/pipes.js';
+import { statsText, textStats } from '../../lib/text-stats.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
@@ -55,6 +57,8 @@ interface INoteItemView {
   // The list is selecting items: a checkbox replaces the actions (see ReorderableList).
   selecting: boolean;
   selected: boolean;
+  // Its length, in the tooltip shown on hovering its text (not while editing: the editor counts live).
+  stats: string;
 }
 
 // What the note list passes to each item, besides the note (see createCatalogComponents).
@@ -69,10 +73,10 @@ export interface INoteItemOptions {
   onSelect: (id: string, selected: boolean) => void;
 }
 
-type NoteMenuAction = 'copy' | 'download-txt' | 'download-md' | 'move';
+type NoteMenuAction = 'copy' | 'download' | 'move';
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ note, editing, edited, reorderable, name, canCollapse, collapsed, nameCollapsed, summary, more, selecting, selected }: INoteItemView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ note, editing, edited, reorderable, name, canCollapse, collapsed, nameCollapsed, summary, more, selecting, selected, stats }: INoteItemView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
  * One note: its name if it has one, its text, when it was last edited, and its actions (Edit,
@@ -110,6 +114,12 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
       const time = this.element.querySelector('.note-item__meta time');
       if (time) time.textContent = formatTimeAgo(this._note.updatedAt);
     });
+    // A new text size changes what fits: its arrows and wide tables are measured again.
+    this.listen('text-size-changed', () => {
+      if (this.config.editing) return;
+      if (this.element.querySelector(TABLE)) this.fitTables();
+      if (!this.config.canCollapse || this._note.name) this.fitArrows();
+    });
   }
 
   private static viewOf(note: INote, options: INoteItemOptions, editing: boolean): INoteItemView {
@@ -127,6 +137,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
       name: noteLabel(note),
       selecting: options.selecting,
       selected: options.selecting && options.isSelected(note.id),
+      stats: editing || options.selecting ? '' : statsText(textStats(note.text)),
     };
   }
 
@@ -137,7 +148,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
         factory: (el) => (this._editor = new NoteEditorComponent(el, {
           note: this._note,
           draft: getEditDraft<INoteEditDraft>('note', this._note.id),
-          onSave: (text, name) => void this.save(text, name),
+          onSave: (text, name, { outside }) => void this.save(text, name, outside),
           onCancel: () => this.cancel(),
         })),
       }];
@@ -149,8 +160,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
         name: this.config.name,
         actions: [
           { value: 'copy', label: translate('action_copy') },
-          { value: 'download-txt', label: translate('action_download_txt') },
-          { value: 'download-md', label: translate('action_download_md') },
+          { value: 'download', label: translate('action_download') },
           { value: 'move', label: translate(this._note.scope === 'page' ? 'action_move_to_site' : 'action_move_to_page') },
         ],
         onAction: (action) => this.onMenuAction(action),
@@ -159,6 +169,8 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
   }
 
   protected override onBeforeRender(): void {
+    // The length tooltip is an overlay on <body> (see lib/overlays.ts).
+    removeOverlays(this.element, OVERLAYS);
     this._resizeObserver?.disconnect();
     this._stopFittingTables();
     super.onBeforeRender();
@@ -183,6 +195,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
   }
 
   protected override onBeforeDestroy(): void {
+    removeOverlays(this.element, OVERLAYS);
     this._resizeObserver?.disconnect();
     this._stopFittingTables();
     super.onBeforeDestroy();
@@ -222,9 +235,14 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
   }
 
   private cancel(): void {
+    this.closeEditor();
+    requireElement(this.element, '.note-item__edit').focus();
+  }
+
+  // Back to view mode, the edit dropped; the focus is left to the caller.
+  private closeEditor(): void {
     this._editor?.close();
     this.setView(false);
-    requireElement(this.element, '.note-item__edit').focus();
   }
 
   // Folded right away; the stored note then comes back as a new list item, focus on its arrow.
@@ -259,9 +277,11 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     });
   }
 
-  private async save(text: string, name: string): Promise<void> {
+  // From a click outside the editor (`outside`), the focus stays where that click put it.
+  private async save(text: string, name: string, outside: boolean): Promise<void> {
     if (text === this._note.text && name === (this._note.name ?? '')) {
-      this.cancel();
+      if (outside) this.closeEditor();
+      else this.cancel();
       return;
     }
 
@@ -270,7 +290,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     this._editor?.close();
     // No name: none stored (storage drops `undefined`).
     await runAction(noteMessage('error_save', this._note), () => scopeStoreService.update('notes', this._note, { text, name: name || undefined }), {
-      focus: [this.own('.note-item__edit')],
+      focus: outside ? undefined : [this.own('.note-item__edit')],
       onError: () => this._editor?.reopen(),
     });
   }
@@ -278,21 +298,20 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
   private onMenuAction(action: NoteMenuAction): void {
     switch (action) {
       case 'copy': void this.copy(); break;
-      case 'download-txt': void this.download('txt'); break;
-      case 'download-md': void this.download('md'); break;
+      case 'download': void this.download(); break;
       case 'move': void this.move(); break;
     }
   }
 
-  // "Copy": its name and text on the clipboard, as typed or without Markdown (see lib/plain-text.ts).
+  // "Copy to clipboard": its name and text, as typed, or without Markdown with Format .txt (see lib/plain-text.ts).
   private async copy(): Promise<void> {
     const note = this._note;
-    await copyWithToast(noteText(note, { plainText: settingsService.copyPlainText }), noteMessage('toast_copied', note));
+    await copyWithToast(noteText(note, { plainText: settingsService.format === 'txt' }), noteMessage('toast_copied', note));
   }
 
-  // "Download as .txt / .md": a file named after it (see lib/file-names.ts).
-  private async download(format: TextFormat): Promise<void> {
-    await downloadWithToast(notesFile([this._note], format));
+  // "Download": a file named after it, in the Format setting (see lib/file-names.ts).
+  private async download(): Promise<void> {
+    await downloadWithToast(notesFile([this._note], settingsService.format));
   }
 
   private async move(): Promise<void> {
@@ -336,6 +355,9 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
     this.render();
   }
 }
+
+// The wrapper of its overlays: the length tooltip.
+const OVERLAYS = '.note-item__overlays';
 
 // A table's wrapper in the rendered text (see lib/markdown.ts).
 const TABLE = '.markdown__table';

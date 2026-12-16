@@ -474,15 +474,23 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
    * then its pages' by key, each in the order shown. Read only, so not queued (as listSites).
    */
   public async listSiteLists(site: string): Promise<ISiteList[]> {
-    return (await this.readAll())
-      .filter((list) => siteOf(list.key) === site)
-      .sort(bySiteThenPage)
-      .map(({ key, kind, value }) => {
-        const [, scope = 'site', ...rest] = key.split(':');
-        const list = { scope: scope as NoteScope, key: rest.join(':') };
-        return kind === 'notes' ? { ...list, kind, items: sortItems('notes', value) } : { ...list, kind, items: sortItems('todos', value) };
-      })
-      .filter((list) => list.items.length > 0);
+    return siteLists((await this.readAll()).filter((list) => siteOf(list.key) === site));
+  }
+
+  // Every site's lists, as listSiteLists() gives them, in one read ("Download everything (.zip)").
+  // Sites with none left out. Read only, so not queued.
+  public async listAllSiteLists(): Promise<Map<string, ISiteList[]>> {
+    const sites = new Map<string, IStoredList[]>();
+    for (const list of await this.readAll()) {
+      const site = siteOf(list.key);
+      if (site) sites.set(site, [...(sites.get(site) ?? []), list]);
+    }
+    const result = new Map<string, ISiteList[]>();
+    for (const [site, lists] of sites) {
+      const kept = siteLists(lists);
+      if (kept.length > 0) result.set(site, kept);
+    }
+    return result;
   }
 
   public removeSite(site: string): Promise<RemovedItems> {
@@ -490,19 +498,6 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
       const removed: RemovedItems = {};
       for (const { key, kind, value } of await this.readAll()) {
         if (siteOf(key) === site) removed[key] = sortItems(kind, value);
-      }
-      await chromeApiService.storageRemove(this.area, Object.keys(removed));
-      return removed;
-    });
-  }
-
-  // A site's notes, or its to-dos, its pages' included, in one write. Resolves to what was removed,
-  // for restoreRemoved().
-  public removeSiteKind(site: string, kind: ScopeContentKind): Promise<RemovedItems> {
-    return this.enqueue(async () => {
-      const removed: RemovedItems = {};
-      for (const { key, kind: itemKind, value } of await this.readAll()) {
-        if (itemKind === kind && siteOf(key) === site) removed[key] = sortItems(itemKind, value);
       }
       await chromeApiService.storageRemove(this.area, Object.keys(removed));
       return removed;
@@ -631,6 +626,18 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
 export const scopeStoreService = ScopeStoreService.getInstance();
 
 // A site's own list first, then its pages' by key.
+// Lists of one site: its own first, then its pages' by key, each in the order shown; empty ones left out.
+function siteLists(lists: IStoredList[]): ISiteList[] {
+  return [...lists]
+    .sort(bySiteThenPage)
+    .map(({ key, kind, value }) => {
+      const [, scope = 'site', ...rest] = key.split(':');
+      const list = { scope: scope as NoteScope, key: rest.join(':') };
+      return kind === 'notes' ? { ...list, kind, items: sortItems('notes', value) } : { ...list, kind, items: sortItems('todos', value) };
+    })
+    .filter((list) => list.items.length > 0);
+}
+
 function bySiteThenPage(a: IStoredList, b: IStoredList): number {
   const rank = (list: IStoredList) => (list.key.split(':')[1] === 'site' ? 0 : 1);
   return rank(a) - rank(b) || a.key.localeCompare(b.key);

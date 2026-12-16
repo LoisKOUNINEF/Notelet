@@ -1,4 +1,6 @@
-import { formKeys, isPlainEnter, lineField, requireElement } from '#root/dist/src/app/lib/dom.js';
+import { formKeys, isPlainEnter, lineField, outsideClick, requireElement } from '#root/dist/src/app/lib/dom.js';
+import { recordPortalOrigin } from 'a11y-elements/core';
+import { mouseClick } from '../testing/panel.js';
 
 describe('requireElement', () => {
   it('returns the element, or throws naming the selector', () => {
@@ -160,5 +162,69 @@ describe('formKeys', () => {
     listeners = formKeys(form);
     expect(keydown(button, 'Escape').defaultPrevented).toBe(false);
     expect(reached).toEqual(['Escape']);
+  });
+});
+
+describe('outsideClick', () => {
+  let root;
+  let inside;
+  let outside;
+  let clicks;
+  let listeners;
+
+  beforeEach(() => {
+    const app = document.getElementById('app');
+    root = app.appendChild(document.createElement('form'));
+    inside = root.appendChild(document.createElement('button'));
+    outside = app.appendChild(document.createElement('button'));
+    clicks = 0;
+    listeners = outsideClick(root, () => clicks++);
+  });
+
+  afterEach(() => {
+    for (const [target, type, listener] of listeners) target.removeEventListener(type, listener);
+    root.remove();
+    outside.remove();
+  });
+
+  it('calls back on a click outside, not inside', () => {
+    mouseClick(inside);
+    expect(clicks).toBe(0);
+    mouseClick(outside);
+    expect(clicks).toBe(1);
+  });
+
+  it('runs before the clicked element\'s own handler', () => {
+    let seen = -1;
+    outside.addEventListener('click', () => (seen = clicks));
+    mouseClick(outside);
+    expect(seen).toBe(1);
+  });
+
+  it('ignores a press inside released outside (a selection dragged out), and a click with no press', () => {
+    mouseClick(outside, { at: inside });
+    expect(clicks).toBe(0);
+    outside.click();
+    expect(clicks).toBe(0);
+  });
+
+  it('ignores other buttons than the primary one', () => {
+    mouseClick(outside, { button: 2 });
+    expect(clicks).toBe(0);
+  });
+
+  it('ignores clicks in an overlay moved to <body>', () => {
+    const overlay = document.body.appendChild(document.createElement('div'));
+    const item = overlay.appendChild(document.createElement('div'));
+    recordPortalOrigin(overlay, root);
+    mouseClick(item);
+    expect(clicks).toBe(0);
+    overlay.remove();
+  });
+
+  it('stops once its listeners are removed', () => {
+    for (const [target, type, listener] of listeners) target.removeEventListener(type, listener);
+    mouseClick(outside);
+    expect(clicks).toBe(0);
   });
 });

@@ -1,6 +1,6 @@
 import { TodoEditorComponent } from '#root/dist/src/app/components/todo-editor/todo-editor.component.js';
 import { clearDrafts, getEditDraft, setEditDraft } from '#root/dist/src/app/lib/drafts.js';
-import { keydown, resetAnnouncer, spoken } from '../../testing/panel.js';
+import { keydown, mouseClick, resetAnnouncer, spoken } from '../../testing/panel.js';
 import { refusesBlank } from '../../testing/fields.js';
 import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
 
@@ -22,7 +22,7 @@ describe('TodoEditorComponent', () => {
     editor = new TodoEditorComponent(placeholder, {
       todo,
       draft,
-      onSave: (text, items, takenOut) => calls.push(['save', text, items, takenOut]),
+      onSave: (text, items, takenOut, { outside }) => calls.push(outside ? ['save', text, items, takenOut, 'outside'] : ['save', text, items, takenOut]),
       onCancel: () => calls.push(['cancel']),
     });
     editor.render();
@@ -116,6 +116,23 @@ describe('TodoEditorComponent', () => {
     input().value = '   ';
     submit();
     expect(calls).toEqual([]);
+  });
+
+  it('saves on a click outside it, not inside, and not with a blank name', () => {
+    const elsewhere = document.getElementById('app').appendChild(document.createElement('button'));
+    mount(single);
+    mouseClick(input());
+    expect(calls).toEqual([]);
+    mouseClick(elsewhere);
+    expect(calls).toEqual([['save', 'Call back', [], [], 'outside']]);
+
+    destroy();
+    calls = [];
+    mount(single);
+    input().value = '   ';
+    mouseClick(elsewhere);
+    expect(calls).toEqual([]);
+    expect(document.activeElement).not.toBe(input());
   });
 
   it('cancels with Cancel, or Escape in the name or an item, Escape going no further', () => {

@@ -17,6 +17,8 @@ import {
   // @ts-ignore : function used in HTML template
   markdownCheatSheet,
 } from '../../lib/markdown-help.js';
+// @ts-ignore : function used in HTML template
+import { formatShortcut } from '../../lib/format-keys.js';
 import type { TextFormat } from '../../lib/plain-text.js';
 import {
   // @ts-ignore : function used in HTML template
@@ -31,6 +33,7 @@ import { settingsService } from '../../services/settings/settings.service.js';
 import { BackupDataComponent } from '../backup-data/backup-data.component.js';
 import { AppComponent } from '../base/app-component.js';
 import { DeleteDataComponent } from '../delete-data/delete-data.component.js';
+import { DownloadDataComponent } from '../download-data/download-data.component.js';
 
 interface IAreaOption {
   value: StorageAreaName;
@@ -45,6 +48,12 @@ interface IThemeOption {
   checked: boolean;
 }
 
+interface ITextSizeOption {
+  value: TextSize;
+  label: string;
+  checked: boolean;
+}
+
 // The sections that fold behind their name, all folded when Settings opens. "Support Notelet" always shows.
 const SECTIONS = ['storage', 'manage', 'backup', 'copy', 'appearance', 'panel', 'help'] as const;
 export type SettingsSection = (typeof SECTIONS)[number];
@@ -53,10 +62,9 @@ interface ISettingsPanelView {
   open: Record<SettingsSection, boolean>;
   areas: IAreaOption[];
   themes: IThemeOption[];
-  // "Copy notes as plain text" (see lib/plain-text.ts).
-  copyPlainText: boolean;
-  // "Files in a ZIP download": .md or .txt (see lib/file-names.ts).
-  zipFormats: IZipFormatOption[];
+  textSizes: ITextSizeOption[];
+  // "Format", of downloads and copied notes: .md or .txt (see lib/file-names.ts).
+  formats: IFormatOption[];
   busy: boolean;
   // The option picked but not applied yet.
   pending: StorageAreaName | null;
@@ -66,7 +74,7 @@ interface ISettingsPanelView {
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ open, areas, themes, copyPlainText, zipFormats, busy, pending, browser, syncConfirm }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ open, areas, themes, textSizes, formats, busy, pending, browser, syncConfirm }: ISettingsPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Where the focus goes when the settings open, and back from "Manage by site".
 export const SETTINGS_TITLE = '#settings-title';
@@ -99,15 +107,21 @@ const THEME_OPTIONS: { value: ThemeName; label: Nutin.MessageKey }[] = [
   { value: 'dark', label: 'theme_dark' },
 ];
 
-interface IZipFormatOption {
+const TEXT_SIZE_OPTIONS: { value: TextSize; label: Nutin.MessageKey }[] = [
+  { value: 'small', label: 'text_size_small' },
+  { value: 'default', label: 'text_size_default' },
+  { value: 'large', label: 'text_size_large' },
+];
+
+interface IFormatOption {
   value: TextFormat;
   label: string;
   checked: boolean;
 }
 
-const ZIP_FORMAT_OPTIONS: { value: TextFormat; label: Nutin.MessageKey }[] = [
-  { value: 'md', label: 'settings_zip_format_md' },
-  { value: 'txt', label: 'settings_zip_format_txt' },
+const FORMAT_OPTIONS: { value: TextFormat; label: Nutin.MessageKey }[] = [
+  { value: 'md', label: 'settings_format_md' },
+  { value: 'txt', label: 'settings_format_txt' },
 ];
 
 function areaOptions(browser: BrowserName): Omit<IAreaOption, 'checked'>[] {
@@ -131,6 +145,7 @@ export interface ISettingsPanelOptions {
 export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsPanelView> {
   private _deleteData: DeleteDataComponent | null = null;
   private _backupData: BackupDataComponent | null = null;
+  private _downloadData: DownloadDataComponent | null = null;
   private _onManageSites: () => void;
   private _open: Set<SettingsSection>;
 
@@ -146,8 +161,8 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
     // A theme or option picked in another window (or a failed save): checked in place, so focus and open help stay.
     this.listen('settings-changed', () => {
       this.showTheme(settingsService.theme);
-      this.showCopyPlainText(settingsService.copyPlainText);
-      this.showZipFormat(settingsService.zipFormat);
+      this.showTextSize(settingsService.textSize);
+      this.showFormat(settingsService.format);
     });
   }
 
@@ -155,6 +170,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
     return [
       { selector: 'delete-data', factory: (el) => (this._deleteData = new DeleteDataComponent(el)), keep: 'delete-data' },
       { selector: 'backup-data', factory: (el) => (this._backupData = new BackupDataComponent(el)), keep: 'backup-data' },
+      { selector: 'download-data', factory: (el) => (this._downloadData = new DownloadDataComponent(el)), keep: 'download-data' },
     ];
   }
 
@@ -162,6 +178,7 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
     super.onAfterRender();
     this._deleteData?.update({ busy: this.config.busy });
     this._backupData?.update({ busy: this.config.busy });
+    this._downloadData?.update({ busy: this.config.busy });
   }
 
   private static viewOf(busy: boolean, pending: StorageAreaName | null, open: Set<SettingsSection>): ISettingsPanelView {
@@ -176,8 +193,8 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
       syncConfirm: translate(SYNC_MESSAGES[browser].confirm),
       areas: areaOptions(browser).map((area) => ({ ...area, checked: area.value === selected })),
       themes: THEME_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.theme })),
-      copyPlainText: settingsService.copyPlainText,
-      zipFormats: ZIP_FORMAT_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.zipFormat })),
+      textSizes: TEXT_SIZE_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.textSize })),
+      formats: FORMAT_OPTIONS.map(({ value, label }) => ({ value, label: translate(label), checked: value === settingsService.format })),
     };
   }
 
@@ -217,28 +234,31 @@ export class SettingsPanelComponent extends AppComponent<HTMLElement, ISettingsP
   }
 
   // @ts-ignore : function used in HTML template
-  private async _setCopyPlainText(checked: boolean): Promise<void> {
-    await runAction(translate('error_save_setting'), () => settingsService.setCopyPlainText(checked), {
-      onError: () => { if (!this.isDestroyed) this.showCopyPlainText(settingsService.copyPlainText); },
+  private async _setTextSize(value: string): Promise<void> {
+    const size = TEXT_SIZE_OPTIONS.find((option) => option.value === value)?.value;
+    if (!size) return;
+    await runAction(translate('error_text_size'), () => settingsService.setTextSize(size), {
+      onError: () => { if (!this.isDestroyed) this.showTextSize(settingsService.textSize); },
     });
   }
 
-  private showCopyPlainText(checked: boolean): void {
-    const input = this.element.querySelector<HTMLInputElement>('input[name="copy-plain-text"]');
-    if (input) input.checked = checked;
+  private showTextSize(size: TextSize): void {
+    for (const input of this.element.querySelectorAll<HTMLInputElement>('input[name="text-size"]')) {
+      input.checked = input.value === size;
+    }
   }
 
   // @ts-ignore : function used in HTML template
-  private async _setZipFormat(value: string): Promise<void> {
-    const format = ZIP_FORMAT_OPTIONS.find((option) => option.value === value)?.value;
+  private async _setFormat(value: string): Promise<void> {
+    const format = FORMAT_OPTIONS.find((option) => option.value === value)?.value;
     if (!format) return;
-    await runAction(translate('error_save_setting'), () => settingsService.setZipFormat(format), {
-      onError: () => { if (!this.isDestroyed) this.showZipFormat(settingsService.zipFormat); },
+    await runAction(translate('error_save_setting'), () => settingsService.setFormat(format), {
+      onError: () => { if (!this.isDestroyed) this.showFormat(settingsService.format); },
     });
   }
 
-  private showZipFormat(format: TextFormat): void {
-    for (const input of this.element.querySelectorAll<HTMLInputElement>('input[name="zip-format"]')) {
+  private showFormat(format: TextFormat): void {
+    for (const input of this.element.querySelectorAll<HTMLInputElement>('input[name="format"]')) {
       input.checked = input.value === format;
     }
   }

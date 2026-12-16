@@ -1,8 +1,11 @@
 <div class="backup-data">
   <p class="backup-data__text">${translate('backup_text')}</p>
   <div class="backup-data__actions">
-    <button class="button backup-data__export" type="button" tabindex="0" ${busy ? raw('disabled') : ''} data-event="click:_export">${translate('button_export')}</button>
+    <button class="button backup-data__export" id="backup-data-export" type="button" tabindex="0" ${nothing ? raw('aria-disabled="true"') : ''} ${busy || loading ? raw('disabled') : ''} data-event="click:_export">${translate('button_export')}</button>
     <button class="button backup-data__import" type="button" tabindex="0" ${busy ? raw('disabled') : ''} data-event="click:_pickFile">${translate('button_import')}</button>
     <input class="backup-data__file" type="file" accept="application/json,.json" tabindex="-1" aria-hidden="true" hidden data-event="change:_import:@target">
+  </div>
+  <div class="backup-data__overlays">
+    ${nutinIf(nothing !== null, () => html`<a11y-tooltip anchor="backup-data-export" placement="top">${nothing ?? ''}</a11y-tooltip>`)}
   </div>
 </div>

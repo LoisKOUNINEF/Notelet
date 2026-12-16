@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.2.0
+
+### Features
+
+- Clicking outside a note or to-do being edited saves it, or closes it if nothing changed. An empty one stays open.
+
+- A note's length, in words and characters: "11 words · 42 characters".
+  - Under the field while a note is written or edited, updated as you type. The composer shows it from the first character typed.
+  - Hovering a note shows its count in a tooltip, after a short delay.
+  - Counts the text as typed: characters as a reader sees them (an emoji is one), spaces included, line breaks not, Markdown marks included. Words are counted the language's way, so punctuation and marks such as `**` or `#` aren't words. A note's name isn't counted.
+  - Explained in Settings → Help ("Word and character count").
+
+- Formatting buttons above the note composer's and editor's field: Bold, Italic, Bulleted list, Numbered list, and a Heading menu (large, medium, small, normal text). They add the Markdown marks for you, and take them off when pressed again.
+  - They work on the selected text, or the word at the cursor. Taking bold or italic off part of a longer bold or italic phrase keeps the rest formatted, and adding it next to some joins them up.
+  - Bold or Italic at the end of bold or italic text moves the cursor out of it, so what's typed next is plain. Pressed again, it moves back in.
+  - Each button's tooltip shows its shortcut and the marks it adds. Every change can be undone like typing (Ctrl+Z).
+  - In a list, Enter starts the next item (numbered ones count up), and Enter on an empty item ends the list.
+  - `Preview`, at the end of the row, shows the note as it will look once added or saved, in place of the field, until pressed again.
+  - The "Formatting" cheat sheet now opens from the "?" button at the end of the row, and starts by explaining that formatting is written with marks (Markdown) and shows once the note is added or saved.
+  - A letter typed right after closing marks gets a space first, and spaces typed inside the marks on one side are moved out when the note is added or saved, so the formatting shows. Marks spaced on both sides, as in `7 * 3 * 2`, stay as typed.
+  - Explained in Settings → Help → "Formatting notes".
+
+- Search: the magnifier at the top of the panel (or the `/` key) finds notes, to-dos and checklists by their name, text or items.
+  - Every word typed, in any order, ignoring case and accents. Matches are highlighted, with a line of text around the first one.
+  - "Search in": Notes and / or To-dos, in this page and site (the default), the whole site, or all sites.
+  - Results are grouped by place: this page, this site, the site's other pages, then other sites. Matches in the title come first.
+  - A result on this page or site switches to its tab and focuses it, briefly highlighted. One elsewhere opens its page in the current tab. Ctrl/⌘+click or a middle click opens it in a new tab.
+  - Explained in Settings → Help ("Searching").
+
+- Settings → Appearance → "Text size": Small, Default or Large, for the notes' and to-dos' text and the fields they're written in. Buttons, tabs and hints keep their size. Fold arrows and wide tables adjust to the new size.
+
+### Changes
+
+- One setting for Copy and Download.
+  - Settings → "Copy and download" → "Format" (Markdown .md, or plain text .txt) is used by every download and by "Copy to clipboard". It replaces "Copy notes as plain text" and "Files in a ZIP download". With .txt, notes are copied without their Markdown marks. To-dos are still copied as a "- " list.
+- Settings → "Copy and download" → "Download as one file" and "Download as separate files (.zip)": every note and to-do, a heading or a folder per site (A to Z), in the Format setting.
+- "Manage by site": each site's "⋯" menu has "Download as one file (n)", a heading per page, next to "Download as separate files (.zip) (n)" (formerly "Download all as .zip"). In Select mode, "Download" is now "Download as one file".
+
 ## 1.1.0
 
 ### Features

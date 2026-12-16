@@ -6,14 +6,17 @@ import {
   translate,
 } from '../../../core/index.js';
 import { announce } from 'a11y-elements/core';
-import { formKeys, isPlainEnter, lineField, requireElement, requireText } from '../../lib/dom.js';
+import { formKeys, isPlainEnter, lineField, outsideClick, requireElement, requireText } from '../../lib/dom.js';
 import { keepDraftsOf, setEditDraft } from '../../lib/drafts.js';
+import { formatKeys } from '../../lib/format-keys.js';
+import { tidyEmphasis } from '../../lib/markdown-edit.js';
 import {
   // @ts-ignore : function used in HTML template
   markdownCheatSheet,
-  toggleCheatSheet,
 } from '../../lib/markdown-help.js';
 import { submitShortcut } from '../../lib/platform.js';
+import { liveCount, statsText, textStats } from '../../lib/text-stats.js';
+import { FormatToolbarComponent } from '../format-toolbar/format-toolbar.component.js';
 
 // What an edit in progress holds, kept as a draft if the editor goes away unsaved.
 export interface INoteEditDraft {
@@ -25,8 +28,9 @@ export interface INoteEditorConfig {
   note: INote;
   // An earlier, unsaved edit of this note to start from.
   draft?: INoteEditDraft | null;
-  // `name` is trimmed: '' for no name.
-  onSave: (text: string, name: string) => void;
+  // `name` is trimmed: '' for no name. `outside`: from a click outside the editor (see outsideClick),
+  // which keeps the focus where it went.
+  onSave: (text: string, name: string, options: { outside: boolean }) => void;
   onCancel: () => void;
 }
 
@@ -36,10 +40,12 @@ interface INoteEditorView {
   text: string;
   name: string;
   restored: boolean;
+  // The text's length when the editor opens; kept up to date in place (see liveCount).
+  count: string;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ id, text, name, restored }: INoteEditorView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ id, text, name, restored, count }: INoteEditorView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // A note in edit mode: its optional name and its text, in place of the note until saved or cancelled.
 export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView> {
@@ -52,11 +58,12 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
   private _closed = false;
   // Also kept when the panel closes (see keepDraftsOf).
   private readonly _stopKeeping = keepDraftsOf(() => this.saveDraft());
+  private _stopCounting: () => void = () => {};
 
   constructor(mountTarget: HTMLElement, { note, draft, onSave, onCancel }: INoteEditorConfig) {
     const text = draft?.text ?? note.text;
     const name = draft?.name ?? note.name ?? '';
-    super({ templateFn, mountTarget, config: { id: note.id, text, name, restored: !!draft } });
+    super({ templateFn, mountTarget, config: { id: note.id, text, name, restored: !!draft, count: statsText(textStats(text)) } });
     this._note = note;
     this._restored = !!draft;
     this._onSave = onSave;
@@ -74,7 +81,26 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
     this._closed = false;
   }
 
+  public override registerChildren(): Nutin.ComponentConfig[] {
+    const id = this._note.id;
+    return [{
+      selector: 'format-toolbar',
+      factory: (el) => new FormatToolbarComponent(el, {
+        id: `note-${id}`,
+        fieldId: `note-${id}-input`,
+        field: () => this.element.querySelector<HTMLTextAreaElement>('.note-editor__input'),
+        helpId: `note-${id}-markdown-help`,
+      }),
+    }];
+  }
+
+  protected override onBeforeRender(): void {
+    this._stopCounting();
+    super.onBeforeRender();
+  }
+
   protected override onBeforeDestroy(): void {
+    this._stopCounting();
     this._stopKeeping();
     this.saveDraft();
     super.onBeforeDestroy();
@@ -99,7 +125,14 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
     this.eventListeners.push(
       ...lineField(requireElement<HTMLTextAreaElement>(this.element, '.note-editor__name'), { submitOn: 'ctrl-enter' }),
       ...formKeys(requireElement<HTMLFormElement>(this.element, 'form'), { onEscape: () => this._cancel() }),
+      // A click elsewhere in the panel saves too (closes it if unchanged).
+      ...outsideClick(this.element, () => this.submit(true)),
     );
+    // Its formatting shortcuts, and Enter going on with a list (see the toolbar above it).
+    this.eventListeners.push(...formatKeys(this.textarea));
+    const count = liveCount(this.textarea, requireElement(this.element, '.note-editor__count'));
+    this.eventListeners.push(...count.listeners);
+    this._stopCounting = count.stop;
     if (this._restored && !this._announced) {
       this._announced = true;
       announce(translate('editor_restored'));
@@ -127,19 +160,22 @@ export class NoteEditorComponent extends Component<HTMLElement, INoteEditorView>
 
   // @ts-ignore : function used in HTML template
   private _save(): void {
-    const text = this.textarea.value.trim();
+    this.submit(false);
+  }
+
+  // Blank text is left as it is: the form says why on submit, and an outside click does nothing.
+  private submit(outside: boolean): void {
+    if (this._closed) return;
+    // Bold and italic marks typed with a space inside, which wouldn't render, tidied (see tidyEmphasis).
+    const text = tidyEmphasis(this.textarea.value).trim();
     // Nothing left to keep: deleting a note is its own action.
     if (!text) return;
-    this._onSave(text, requireElement<HTMLTextAreaElement>(this.element, '.note-editor__name').value.trim());
+    this._onSave(text, requireElement<HTMLTextAreaElement>(this.element, '.note-editor__name').value.trim(), { outside });
   }
 
   private _cancel(): void {
     this._onCancel();
   }
 
-  // @ts-ignore : function used in HTML template
-  private _toggleMarkdownHelp(toggle: HTMLElement): void {
-    toggleCheatSheet(toggle);
-  }
 
 }

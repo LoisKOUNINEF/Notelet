@@ -10,7 +10,7 @@ import { escapeMarkdown, portableMarkdown, stripMarkdown } from './markdown.js';
 export type TextFormat = 'txt' | 'md';
 
 export interface INoteTextOptions {
-  // Notes without their Markdown marks (the "Copy notes as plain text" setting), else as typed.
+  // Notes without their Markdown marks (Format .txt, for Copy to clipboard), else as typed.
   plainText?: boolean;
 }
 
@@ -49,18 +49,23 @@ export function todosText(todos: ITodo[]): string {
 
 /**
  * Notes as a file's text, in the order given, ending with a newline. `.txt`: each without its
- * Markdown marks (whatever "Copy notes as plain text" says), a blank line between them. `.md`: a
+ * Markdown marks, a blank line between them. `.md`: a
  * named one's name as a "# " heading, its text as standard Markdown (see portableMarkdown), and a
  * "---" separator between them, so unnamed ones don't run together.
  */
 export function notesFileText(notes: Pick<INote, 'name' | 'text'>[], format: TextFormat): string {
   if (format === 'txt') return fileEnd(notesText(notes, { plainText: true }));
-  const parts = notes.map((note) => {
+  return fileEnd(markdownNotes(notes, 0));
+}
+
+// Notes as Markdown, `depth` heading levels below the file's top: a named one's name a heading
+// one level down, its own headings under it (see portableMarkdown); "---" between them.
+function markdownNotes(notes: Pick<INote, 'name' | 'text'>[], depth: number): string {
+  return notes.map((note) => {
     const name = note.name?.trim();
-    const text = portableMarkdown(note.text, { shiftHeadings: !!name });
-    return name ? (text ? `${heading(name)}\n\n${text}` : heading(name)) : text;
-  }).filter(Boolean);
-  return fileEnd(parts.join('\n\n---\n\n'));
+    const text = portableMarkdown(note.text, { headingDepth: name ? depth + 1 : depth });
+    return name ? (text ? `${heading(name, depth + 1)}\n\n${text}` : heading(name, depth + 1)) : text;
+  }).filter(Boolean).join('\n\n---\n\n');
 }
 
 /**
@@ -74,10 +79,61 @@ export function todosFileText(todos: ITodo[], format: TextFormat): string {
   if (only && isChecklist(only)) {
     return fileEnd([heading(only.text), '', ...only.items.flatMap((item) => task(item.text, item.done, ''))].join('\n'));
   }
-  return fileEnd(todos.flatMap((todo) => [
+  return fileEnd(taskList(todos));
+}
+
+// To-dos as one Markdown task list, a checklist's items nested under its name.
+function taskList(todos: ITodo[]): string {
+  return todos.flatMap((todo) => [
     ...task(todo.text, todo.done, ''),
     ...(isChecklist(todo) ? todo.items.flatMap((item) => task(item.text, item.done, '  ')) : []),
-  ]).join('\n'));
+  ]).join('\n');
+}
+
+// A place in a file of several (see placesFileText): a site's own items, or a page's.
+export interface IPlace {
+  label: string;
+  notes: INote[];
+  todos: ITodo[];
+}
+
+// The labels above a place's notes and its to-dos (translated by the caller: the rest is the user's text).
+export interface IKindLabels {
+  notes: string;
+  todos: string;
+}
+
+/**
+ * Places as one readable file, ending with a newline: grouped under a title when `groups` have one
+ * (every site in one file), else not (one site's file). Each place under its label, its notes then
+ * its to-dos under bold labels (not headings, so a note's 3 heading sizes still fit under a site, a
+ * page and the note's name: "#" to "######"). `.md`: titles and labels are headings, notes as in
+ * notesFileText, to-dos one task list. `.txt`: underlined labels ("=", then "-"), the rest as copied.
+ */
+export function placesFileText(groups: { title: string | null; places: IPlace[] }[], format: TextFormat, labels: IKindLabels): string {
+  const parts: string[] = [];
+  for (const { title, places } of groups) {
+    const depth = title === null ? 0 : 1;
+    if (title !== null) parts.push(format === 'md' ? heading(title, 1) : underlined(title, '='));
+    for (const place of places) {
+      parts.push(format === 'md' ? heading(place.label, depth + 1) : underlined(place.label, depth === 0 ? '=' : '-'));
+      if (place.notes.length > 0) {
+        parts.push(format === 'md' ? `**${escapeMarkdown(labels.notes)}**` : labels.notes);
+        parts.push(format === 'md' ? markdownNotes(place.notes, depth + 1) : notesText(place.notes, { plainText: true }));
+      }
+      if (place.todos.length > 0) {
+        parts.push(format === 'md' ? `**${escapeMarkdown(labels.todos)}**` : labels.todos);
+        parts.push(format === 'md' ? taskList(place.todos) : todosText(place.todos));
+      }
+    }
+  }
+  return fileEnd(parts.filter(Boolean).join('\n\n'));
+}
+
+// A .txt heading: the label, a line of `mark` as long as it under it.
+function underlined(label: string, mark: string): string {
+  const line = trimmed(label).split('\n').map((part) => part.trim()).filter(Boolean).join(' ');
+  return `${line}\n${mark.repeat([...line].length)}`;
 }
 
 // A bullet's lines: "- " before the first, the next ones indented to sit under it (blank ones kept empty).
@@ -94,9 +150,9 @@ function task(text: string, done: boolean, indent: string): string[] {
   return lines.map((line, index) => (line && lines[index + 1] ? `${line}\\` : line));
 }
 
-// A "# " heading: one line (a name's lines joined), its Markdown marks escaped.
-function heading(text: string): string {
-  return `# ${escapeMarkdown(trimmed(text).split('\n').map((line) => line.trim()).filter(Boolean).join(' '))}`;
+// A heading of that level ("# " by default): one line (a name's lines joined), its Markdown marks escaped.
+function heading(text: string, level = 1): string {
+  return `${'#'.repeat(Math.min(level, 6))} ${escapeMarkdown(trimmed(text).split('\n').map((line) => line.trim()).filter(Boolean).join(' '))}`;
 }
 
 // A file's text ends with a newline, unless it's empty.

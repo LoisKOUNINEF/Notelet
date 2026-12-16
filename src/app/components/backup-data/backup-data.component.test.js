@@ -55,12 +55,37 @@ describe('BackupDataComponent', () => {
     expect(messages()).toContain('1 note and 1 to-do exported.');
   });
 
-  it('says there\'s nothing to export, rather than saving an empty file', async () => {
+  it('holds only Export and Import: downloading readable copies is in "Copy and download"', async () => {
     await mount();
-    $('.backup-data__export').click();
+    expect($$('.backup-data button').map((button) => button.textContent)).toEqual(['Export to a file', 'Import a file…']);
+  });
+
+  it('makes Export unavailable while nothing is stored, saying why, Import still usable', async () => {
+    await mount();
+    const button = $('.backup-data__export');
+    // Still focusable, so its tooltip can say why.
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.disabled).toBe(false);
+    expect($('a11y-tooltip').getAttribute('anchor')).toBe(button.id);
+    expect($('a11y-tooltip').textContent).toBe('No notes or to-dos yet.');
+    button.click();
     await settle();
-    expect(downloads.length).toBe(0);
-    expect(messages()).toContain('No notes or to-dos to export yet.');
+    expect(downloads).toEqual([]);
+    expect(messages()).toEqual([]);
+    expect($('.backup-data__import').hasAttribute('aria-disabled')).toBe(false);
+
+    // A note added: usable, tooltip gone.
+    await scopeStoreService.addNote('page', KEYS.page, 'A note');
+    await settle();
+    expect($('.backup-data__export').hasAttribute('aria-disabled')).toBe(false);
+    expect(document.querySelector('a11y-tooltip')).toBeFalsy();
+  });
+
+  it('leaves no tooltip behind when destroyed', async () => {
+    await mount();
+    expect(document.querySelectorAll('a11y-tooltip').length).toBe(1);
+    component.destroy();
+    expect(document.querySelector('a11y-tooltip')).toBeFalsy();
   });
 
   it('imports a picked file once confirmed', async () => {
@@ -137,6 +162,7 @@ describe('BackupDataComponent', () => {
   });
 
   it('reports a failed export', async () => {
+    await scopeStoreService.addNote('page', KEYS.page, 'A note');
     await mount();
     const exportAll = spyOn(scopeStoreService, 'exportAll').andCallFake(async () => { throw new Error('Gone.'); });
     $('.backup-data__export').click();

@@ -47,27 +47,20 @@ describe('SiteRowComponent', () => {
       ['Open in a new tab', null],
       ['Move all to this site (3)', 'true'],
       ['Move all to this page (3)', 'true'],
-      ['Download all as .zip (3)', null],
-      ['Delete all notes (2)', null],
-      ['Delete all to-dos (1)', null],
+      ['Download as one file (3)', null],
+      ['Download as separate files (.zip) (3)', null],
     ]);
   });
 
-  it('disables what there\'s nothing to do for: opening the current site, deleting a kind it has none of', () => {
-    site.todos = 0;
-    try {
-      mount('example.com');
-    } finally {
-      site.todos = 1;
-    }
+  it('disables opening the current site, and moving to it', () => {
+    mount('example.com');
     expect($('.site-row__open')).toBeFalsy();
     expect(items().map((el) => [el.textContent, el.getAttribute('aria-disabled')])).toEqual([
       ['Open in a new tab', 'true'],
-      ['Move all to this site (2)', 'true'],
-      ['Move all to this page (2)', 'true'],
-      ['Download all as .zip (2)', null],
-      ['Delete all notes (2)', null],
-      ['Delete all to-dos (0)', 'true'],
+      ['Move all to this site (3)', 'true'],
+      ['Move all to this page (3)', 'true'],
+      ['Download as one file (3)', null],
+      ['Download as separate files (.zip) (3)', null],
     ]);
   });
 
@@ -79,13 +72,15 @@ describe('SiteRowComponent', () => {
     ]);
   });
 
-  const download = async () => {
-    items().find((el) => el.dataset.action === 'download-zip').click();
+  const download = async (action = 'download-zip') => {
+    items().find((el) => el.dataset.action === action).click();
     await settle();
   };
   const fill = async () => {
     const groceries = await scopeStoreService.addNote('site', 'example.com', 'Milk');
     await scopeStoreService.update('notes', groceries, { name: 'Groceries' });
+    // A millisecond later at least, so newer: listed first, it keeps the plain name, the older one gets "(2)".
+    for (const start = Date.now(); Date.now() === start;);
     const again = await scopeStoreService.addNote('site', 'example.com', 'Bread');
     await scopeStoreService.update('notes', again, { name: 'groceries' });
     await scopeStoreService.addNote('page', 'https://example.com/docs/install?v=2', '# Setup\nRun it');
@@ -106,8 +101,8 @@ describe('SiteRowComponent', () => {
       expect((await downloads.files()).map(({ name, type }) => ({ name, type }))).toEqual([{ name, type: 'application/zip' }]);
       const entries = readZip((await downloads.bytes())[0]);
       expect(entries.map((entry) => entry.name)).toEqual([
-        'notes/Groceries.md',
-        'notes/groceries (2).md',
+        'notes/groceries.md',
+        'notes/Groceries (2).md',
         'notes/home/Home note.md',
         'notes/docs-install v=2/Setup.md',
         'todos/Call back.md',
@@ -124,11 +119,40 @@ describe('SiteRowComponent', () => {
   it('puts .txt files in the site\'s ZIP when Settings say so', async () => {
     const downloads = installFakeDownloads();
     try {
-      await settingsService.setZipFormat('txt');
+      await settingsService.setFormat('txt');
       await fill();
       mount();
       await download();
-      expect(readZip((await downloads.bytes())[0]).map((entry) => entry.name)[0]).toBe('notes/Groceries.txt');
+      expect(readZip((await downloads.bytes())[0]).map((entry) => entry.name)[0]).toBe('notes/groceries.txt');
+    } finally {
+      uninstallFakeDownloads();
+    }
+  });
+
+  it('downloads everything on the site as one file: its own items, then each page\'s, notes then to-dos', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      await fill();
+      mount();
+      await download('download-file');
+      const [file] = await downloads.files();
+      expect(file.name).toBe(`notelet-example.com-${localDate(new Date())}.md`);
+      expect(file.type).toBe('text/markdown;charset=utf-8');
+      expect(file.text).toBe("# example.com\n\n**Notes**\n\n## groceries\n\nBread\n\n---\n\n## Groceries\n\nMilk\n\n**To-dos**\n\n- [ ] Call back\n\n# example.com/\n\n**Notes**\n\nHome note\n\n# example.com/docs/install?v=2\n\n**Notes**\n\n## Setup\n\nRun it\n\n**To-dos**\n\n- [x] Check version\n  - [x] Node\n");
+      expect(panel.toasts.at(-1).message).toBe(`Downloading 4 notes and 2 to-dos from example.com as “${file.name}”.`);
+    } finally {
+      uninstallFakeDownloads();
+    }
+  });
+
+  it('downloads the site as one .txt file with Format .txt, its places underlined', async () => {
+    const downloads = installFakeDownloads();
+    try {
+      await settingsService.setFormat('txt');
+      await fill();
+      mount();
+      await download('download-file');
+      expect((await downloads.files())[0].text).toBe("example.com\n===========\n\nNotes\n\ngroceries\n\nBread\n\nGroceries\n\nMilk\n\nTo-dos\n\n- Call back\n\nexample.com/\n============\n\nNotes\n\nHome note\n\nexample.com/docs/install?v=2\n============================\n\nNotes\n\nSetup\nRun it\n\nTo-dos\n\n- Check version\n  - Node\n");
     } finally {
       uninstallFakeDownloads();
     }

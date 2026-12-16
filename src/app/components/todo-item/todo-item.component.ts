@@ -61,7 +61,7 @@ interface ITodoItemView {
   selected: boolean;
 }
 
-type TodoMenuAction = 'copy' | 'download-txt' | 'download-md' | 'mark-done' | 'mark-all-done' | 'move' | 'move-into-checklist';
+type TodoMenuAction = 'copy' | 'download' | 'mark-done' | 'mark-all-done' | 'move' | 'move-into-checklist';
 
 // @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ todo, items, doneCount, editing, collapsed, reorderable, selecting, selected }: ITodoItemView) => html`__TEMPLATE_PLACEHOLDER__`;
@@ -115,6 +115,10 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     this._index = index;
     this._group = options.group;
     this._options = options;
+    // A new text size changes what fits on one line: measured again (only its width is watched).
+    this.listen('text-size-changed', () => {
+      if (!this.config.editing) this.fit();
+    });
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
@@ -124,7 +128,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
         factory: (el) => (this._editor = new TodoEditorComponent(el, {
           todo: this._todo,
           draft: getEditDraft<ITodoEditDraft>('todo', this._todo.id),
-          onSave: (text, items, takenOut) => void this.save(text, items, takenOut),
+          onSave: (text, items, takenOut, { outside }) => void this.save(text, items, takenOut, outside),
           onCancel: () => this.cancel(),
         })),
       }];
@@ -202,8 +206,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
   private menuActions(): IMenuAction<TodoMenuAction>[] {
     const text: IMenuAction<TodoMenuAction>[] = [
       { value: 'copy', label: translate('action_copy') },
-      { value: 'download-txt', label: translate('action_download_txt') },
-      { value: 'download-md', label: translate('action_download_md') },
+      { value: 'download', label: translate('action_download') },
     ];
     if (this._todo.done) return text;
     const single = !isChecklist(this._todo);
@@ -218,8 +221,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
   private onMenuAction(action: TodoMenuAction): void {
     switch (action) {
       case 'copy': void copyWithToast(todoText(this._todo), todoMessage('toast_copied', this._todo)); break;
-      case 'download-txt': void downloadWithToast(todosFile([this._todo], 'txt')); break;
-      case 'download-md': void downloadWithToast(todosFile([this._todo], 'md')); break;
+      case 'download': void downloadWithToast(todosFile([this._todo], settingsService.format)); break;
       case 'mark-done': void this._toggle(true); break;
       case 'mark-all-done': void this.markAllDone(); break;
       case 'move': void this.move(); break;
@@ -307,24 +309,31 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
     this._editor?.focus(itemId);
   }
 
-  private async save(text: string, items: IChecklistItem[], takenOut: IChecklistItem[]): Promise<void> {
+  // From a click outside the editor (`outside`), the focus stays where that click put it.
+  private async save(text: string, items: IChecklistItem[], takenOut: IChecklistItem[], outside: boolean): Promise<void> {
     if (text === this._todo.text && sameItems(items, this._todo.items ?? []) && takenOut.length === 0) {
-      this.cancel();
+      if (outside) this.closeEditor();
+      else this.cancel();
       return;
     }
     // Comes back through `scope-content-changed` as a new list item, in view mode: this one goes
     // away with no draft to keep.
     this._editor?.close();
     await runAction(todoMessage('error_save', this._todo), () => scopeStoreService.editTodo(this._todo, text, items, takenOut), {
-      focus: [this.own('.todo-item__edit'), this.own('.todo-item__delete')],
+      focus: outside ? undefined : [this.own('.todo-item__edit'), this.own('.todo-item__delete')],
       onError: () => this._editor?.reopen(),
     });
   }
 
   private cancel(): void {
+    this.closeEditor();
+    this.element.querySelector<HTMLElement>('.todo-item__edit')?.focus();
+  }
+
+  // Back to view mode, the edit dropped; the focus is left to the caller.
+  private closeEditor(): void {
     this._editor?.close();
     this.setEditing(false);
-    this.element.querySelector<HTMLElement>('.todo-item__edit')?.focus();
   }
 
   // "Move into a checklist…": a single to-do becomes the last item of a checklist picked in a popup.

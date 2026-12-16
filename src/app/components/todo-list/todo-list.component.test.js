@@ -777,7 +777,7 @@ describe('TodoListComponent - selecting', () => {
       expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['⋯', 'Delete', 'Cancel']);
       expect($('.selection-bar__more').getAttribute('aria-label')).toBe('More actions for the selected to-dos');
       expect([...document.getElementById('selection-menu').querySelectorAll('[role="menuitem"]')].map((m) => m.textContent))
-        .toEqual(['Copy', 'Download as .txt', 'Download as .md', 'Download as separate files (.zip)', 'Mark as done', 'Move to this site']);
+        .toEqual(['Copy to clipboard', 'Download as one file', 'Download as separate files (.zip)', 'Mark as done', 'Move to this site']);
       expect($('.selection-bar__more').disabled).toBe(true);
       box(byText('Done C')).click();
       box(byText('Open B')).click();
@@ -787,7 +787,7 @@ describe('TodoListComponent - selecting', () => {
       await settle();
 
       expect(clipboard.texts).toEqual(['- Open A\n- Open B\n- Done C']);
-      expect(panel.toasts.at(-1)).toEqual({ message: '3 to-dos copied.', type: 'success' });
+      expect(panel.toasts.at(-1)).toEqual({ message: '3 to-dos copied to the clipboard.', type: 'success' });
       expect($('.selection-bar__count').textContent).toBe('3 to-dos selected');
     } finally {
       uninstallFakeClipboard();
@@ -826,9 +826,10 @@ describe('TodoListComponent - selecting', () => {
       box(byText('Done C')).click();
       box(groceries.id).click();
       box(byText('Open A')).click();
-      action('download-md').click();
+      action('download').click();
       await settle();
-      action('download-txt').click();
+      await settingsService.setFormat('txt');
+      action('download').click();
       await settle();
 
       const name = `notelet-todos-${localDate(new Date())}`;

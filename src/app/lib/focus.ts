@@ -50,3 +50,15 @@ export function renderKeepingFocus(root: HTMLElement, selectors: string[], rende
     .find((el) => el !== null && !(el as HTMLButtonElement).disabled)
     ?.focus();
 }
+
+const FLASH = 'item-revealed';
+const FLASH_TIME = 2000;
+
+// Highlights the element `selector` finds for a moment (a search result's card, once shown): a
+// class, removed after 2 s (see _styles.scss: no fade under reduced motion).
+export function flashItem(selector: string): void {
+  const element = document.querySelector(selector);
+  if (!element) return;
+  element.classList.add(FLASH);
+  window.setTimeout(() => element.classList.remove(FLASH), FLASH_TIME);
+}

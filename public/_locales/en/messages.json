@@ -59,6 +59,10 @@
     "message": "Enter",
     "description": "The Enter key's name, in shortcut hints (Ctrl+Enter)."
   },
+  "key_shift": {
+    "message": "Shift",
+    "description": "The Shift key's name as printed on keyboards in this language, in shortcut hints (Ctrl+Shift+8). Not used on macOS (⇧)."
+  },
   "size_kilobytes": {
     "message": "$SIZE$ KB",
     "description": "A size in kilobytes, in sync storage errors.",
@@ -304,16 +308,16 @@
     "description": "Button or menu item: moves a note or to-do (or the selected ones) from the \"This site\" tab to the current page."
   },
   "action_copy": {
-    "message": "Copy",
-    "description": "Button or menu item: copies a note or to-do (or the selected ones) to the clipboard, as text."
+    "message": "Copy to clipboard",
+    "description": "Menu item: copies a note or to-do (or the selected ones) to the clipboard, as text. Notes follow the Format setting (settings_format): .txt leaves out their Markdown marks."
   },
-  "action_download_txt": {
-    "message": "Download as .txt",
-    "description": "Menu item: downloads a note or to-do (or the selected ones) as a plain text file. Keep \".txt\" as is."
+  "action_download": {
+    "message": "Download",
+    "description": "Menu item: downloads a note or to-do (or the selected ones, as one file) in the Format picked in Settings (settings_format): Markdown (.md) or plain text (.txt)."
   },
-  "action_download_md": {
-    "message": "Download as .md",
-    "description": "Menu item: downloads a note or to-do (or the selected ones) as a Markdown file. Keep \".md\" as is."
+  "action_download_one_file": {
+    "message": "Download as one file",
+    "description": "Selection-bar menu item: downloads the selected notes or to-dos as one file, in the Format setting (settings_format). Next to action_download_zip."
   },
   "action_download_zip": {
     "message": "Download as separate files (.zip)",
@@ -676,7 +680,7 @@
     }
   },
   "toast_copied_note": {
-    "message": "Note “$LABEL$” copied.",
+    "message": "Note “$LABEL$” copied to the clipboard.",
     "description": "Toast after copying a note to the clipboard. LABEL is its name or first line, cut short.",
     "placeholders": {
       "label": {
@@ -686,7 +690,7 @@
     }
   },
   "toast_copied_todo": {
-    "message": "To-do “$LABEL$” copied.",
+    "message": "To-do “$LABEL$” copied to the clipboard.",
     "description": "Toast after copying a single to-do to the clipboard. LABEL is its text, cut short.",
     "placeholders": {
       "label": {
@@ -696,7 +700,7 @@
     }
   },
   "toast_copied_checklist": {
-    "message": "Checklist “$LABEL$” copied.",
+    "message": "Checklist “$LABEL$” copied to the clipboard.",
     "description": "Toast after copying a checklist (its name and items) to the clipboard. LABEL is its name, cut short.",
     "placeholders": {
       "label": {
@@ -707,7 +711,7 @@
   },
   "toast_downloading": {
     "message": "Downloading “$NAME$”.",
-    "description": "Toast when a note or to-do is downloaded as a file, shown on the click (before any \"Save as\" dialog, so it mustn't say it's saved). NAME is the file name, with its .txt or .md extension.",
+    "description": "Toast when a note or to-do is downloaded as a file, shown on the click (before any \"Save as\" dialog, so it mustn't say it's saved). NAME is the file name, with its .txt or .md extension (from the Format setting).",
     "placeholders": {
       "name": {
         "content": "$1",
@@ -992,7 +996,7 @@
     }
   },
   "toast_notes_copied_one": {
-    "message": "$COUNT$ note copied.",
+    "message": "$COUNT$ note copied to the clipboard.",
     "description": "Toast after copying the selected notes to the clipboard.",
     "placeholders": {
       "count": {
@@ -1002,7 +1006,7 @@
     }
   },
   "toast_notes_copied_other": {
-    "message": "$COUNT$ notes copied.",
+    "message": "$COUNT$ notes copied to the clipboard.",
     "description": "Toast after copying the selected notes to the clipboard.",
     "placeholders": {
       "count": {
@@ -1147,7 +1151,7 @@
   },
   "error_save_setting": {
     "message": "Couldn't save that setting.",
-    "description": "Failed to save a setting: whether the done to-dos are folded, \"Copy notes as plain text\", or the format of the files in a ZIP download."
+    "description": "Failed to save a setting: whether the done to-dos are folded, the text size, or the Format of downloads and copies."
   },
   "toast_todos_deleted_one": {
     "message": "$COUNT$ to-do deleted.",
@@ -1250,7 +1254,7 @@
     }
   },
   "toast_todos_copied_one": {
-    "message": "$COUNT$ to-do copied.",
+    "message": "$COUNT$ to-do copied to the clipboard.",
     "description": "Toast after copying the selected to-dos to the clipboard.",
     "placeholders": {
       "count": {
@@ -1260,7 +1264,7 @@
     }
   },
   "toast_todos_copied_other": {
-    "message": "$COUNT$ to-dos copied.",
+    "message": "$COUNT$ to-dos copied to the clipboard.",
     "description": "Toast after copying the selected to-dos to the clipboard.",
     "placeholders": {
       "count": {
@@ -1606,6 +1610,76 @@
       "count": {
         "content": "$1",
         "example": "3"
+      }
+    }
+  },
+  "count_words_one": {
+    "message": "$NUMBER$ word",
+    "description": "A note's word count, under the note field and in the note's tooltip. $NUMBER$ is the count as written in this language (\"1,204\"); $COUNT$ only picks the form and isn't shown.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "number": {
+        "content": "$2",
+        "example": "1"
+      }
+    }
+  },
+  "count_words_other": {
+    "message": "$NUMBER$ words",
+    "description": "A note's word count, under the note field and in the note's tooltip. $NUMBER$ is the count as written in this language (\"1,204\"); $COUNT$ only picks the form and isn't shown.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1204"
+      },
+      "number": {
+        "content": "$2",
+        "example": "1,204"
+      }
+    }
+  },
+  "count_characters_one": {
+    "message": "$NUMBER$ character",
+    "description": "A note's character count (spaces included, line breaks not), under the note field and in the note's tooltip. $NUMBER$ is the count as written in this language; $COUNT$ only picks the form and isn't shown.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "number": {
+        "content": "$2",
+        "example": "1"
+      }
+    }
+  },
+  "count_characters_other": {
+    "message": "$NUMBER$ characters",
+    "description": "A note's character count (spaces included, line breaks not), under the note field and in the note's tooltip. $NUMBER$ is the count as written in this language; $COUNT$ only picks the form and isn't shown.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "68"
+      },
+      "number": {
+        "content": "$2",
+        "example": "68"
+      }
+    }
+  },
+  "stats_line": {
+    "message": "$WORDS$ · $CHARACTERS$",
+    "description": "A note's length: its word count, then its character count (\"12 words · 68 characters\").",
+    "placeholders": {
+      "words": {
+        "content": "$1",
+        "example": "12 words"
+      },
+      "characters": {
+        "content": "$2",
+        "example": "68 characters"
       }
     }
   },
@@ -2096,7 +2170,7 @@
     }
   },
   "site_menu_download_zip": {
-    "message": "Download all as .zip ($COUNT$)",
+    "message": "Download as separate files (.zip) ($COUNT$)",
     "description": "Menu item of a site: downloads its notes and to-dos (its pages' too) as a ZIP holding one file each. COUNT is how many. Keep \".zip\" as is.",
     "placeholders": {
       "count": {
@@ -2105,23 +2179,13 @@
       }
     }
   },
-  "site_menu_delete_notes": {
-    "message": "Delete all notes ($COUNT$)",
-    "description": "Menu item of a site: deletes its notes (its pages' too). COUNT is how many.",
+  "site_menu_download_file": {
+    "message": "Download as one file ($COUNT$)",
+    "description": "Menu item of a site: downloads its notes and to-dos (its pages' too) as one readable file, a heading per page, in the Format setting. COUNT is how many.",
     "placeholders": {
       "count": {
         "content": "$1",
-        "example": "3"
-      }
-    }
-  },
-  "site_menu_delete_todos": {
-    "message": "Delete all to-dos ($COUNT$)",
-    "description": "Menu item of a site: deletes its to-dos (its pages' too). COUNT is how many.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "2"
+        "example": "5"
       }
     }
   },
@@ -2320,130 +2384,6 @@
       "counts": {
         "content": "$3",
         "example": "2 notes and 1 to-do"
-      }
-    }
-  },
-  "confirm_delete_site_notes_title": {
-    "message": "Delete all notes on $SITE$?",
-    "description": "Title of the confirmation before deleting a site's notes (its pages' too).",
-    "placeholders": {
-      "site": {
-        "content": "$1",
-        "example": "example.com"
-      }
-    }
-  },
-  "confirm_delete_site_todos_title": {
-    "message": "Delete all to-dos on $SITE$?",
-    "description": "Title of the confirmation before deleting a site's to-dos (its pages' too).",
-    "placeholders": {
-      "site": {
-        "content": "$1",
-        "example": "example.com"
-      }
-    }
-  },
-  "confirm_delete_site_notes_one": {
-    "message": "$COUNT$ note, on the site and its pages.",
-    "description": "Message of the confirmation before deleting a site's notes.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "1"
-      }
-    }
-  },
-  "confirm_delete_site_notes_other": {
-    "message": "$COUNT$ notes, on the site and its pages.",
-    "description": "Message of the confirmation before deleting a site's notes.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "3"
-      }
-    }
-  },
-  "confirm_delete_site_todos_one": {
-    "message": "$COUNT$ to-do, on the site and its pages.",
-    "description": "Message of the confirmation before deleting a site's to-dos.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "1"
-      }
-    }
-  },
-  "confirm_delete_site_todos_other": {
-    "message": "$COUNT$ to-dos, on the site and its pages.",
-    "description": "Message of the confirmation before deleting a site's to-dos.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "3"
-      }
-    }
-  },
-  "error_delete_site_notes": {
-    "message": "Couldn't delete this site's notes.",
-    "description": "Failed to delete a site's notes."
-  },
-  "error_delete_site_todos": {
-    "message": "Couldn't delete this site's to-dos.",
-    "description": "Failed to delete a site's to-dos."
-  },
-  "toast_site_notes_deleted_one": {
-    "message": "$SITE$: $COUNT$ note deleted.",
-    "description": "Toast after deleting a site's notes, with Undo.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "1"
-      },
-      "site": {
-        "content": "$2",
-        "example": "example.com"
-      }
-    }
-  },
-  "toast_site_notes_deleted_other": {
-    "message": "$SITE$: $COUNT$ notes deleted.",
-    "description": "Toast after deleting a site's notes, with Undo.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "3"
-      },
-      "site": {
-        "content": "$2",
-        "example": "example.com"
-      }
-    }
-  },
-  "toast_site_todos_deleted_one": {
-    "message": "$SITE$: $COUNT$ to-do deleted.",
-    "description": "Toast after deleting a site's to-dos, with Undo.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "1"
-      },
-      "site": {
-        "content": "$2",
-        "example": "example.com"
-      }
-    }
-  },
-  "toast_site_todos_deleted_other": {
-    "message": "$SITE$: $COUNT$ to-dos deleted.",
-    "description": "Toast after deleting a site's to-dos, with Undo.",
-    "placeholders": {
-      "count": {
-        "content": "$1",
-        "example": "3"
-      },
-      "site": {
-        "content": "$2",
-        "example": "example.com"
       }
     }
   },
@@ -2673,11 +2613,55 @@
   },
   "backup_text": {
     "message": "Save every note and to-do in a file, or bring a saved file back. Importing adds to what's here and deletes nothing.",
-    "description": "Introduces the Backup section (Settings)."
+    "description": "Text of Settings' Backup section, before Export and Import."
   },
   "button_export": {
     "message": "Export to a file",
     "description": "Button (Settings, Backup): downloads every note and to-do as a file."
+  },
+  "button_download_one_file": {
+    "message": "Download as one file",
+    "description": "Button (Settings, Copy and download): downloads every note and to-do as one readable file, a heading per site and page, in the Format setting (settings_format). Not a backup: such a file can't be imported."
+  },
+  "button_download_separate_files": {
+    "message": "Download as separate files (.zip)",
+    "description": "Button (Settings, Copy and download): downloads every note and to-do as files in a ZIP, a folder per site, in the Format setting (settings_format). Not a backup: such a file can't be imported. Keep \".zip\" as is."
+  },
+  "toast_everything_downloading_one": {
+    "message": "Downloading $COUNTS$ from 1 site as “$NAME$”.",
+    "description": "Toast when \"Download everything (.zip)\" is pressed, shown on the click (before any \"Save as\" dialog). COUNT is the number of sites, COUNTS lists the notes and to-dos (\"2 notes and 1 to-do\"), NAME the file name.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "2 notes and 1 to-do"
+      },
+      "name": {
+        "content": "$3",
+        "example": "notelet-everything-2026-12-14.zip"
+      }
+    }
+  },
+  "toast_everything_downloading_other": {
+    "message": "Downloading $COUNTS$ from $COUNT$ sites as “$NAME$”.",
+    "description": "Toast when \"Download everything (.zip)\" is pressed, shown on the click (before any \"Save as\" dialog). COUNT is the number of sites, COUNTS lists the notes and to-dos (\"2 notes and 1 to-do\"), NAME the file name.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      },
+      "counts": {
+        "content": "$2",
+        "example": "2 notes and 1 to-do"
+      },
+      "name": {
+        "content": "$3",
+        "example": "notelet-everything-2026-12-14.zip"
+      }
+    }
   },
   "button_import": {
     "message": "Import a file…",
@@ -2687,9 +2671,9 @@
     "message": "Couldn't export your notes.",
     "description": "Failed to read the notes and to-dos to export."
   },
-  "export_nothing": {
-    "message": "No notes or to-dos to export yet.",
-    "description": "Toast after Export when there's nothing to export."
+  "backup_nothing": {
+    "message": "No notes or to-dos yet.",
+    "description": "Tooltip of \"Export to a file\" (Settings, Backup), \"Download as one file\" and \"Download as separate files (.zip)\" (Settings, Copy and download), unavailable while nothing is stored."
   },
   "toast_exported_one": {
     "message": "$COUNTS$ exported.",
@@ -2859,35 +2843,35 @@
   },
   "settings_copy_title": {
     "message": "Copy and download",
-    "description": "Title of a Settings section: options for copying notes and to-dos as text, and for downloading them as files."
+    "description": "Title of a Settings section: the format of notes and to-dos copied to the clipboard and downloaded as files, and the downloads of every note and to-do (readable copies, not backups)."
   },
-  "settings_copy_plain_text": {
-    "message": "Copy notes as plain text",
-    "description": "Settings checkbox: \"Copy\" leaves out the Markdown marks of notes."
+  "settings_format": {
+    "message": "Format",
+    "description": "Label of a Settings radio group (section settings_copy_title): the format of downloaded files, and whether copied notes keep their Markdown marks."
   },
-  "settings_copy_plain_text_hint": {
-    "message": "Leaves out the formatting marks (**, #, >…). Unchecked, notes are copied as you typed them, which apps that understand Markdown paste formatted. To-dos are always copied as a list.",
-    "description": "Hint under settings_copy_plain_text."
-  },
-  "settings_zip_format": {
-    "message": "Files in a ZIP download",
-    "description": "Label of a Settings radio group: the format of the files in \"Download as separate files (.zip)\" (action_download_zip)."
-  },
-  "settings_zip_format_md": {
+  "settings_format_md": {
     "message": "Markdown (.md)",
-    "description": "Option of settings_zip_format. Keep \".md\" as is."
+    "description": "Option of settings_format. Keep \".md\" as is."
   },
-  "settings_zip_format_txt": {
+  "settings_format_txt": {
     "message": "Plain text (.txt)",
-    "description": "Option of settings_zip_format. Keep \".txt\" as is."
+    "description": "Option of settings_format. Keep \".txt\" as is."
   },
-  "settings_zip_format_hint": {
-    "message": "\"Download as separate files (.zip)\", in Select mode's \"⋯\" menu, saves one file per note or to-do, in this format.",
-    "description": "Hint under settings_zip_format. The quoted name is action_download_zip."
+  "settings_format_hint": {
+    "message": "Downloads use this format. \"Copy to clipboard\": with .txt, notes are copied without their Markdown marks.",
+    "description": "Hint under settings_format. The quoted name is action_copy. Keep \".txt\" and \"- \" as is."
+  },
+  "download_label": {
+    "message": "Download everything",
+    "description": "Label (Settings, \"Copy and download\", after Format) of the group holding \"Download as one file\" and \"Download as separate files (.zip)\": every note and to-do, as readable files."
+  },
+  "download_text": {
+    "message": "Download every note and to-do in this format, to read elsewhere: as one file, or as separate files with a folder per site. They can't be imported: to keep a copy you can bring back, use \"Export to a file\" under \"Backup\".",
+    "description": "Text in Settings' \"Copy and download\" section, after the Format choice, before \"Download as one file\" and \"Download as separate files (.zip)\" (button_download_one_file, button_download_separate_files). The quoted names are button_export and settings_backup_title."
   },
   "settings_appearance_title": {
     "message": "Appearance",
-    "description": "Settings section: light or dark colours."
+    "description": "Settings section: light or dark colours, and the text size."
   },
   "theme_system": {
     "message": "Use device theme",
@@ -2900,6 +2884,26 @@
   "theme_dark": {
     "message": "Dark",
     "description": "Appearance option."
+  },
+  "settings_theme": {
+    "message": "Theme",
+    "description": "Label of a Settings radio group, in Appearance: light or dark colours (theme_system, theme_light, theme_dark)."
+  },
+  "settings_text_size": {
+    "message": "Text size (notes and to-dos)",
+    "description": "Label of a Settings radio group, in Appearance: the size of the notes' and to-dos' text, and of the fields they're written in."
+  },
+  "text_size_small": {
+    "message": "Small",
+    "description": "Option of settings_text_size."
+  },
+  "text_size_default": {
+    "message": "Default",
+    "description": "Option of settings_text_size: the usual size."
+  },
+  "text_size_large": {
+    "message": "Large",
+    "description": "Option of settings_text_size."
   },
   "settings_panel_title": {
     "message": "Panel options",
@@ -2951,9 +2955,105 @@
     "message": "Help",
     "description": "Settings section: how Notelet works."
   },
-  "markdown_toggle": {
-    "message": "Formatting",
-    "description": "Small button beside the keyboard hint of the note composer and editor: shows or hides the cheat sheet of the formatting (Markdown) notes understand."
+  "format_toolbar_label": {
+    "message": "Format text",
+    "description": "Name of the row of formatting buttons above a note's text field (read by screen readers). Not the same as markdown_toggle, the cheat sheet button."
+  },
+  "format_bold": {
+    "message": "Bold",
+    "description": "Formatting button: makes the selected text bold (adds ** around it)."
+  },
+  "format_italic": {
+    "message": "Italic",
+    "description": "Formatting button: makes the selected text italic (adds * around it)."
+  },
+  "format_bullets": {
+    "message": "Bulleted list",
+    "description": "Formatting button: makes the selected lines a bulleted list (adds \"- \")."
+  },
+  "format_numbers": {
+    "message": "Numbered list",
+    "description": "Formatting button: makes the selected lines a numbered list (adds \"1. \", \"2. \"...)."
+  },
+  "format_heading": {
+    "message": "Heading",
+    "description": "Formatting button opening a menu of heading sizes for the selected lines (format_heading_large...)."
+  },
+  "format_heading_large": {
+    "message": "Large heading",
+    "description": "Item of the format_heading menu: the line becomes a large heading (\"# \")."
+  },
+  "format_heading_medium": {
+    "message": "Medium heading",
+    "description": "Item of the format_heading menu: the line becomes a medium heading (\"## \")."
+  },
+  "format_heading_small": {
+    "message": "Small heading",
+    "description": "Item of the format_heading menu: the line becomes a small heading (\"### \")."
+  },
+  "format_heading_none": {
+    "message": "Normal text",
+    "description": "Item of the format_heading menu: the line is no longer a heading."
+  },
+  "format_tooltip": {
+    "message": "$NAME$ ($SHORTCUT$): $EXAMPLE$",
+    "description": "Tooltip of a formatting button: its name, its keyboard shortcut, then the marks it adds around an example word (\"Bold (Ctrl+B): **text**\"). Keep the example as it is.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Bold"
+      },
+      "shortcut": {
+        "content": "$2",
+        "example": "Ctrl+B"
+      },
+      "example": {
+        "content": "$3",
+        "example": "**text**"
+      }
+    }
+  },
+  "format_tooltip_plain": {
+    "message": "$NAME$: $EXAMPLE$",
+    "description": "Tooltip of a formatting button without a shortcut (Heading): its name, then the marks it adds (\"Heading: # text\").",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Heading"
+      },
+      "example": {
+        "content": "$2",
+        "example": "# text"
+      }
+    }
+  },
+  "format_example_text": {
+    "message": "text",
+    "description": "Example word inside the marks shown in the formatting buttons' tooltips (\"**text**\"). Lowercase, one short word."
+  },
+  "format_example_item": {
+    "message": "item",
+    "description": "Example list item shown in the list buttons' tooltips (\"- item\", \"1. item\"). Lowercase, one short word."
+  },
+  "format_preview": {
+    "message": "Preview",
+    "description": "Toggle button at the end of the formatting toolbar: shows the note as it will look once added or saved, in place of the text field, until pressed again."
+  },
+  "format_help": {
+    "message": "Formatting help",
+    "description": "\"?\" button at the end of the formatting toolbar: shows or hides the list of formatting marks (Markdown) notes understand."
+  },
+  "preview_label": {
+    "message": "Preview of the note",
+    "description": "Name read by screen readers for the area showing the note's formatted text while Preview is on."
+  },
+  "preview_empty": {
+    "message": "Nothing to preview yet.",
+    "description": "Shown in the preview area when the note's text is empty."
+  },
+  "markdown_help_intro": {
+    "message": "Formatting is written with marks (Markdown), and shows once the note is added or saved. Preview shows it before.",
+    "description": "First line of the formatting cheat sheet in the note composer and editor: why marks such as ** appear in the text, and when they turn into formatting. \"Preview\" is the format_preview button."
   },
   "markdown_example_bold": {
     "message": "Bold",
@@ -3000,7 +3100,7 @@
     "description": "Help paragraph."
   },
   "help_basics_edit": {
-    "message": "Click a note or a to-do to edit it (or use its \"Edit\"). Click a to-do's checkbox to mark it done. In its editor, a note can also get a name, shown above its text.",
+    "message": "Click a note or a to-do to edit it (or use its \"Edit\"). Click a to-do's checkbox to mark it done. In its editor, a note can also get a name, shown above its text. Clicking outside the editor saves it, or closes it if nothing changed.",
     "description": "Help paragraph. \"Edit\" is button_edit."
   },
   "help_basics_fold": {
@@ -3012,12 +3112,12 @@
     "description": "Help paragraph. The quoted names are action_move_to_site and action_move_to_page."
   },
   "help_basics_copy": {
-    "message": "\"Copy\", in a note's or to-do's \"⋯\" menu, puts it on the clipboard. To copy several, press \"Select\", check them, then pick \"Copy\" in the \"⋯\" menu beside \"Delete\". To-dos are copied as a list, a \"- \" before each one and a checklist's items under its name, which most apps paste as a real list. Notes are copied as you typed them, Markdown included, unless \"Copy notes as plain text\" is checked in Settings (\"Copy and download\").",
-    "description": "Help paragraph. The quoted names are action_copy, button_select, settings_copy_plain_text and settings_copy_title. Keep \"- \" as is."
+    "message": "\"Copy to clipboard\", in a note's or to-do's \"⋯\" menu, copies it so you can paste it elsewhere. To copy several, press \"Select\", check them, then pick \"Copy to clipboard\" in the \"⋯\" menu beside \"Delete\". To-dos are copied as a list, a \"- \" before each one and a checklist's items under its name, which most apps paste as a real list. Notes are copied as you typed them, Markdown included, or as plain text if \"Format\" is \"Plain text (.txt)\" in Settings (\"Copy and download\").",
+    "description": "Help paragraph. The quoted names are action_copy, button_select, settings_format, settings_format_txt and settings_copy_title. Keep \"- \" as is."
   },
   "help_basics_download": {
-    "message": "\"Download as .txt\" and \"Download as .md\", in the same menu, save it as a file. To download several as one file, select them, then pick a format in the \"⋯\" menu beside \"Delete\". \"Download as separate files (.zip)\", in that menu, saves one file per item, together in a ZIP: .md files, or .txt files if picked in Settings (\"Copy and download\"). A .txt file holds plain text, without Markdown marks. A .md file keeps them, for apps that read Markdown, and shows done to-dos checked (\"- [x] \").",
-    "description": "Help paragraph. The quoted names are action_download_txt, action_download_md, action_download_zip and settings_copy_title. Keep \".txt\", \".md\", \"ZIP\" and \"- [x] \" as is."
+    "message": "\"Download\", in the same menu, saves it as a file, in the \"Format\" picked in Settings (\"Copy and download\"): Markdown (.md) or plain text (.txt). To download several as one file, select them, then pick \"Download as one file\" in the \"⋯\" menu beside \"Delete\". \"Download as separate files (.zip)\", in that menu, saves one file per item, together in a ZIP, in the same format. A .txt file holds plain text, without Markdown marks. A .md file keeps them, for apps that read Markdown, and shows done to-dos checked (\"- [x] \").",
+    "description": "Help paragraph. The quoted names are action_download, action_download_one_file, settings_format, settings_copy_title, settings_format_md, settings_format_txt and action_download_zip. Keep \".txt\", \".md\", \"ZIP\" and \"- [x] \" as is."
   },
   "markdown_table_label": {
     "message": "Table: $COLUMNS$",
@@ -3034,8 +3134,46 @@
     "description": "Title of a Help fold-out."
   },
   "help_markdown_text": {
-    "message": "Notes understand a little Markdown: type the marks below and the note shows the formatting once saved. Line breaks and blank lines stay as you typed them, links open in a new tab, and a backslash before a mark keeps it as typed. Tables work too: a row of column names, then a line such as | --- | --- |, then one row per line. To-dos and checklists stay plain text.",
+    "message": "Formatting is written with marks (Markdown): type the marks below, or use the buttons above the text, and the note shows the formatting once it's added or saved. Preview, at the end of the buttons, shows it before. Line breaks and blank lines stay as you typed them, links open in a new tab, and a backslash before a mark keeps it as typed. Tables work too: a row of column names, then a line such as | --- | --- |, then one row per line. To-dos and checklists stay plain text.",
     "description": "Help paragraph, followed by the Markdown cheat sheet."
+  },
+  "help_markdown_toolbar": {
+    "message": "The buttons add the marks for you, on the selected text or the word at the cursor: bold ($BOLD$), italic ($ITALIC$), bulleted list ($BULLETS$), numbered list ($NUMBERS$), and headings. Pressed again, they take the formatting off. At the end of bold or italic text, Bold or Italic moves the cursor out of it, so what you type next is plain. In a list, Enter starts the next item, and Enter on an empty item ends the list.",
+    "description": "Help paragraph about the formatting buttons and their keyboard shortcuts, in \"Formatting notes\".",
+    "placeholders": {
+      "bold": {
+        "content": "$1",
+        "example": "Ctrl+B"
+      },
+      "italic": {
+        "content": "$2",
+        "example": "Ctrl+I"
+      },
+      "bullets": {
+        "content": "$3",
+        "example": "Ctrl+Shift+8"
+      },
+      "numbers": {
+        "content": "$4",
+        "example": "Ctrl+Shift+7"
+      }
+    }
+  },
+  "help_count": {
+    "message": "Word and character count",
+    "description": "Title of a Help fold-out."
+  },
+  "help_count_text": {
+    "message": "While you write or edit a note, the count of its words and characters shows under the field. Hover a note to see its count. Everything you type counts, line breaks aside, including Markdown marks such as ** for bold or # for a heading.",
+    "description": "Help paragraph about the note length count."
+  },
+  "help_search": {
+    "message": "Searching",
+    "description": "Settings → Help entry about the search screen."
+  },
+  "help_search_text": {
+    "message": "The magnifier at the top, or the / key, opens the search. Every word typed must be found, in any order; case and accents don't matter. It looks in this page's and site's notes and to-dos at first: \"Search in\" reaches the whole site or all sites, and the checkboxes leave out notes or to-dos. A result on this page opens its tab and shows the item; one elsewhere opens its page in the current tab (Ctrl or ⌘ + click: in a new tab).",
+    "description": "Settings → Help, \"Searching\"."
   },
   "help_checklists": {
     "message": "Checklists",
@@ -3082,8 +3220,8 @@
     "description": "Help paragraph. The quoted names are scope_tab_site, site_pages_toggle and label_current."
   },
   "help_find_sites": {
-    "message": "For every site at once, \"Manage by site\" here in Settings lists each site with notes or to-dos. Its \"⋯\" menu can also download everything a site holds as a ZIP: one file per note or to-do, in a \"notes\" and a \"todos\" folder, with a folder for each page.",
-    "description": "Help paragraph. \"Manage by site\" is button_manage_sites. Keep \"ZIP\", \"notes\" and \"todos\" as is (they are folder names)."
+    "message": "For every site at once, \"Manage by site\" here in Settings lists each site with notes or to-dos. Its \"⋯\" menu can also download everything a site holds: \"Download as one file\", a heading for each page, or \"Download as separate files (.zip)\", one file per note or to-do in a \"notes\" and a \"todos\" folder, with a folder for each page. To download every site at once, use the same two buttons under \"Copy and download\".",
+    "description": "Help paragraph. The quoted names are site_menu_download_file and site_menu_download_zip (without their count), and settings_copy_title. Keep \"notes\" and \"todos\" as is (folder names)."
   },
   "help_undo": {
     "message": "Deleted something by mistake?",
@@ -3173,6 +3311,10 @@
     "message": "Couldn't change the appearance.",
     "description": "Failed to save the Appearance option picked."
   },
+  "error_text_size": {
+    "message": "Couldn't change the text size.",
+    "description": "Failed to save the Text size option picked."
+  },
   "count_none_open": {
     "message": "none open",
     "description": "Read by screen readers after the \"To-dos\" tab when every to-do is done, or there are none (\"To-dos, none open\")."
@@ -3184,6 +3326,178 @@
   "button_settings": {
     "message": "Settings",
     "description": "Name and tooltip of the top-right button that opens Settings."
+  },
+  "button_search": {
+    "message": "Search",
+    "description": "Header button opening the search screen (magnifier icon): its name, read by screen readers."
+  },
+  "button_search_tooltip": {
+    "message": "Search ($KEY$)",
+    "description": "Tooltip of the header's search button, with its keyboard shortcut (the slash key).",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "/"
+      }
+    }
+  },
+  "search_title": {
+    "message": "Search",
+    "description": "Heading of the search screen."
+  },
+  "search_field_label": {
+    "message": "Find in notes and to-dos",
+    "description": "Visible label of the search screen's text field, when both the Notes and To-dos checkboxes are checked."
+  },
+  "search_field_label_notes": {
+    "message": "Find in notes",
+    "description": "Visible label of the search screen's text field, when only the Notes checkbox is checked."
+  },
+  "search_field_label_todos": {
+    "message": "Find in to-dos",
+    "description": "Visible label of the search screen's text field, when only the To-dos checkbox is checked."
+  },
+  "search_field_label_none": {
+    "message": "Pick notes, to-dos or both",
+    "description": "Visible label of the search screen's text field, when neither the Notes nor the To-dos checkbox is checked."
+  },
+  "search_kind_notes": {
+    "message": "Notes",
+    "description": "Search screen checkbox: include notes in the results."
+  },
+  "search_kind_todos": {
+    "message": "To-dos",
+    "description": "Search screen checkbox: include to-dos and checklists in the results."
+  },
+  "search_kinds_label": {
+    "message": "Look in",
+    "description": "Name of the search screen's group of two checkboxes (Notes, To-dos), read by screen readers."
+  },
+  "search_reach_label": {
+    "message": "Search in",
+    "description": "Visible label of the search screen's dropdown: how far the search reaches (search_reach_here...)."
+  },
+  "search_reach_here": {
+    "message": "This page and site",
+    "description": "Search reach (default): the notes and to-dos of the active tab's page and of its site, as the panel's two tabs show them."
+  },
+  "search_reach_site": {
+    "message": "This whole site",
+    "description": "Search reach: the site's notes and to-dos, and those of every one of its pages."
+  },
+  "search_reach_all": {
+    "message": "All sites",
+    "description": "Search reach: every note and to-do, on every site."
+  },
+  "search_prompt": {
+    "message": "Type a word or two to find notes and to-dos.",
+    "description": "Search screen, before anything is typed."
+  },
+  "search_none": {
+    "message": "No matches.",
+    "description": "Search screen, when nothing holds every word typed."
+  },
+  "search_wider_site": {
+    "message": "Search the whole site",
+    "description": "Button under \"No matches.\": searches again on the whole site (search_reach_site)."
+  },
+  "search_wider_all": {
+    "message": "Search all sites",
+    "description": "Button under \"No matches.\": searches again on every site (search_reach_all)."
+  },
+  "count_results_one": {
+    "message": "$NUMBER$ result",
+    "description": "Number of search results, also announced to screen readers once typing pauses. $COUNT$ chooses the form and isn't shown.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      },
+      "number": {
+        "content": "$2",
+        "example": "1"
+      }
+    }
+  },
+  "count_results_other": {
+    "message": "$NUMBER$ results",
+    "description": "Number of search results, also announced to screen readers once typing pauses. $COUNT$ chooses the form and isn't shown.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "120"
+      },
+      "number": {
+        "content": "$2",
+        "example": "120"
+      }
+    }
+  },
+  "search_group_page": {
+    "message": "This page",
+    "description": "Search results heading: those of the active tab's page."
+  },
+  "search_group_site": {
+    "message": "This site",
+    "description": "Search results heading: those kept for the active tab's whole site."
+  },
+  "search_group_other_site": {
+    "message": "Site · $SITE$",
+    "description": "Search results heading: those kept for another site as a whole (not one of its pages).",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "search_result_note": {
+    "message": "Note",
+    "description": "Kind of a search result."
+  },
+  "search_result_todo": {
+    "message": "To-do",
+    "description": "Kind of a search result."
+  },
+  "search_result_checklist": {
+    "message": "Checklist",
+    "description": "Kind of a search result."
+  },
+  "search_result_meta": {
+    "message": "$KIND$ · $AGE$",
+    "description": "Under a search result's title: its kind, then when it was last edited (\"Note · 2 days ago\").",
+    "placeholders": {
+      "kind": {
+        "content": "$1",
+        "example": "Note"
+      },
+      "age": {
+        "content": "$2",
+        "example": "2 days ago"
+      }
+    }
+  },
+  "search_result_meta_done": {
+    "message": "$KIND$ · Done · $AGE$",
+    "description": "Under a done to-do's or checklist's search result: its kind, that it's done, then when it was last edited.",
+    "placeholders": {
+      "kind": {
+        "content": "$1",
+        "example": "Checklist"
+      },
+      "age": {
+        "content": "$2",
+        "example": "2 days ago"
+      }
+    }
+  },
+  "search_more": {
+    "message": "Show more",
+    "description": "Button under the search results: shows the next ones."
+  },
+  "error_search_load": {
+    "message": "Couldn't load the notes and to-dos to search.",
+    "description": "Toast when the search screen can't read the stored notes."
   },
   "error_load_notes": {
     "message": "Couldn't load your notes.",
@@ -3200,5 +3514,13 @@
   "key_alt": {
     "message": "Alt",
     "description": "The Alt key's label as printed on keyboards in this language, in shortcut hints. Not used on macOS (⌥)."
+  },
+  "file_label_notes": {
+    "message": "Notes",
+    "description": "Label above a page's notes, inside a downloaded file holding a whole site or every site (\"Download as one file\")."
+  },
+  "file_label_todos": {
+    "message": "To-dos",
+    "description": "Label above a page's to-dos, inside a downloaded file holding a whole site or every site (\"Download as one file\")."
   }
 }

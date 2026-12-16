@@ -12,9 +12,11 @@ interface ISettings {
   sitesOrder: SitesOrder;
   // "Appearance": follow the device, or always light or dark.
   theme: ThemeName;
-  // "Copy notes as plain text": Copy leaves out their Markdown marks (see lib/plain-text.ts).
-  copyPlainText: boolean;
-  // "Files in a ZIP download": the format of each file in "Download as separate files (.zip)".
+  // "Text size": the notes' and to-dos' text, smaller or larger (see lib/text-size.ts).
+  textSize: TextSize;
+  // "Format": of every download, and of notes copied to the clipboard (.txt: without their
+  // Markdown marks, see lib/plain-text.ts). Stored under its 1.1.0 name, when it was only the
+  // ZIPs' format, so the choice made then carries over.
   zipFormat: TextFormat;
 }
 
@@ -24,7 +26,7 @@ type SettingName = keyof ISettings;
 const SETTINGS_AREA: StorageAreaName = 'local';
 // Each setting is its own storage item (`settings:storageArea`...)
 const KEY_PREFIX = 'settings:';
-const DEFAULTS: ISettings = { storageArea: 'local', doneExpanded: false, contentKind: 'notes', sitesOrder: 'recent', theme: 'system', copyPlainText: false, zipFormat: 'md' };
+const DEFAULTS: ISettings = { storageArea: 'local', doneExpanded: false, contentKind: 'notes', sitesOrder: 'recent', theme: 'system', textSize: 'default', zipFormat: 'md' };
 const NAMES = Object.keys(DEFAULTS) as SettingName[];
 
 // What each setting may hold: anything else stored (a hand edit, an older version) is ignored.
@@ -34,7 +36,7 @@ const VALID: { [N in SettingName]: (value: unknown) => value is ISettings[N] } =
   contentKind: (value): value is ScopeContentKind => value === 'notes' || value === 'todos',
   sitesOrder: (value): value is SitesOrder => value === 'recent' || value === 'oldest' || value === 'az' || value === 'za',
   theme: (value): value is ThemeName => value === 'system' || value === 'light' || value === 'dark',
-  copyPlainText: (value): value is boolean => typeof value === 'boolean',
+  textSize: (value): value is TextSize => value === 'small' || value === 'default' || value === 'large',
   zipFormat: (value): value is TextFormat => value === 'md' || value === 'txt',
 };
 
@@ -72,21 +74,22 @@ export class SettingsService extends Service<SettingsService> {
     return this._settings.theme;
   }
 
-  public get copyPlainText(): boolean {
-    return this._settings.copyPlainText;
+  public get textSize(): TextSize {
+    return this._settings.textSize;
   }
 
-  public get zipFormat(): TextFormat {
+  public get format(): TextFormat {
     return this._settings.zipFormat;
   }
 
   public async init(): Promise<void> {
-    const stored = await chromeApiService.storageGet(SETTINGS_AREA, NAMES.map(storageKey));
+    const stored = await chromeApiService.storageGet(SETTINGS_AREA, [...NAMES.map(storageKey), OLD_COPY_PLAIN_TEXT]);
     const settings = { ...DEFAULTS };
     for (const name of NAMES) {
       const value = valid(name, stored[storageKey(name)]);
       if (value !== undefined) assign(settings, name, value);
     }
+    if (OLD_COPY_PLAIN_TEXT in stored) await migrateCopyPlainText(stored[OLD_COPY_PLAIN_TEXT] === true, settings);
     this._settings = settings;
     this._loaded = true;
     this.registerCleanup(() => { this._loaded = false; });
@@ -124,12 +127,12 @@ export class SettingsService extends Service<SettingsService> {
     return this.save('theme', theme);
   }
 
-  public setCopyPlainText(copyPlainText: boolean): Promise<void> {
-    return this.save('copyPlainText', copyPlainText);
+  public setTextSize(textSize: TextSize): Promise<void> {
+    return this.save('textSize', textSize);
   }
 
-  public setZipFormat(zipFormat: TextFormat): Promise<void> {
-    return this.save('zipFormat', zipFormat);
+  public setFormat(format: TextFormat): Promise<void> {
+    return this.save('zipFormat', format);
   }
 
   private save<N extends SettingName>(name: N, value: ISettings[N]): Promise<void> {
@@ -149,6 +152,23 @@ export class SettingsService extends Service<SettingsService> {
     this._settings = settings;
     if (changed.includes('storageArea')) AppEventBus.emit('storage-area-changed', { area: settings.storageArea });
     AppEventBus.emit('settings-changed');
+  }
+}
+
+// 1.1.0's "Copy notes as plain text", replaced by "Format" in 1.2.0.
+const OLD_COPY_PLAIN_TEXT = `${KEY_PREFIX}copyPlainText`;
+
+// Checked, it becomes Format .txt, so notes are still copied as plain text; then it's removed. A
+// failed write leaves it stored: it's tried again on the next start.
+async function migrateCopyPlainText(checked: boolean, settings: ISettings): Promise<void> {
+  try {
+    if (checked) {
+      await chromeApiService.storageSet(SETTINGS_AREA, { [storageKey('zipFormat')]: 'txt' });
+      settings.zipFormat = 'txt';
+    }
+    await chromeApiService.storageRemove(SETTINGS_AREA, [OLD_COPY_PLAIN_TEXT]);
+  } catch {
+    // Kept for the next start.
   }
 }
 

@@ -25,14 +25,14 @@ export interface ISelectionBarConfig {
   onMove: () => void;
   // Copies them to the clipboard; selecting goes on (Copy then Delete is a cut).
   onCopy: () => void;
-  // Downloads them as one file, as .txt or .md; selecting goes on.
-  onDownload: (format: 'txt' | 'md') => void;
+  // Downloads them as one file, in the Format setting; selecting goes on.
+  onDownload: () => void;
   // Downloads them as a ZIP holding one file each; selecting goes on.
   onDownloadZip: () => void;
   onCancel: () => void;
 }
 
-type SelectionAction = 'copy' | 'download-txt' | 'download-md' | 'download-zip' | 'mark-done' | 'move';
+type SelectionAction = 'copy' | 'download' | 'download-zip' | 'mark-done' | 'move';
 
 interface ISelectionBarView {
   count: string;
@@ -50,7 +50,7 @@ const templateFn = ({ count, moreLabel, moveBlockedHint, actions }: ISelectionBa
 /**
  * What a list's footer shows while items are being selected: how many, and what to do with them.
  * Always the same three buttons, in the order of a site's in "Manage by site": a "⋯" menu with
- * the other actions (Copy, Download as .txt/.md/separate files (.zip), Mark as done for to-dos,
+ * the other actions (Copy to clipboard, Download as one file, Download as separate files (.zip), Mark as done for to-dos,
  * Move to the tab's other scope, in the items' menu order), Delete, and Cancel. The list keeps it while selecting and hands it each new count through update(),
  * which patches it in place: the focus stays on the checkbox that was just toggled.
  * The menu is an a11y-elements overlay, which moves itself to <body>: the bar removes it before
@@ -70,8 +70,7 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
         moveBlockedHint: bar.moveBlockedHint,
         actions: [
           { value: 'copy', label: translate('action_copy') },
-          { value: 'download-txt', label: translate('action_download_txt') },
-          { value: 'download-md', label: translate('action_download_md') },
+          { value: 'download', label: translate('action_download_one_file') },
           { value: 'download-zip', label: translate('action_download_zip') },
           ...(bar.onDone ? [{ value: 'mark-done' as const, label: translate('button_mark_done') }] : []),
           { value: 'move', label: translate(bar.target === 'site' ? 'action_move_to_site' : 'action_move_to_page') },
@@ -123,8 +122,7 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
   private onAction(action: SelectionAction): void {
     switch (action) {
       case 'copy': this._bar.onCopy(); break;
-      case 'download-txt': this._bar.onDownload('txt'); break;
-      case 'download-md': this._bar.onDownload('md'); break;
+      case 'download': this._bar.onDownload(); break;
       case 'download-zip': this._bar.onDownloadZip(); break;
       case 'mark-done': this._bar.onDone?.(); break;
       case 'move': this._bar.onMove(); break;

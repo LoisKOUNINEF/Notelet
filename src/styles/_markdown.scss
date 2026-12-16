@@ -116,30 +116,13 @@
   height: 1lh;
 }
 
-// "Formatting", beside the note composer's and editor's keyboard hint: a small text button showing
-// the cheat sheet.
-.markdown-toggle {
-  padding: 0;
-  border: 0;
-  background: none;
+// The cheat sheet's first line, in the note composer and editor: how formatting works at all.
+.markdown-help__intro {
+  margin: 0 0 var(--space-2);
   color: var(--color-text-muted);
-  font: inherit;
   font-size: 0.75rem;
-  text-decoration: underline dotted;
-  text-underline-offset: 2px;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    color: var(--color-text);
-  }
-
-  &:disabled {
-    color: var(--color-text-disabled);
-    cursor: not-allowed;
-  }
 }
 
-// The cheat sheet: what to type, beside how it shows.
 .markdown-help {
   display: grid;
   gap: var(--space-1);

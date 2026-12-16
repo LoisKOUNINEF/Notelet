@@ -5,18 +5,24 @@ import {
   nutinIf,
   translate,
 } from '../../../core/index.js';
+import { announce } from 'a11y-elements/core';
 import { runAction } from '../../lib/actions.js';
+import { revealDoneGroup } from '../../lib/done-group.js';
 import { failureMessage } from '../../lib/errors.js';
-import { applyRequestedFocus, renderKeepingFocus, requestFocus } from '../../lib/focus.js';
+import { applyRequestedFocus, byData, flashItem, renderKeepingFocus, requestFocus } from '../../lib/focus.js';
+import { shortPath } from '../../lib/labels.js';
 import { removeOverlays } from '../../lib/overlays.js';
-import { isSitePageKey, storageKey } from '../../lib/scope-keys.js';
+import { homeOf, hostOf, isSitePageKey, pageLabelOf, storageKey } from '../../lib/scope-keys.js';
+import type { ISearchEntry } from '../../lib/search.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';
+import { chromeApiService } from '../../services/chrome-api/chrome-api.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { scopeStoreService, type ScopedContent } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component.js';
 import { PageUnavailableComponent } from '../page-unavailable/page-unavailable.component.js';
 import { ScopePanelComponent, type IScopePanelState } from '../scope-panel/scope-panel.component.js';
+import { SEARCH_INPUT, SearchPanelComponent } from '../search-panel/search-panel.component.js';
 import {
   MANAGE_SITES_BUTTON,
   SETTINGS_TITLE,
@@ -25,18 +31,33 @@ import {
 } from '../settings-panel/settings-panel.component.js';
 import { SITE_MANAGER_TITLE, SiteManagerComponent } from '../site-manager/site-manager.component.js';
 
-// What replaces the notes when Settings is open: the settings, or their "Manage by site" page.
-type SettingsPage = 'settings' | 'sites';
+// What replaces the notes: the search, the settings, or their "Manage by site" page.
+type Screen = 'search' | 'settings' | 'sites';
 
 interface ISidebarView {
-  settingsPage: SettingsPage | null;
+  screen: Screen | null;
+  searchOpen: boolean;
+  settingsOpen: boolean;
   available: boolean;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ settingsPage, available }: ISidebarView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ screen, searchOpen, settingsOpen, available }: ISidebarView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 const SETTINGS_TOGGLE = '.sidebar__settings-toggle';
+const SEARCH_TOGGLE = '.sidebar__search-toggle';
+
+// A search result opened on another page: shown once the active tab is there and its lists are loaded.
+// Kept a while, since a navigation can go through other URLs (redirects) before it lands.
+interface IPendingReveal {
+  scope: NoteScope;
+  key: string;
+  kind: ScopeContentKind;
+  item: IScopeItem;
+  until: Timestamp;
+}
+
+const REVEAL_WAIT = 15_000;
 const SCOPES: NoteScope[] = ['page', 'site'];
 const KINDS: ScopeContentKind[] = ['notes', 'todos'];
 
@@ -57,7 +78,9 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
   // The site's pages that have notes or to-dos, for the "This site" tab.
   // Listing them reads the whole storage area, so only while that tab shows.
   private _sitePages: ISitePage[] | null = null;
-  private _settingsPage: SettingsPage | null = null;
+  private _screen: Screen | null = null;
+  private _search: SearchPanelComponent | null = null;
+  private _reveal: IPendingReveal | null = null;
   // The settings' unfolded sections: kept through "Manage by site", all folded again once Settings closes.
   private _settingsSections = new Set<SettingsSection>();
   private _panel: ScopePanelComponent | null = null;
@@ -101,15 +124,23 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
       {
         selector: 'settings-panel',
         factory: (el) => new SettingsPanelComponent(el, {
-          onManageSites: () => this.openSettings('sites', SITE_MANAGER_TITLE),
+          onManageSites: () => this.openScreen('sites', SITE_MANAGER_TITLE),
           openSections: this._settingsSections,
         }),
         keep: 'settings',
       },
       {
         selector: 'site-manager',
-        factory: (el) => new SiteManagerComponent(el, { onBack: () => this.openSettings('settings', MANAGE_SITES_BUTTON) }),
+        factory: (el) => new SiteManagerComponent(el, { onBack: () => this.openScreen('settings', MANAGE_SITES_BUTTON) }),
         keep: 'sites',
+      },
+      {
+        selector: 'search-panel',
+        factory: (el) => (this._search = new SearchPanelComponent(el, {
+          onOpen: (entry, background) => void this.openResult(entry, background),
+          onClose: () => this.openScreen(null, SEARCH_TOGGLE),
+        })),
+        keep: 'search',
       },
       { selector: 'page-unavailable', factory: (el) => new PageUnavailableComponent(el), keep: 'unavailable' },
       // Kept while shown: it re-renders itself when what it shows changed.
@@ -144,6 +175,10 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
     const state = this.panelState();
     if (state && this._panel && this.element.contains(this._panel.getElement())) this._panel.update(state);
     applyRequestedFocus(this.element);
+    // "/" opens the search (or goes back to its field), unless it's typed somewhere.
+    const onKeydown = (event: Event): void => this.onSlash(event as KeyboardEvent);
+    document.addEventListener('keydown', onKeydown);
+    this.eventListeners.push([document, 'keydown', onKeydown]);
   }
 
   private selectScope(scope: NoteScope): void {
@@ -174,20 +209,103 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
   }
 
   // @ts-ignore : function used in HTML template
-  // From any settings page back to the notes, or from the notes to the settings.
+  // From any settings page back to the notes, or from the notes (or the search) to the settings.
   private _toggleSettings(): void {
-    if (this._settingsPage) {
-      this.openSettings(null, SETTINGS_TOGGLE);
+    if (this._screen === 'settings' || this._screen === 'sites') {
+      this.openScreen(null, SETTINGS_TOGGLE);
       return;
     }
     this._settingsSections = new Set();
-    this.openSettings('settings', SETTINGS_TITLE);
+    this.openScreen('settings', SETTINGS_TITLE);
   }
 
-  private openSettings(page: SettingsPage | null, focus: string): void {
-    this._settingsPage = page;
+  // @ts-ignore : function used in HTML template
+  private _toggleSearch(): void {
+    if (this._screen === 'search') this.openScreen(null, SEARCH_TOGGLE);
+    else this.openSearch();
+  }
+
+  private openSearch(): void {
+    this._reveal = null;
+    this.openScreen('search', SEARCH_INPUT);
+  }
+
+  private openScreen(screen: Screen | null, focus: string): void {
+    this._screen = screen;
     requestFocus(focus);
     this.refresh();
+  }
+
+  private onSlash(event: KeyboardEvent): void {
+    if (event.key !== '/' || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    const target = event.target as Element | null;
+    if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"]')) return;
+    event.preventDefault();
+    if (this._screen === 'search') this._search?.focusField();
+    else this.openSearch();
+  }
+
+  /**
+   * A search result: on this page or site, its tab is shown and the item focused. Elsewhere, its
+   * page opens in this tab and the item is shown once the panel follows (see revealPending); in
+   * the background (Ctrl/⌘+click), a new tab behind this one, the search staying open.
+   */
+  private async openResult({ kind, item }: ISearchEntry, background: boolean): Promise<void> {
+    const url = item.scope === 'site' ? homeOf(item.key) : item.key;
+    if (background) {
+      const opened = await runAction(translate('error_open_page'), async () => {
+        await chromeApiService.openInBackgroundTab(url);
+        return true;
+      });
+      if (opened) announce(translate('announce_opened_new_tab', shortPath(item.scope === 'site' ? item.key : `${hostOf(item.key) ?? ''}${pageLabelOf(item.key)}`)));
+      return;
+    }
+    if (this._keys && this._keys[item.scope] === item.key) {
+      this._reveal = null;
+      await this.reveal(item.scope, kind, item);
+      return;
+    }
+    this._reveal = { scope: item.scope, key: item.key, kind, item, until: Date.now() + REVEAL_WAIT };
+    this.openScreen(null, SEARCH_TOGGLE);
+    const opened = await runAction(translate('error_open_page'), async () => {
+      await chromeApiService.openInActiveTab(url);
+      return true;
+    });
+    if (!opened) this._reveal = null;
+  }
+
+  // The item's tab, and the focus on it (its Edit button, else what it has), briefly highlighted.
+  private async reveal(scope: NoteScope, kind: ScopeContentKind, item: IScopeItem): Promise<void> {
+    const todo = kind === 'todos' ? (item as ITodo) : null;
+    if (todo?.done) await revealDoneGroup();
+    if (this.isDestroyed) return;
+    const card = byData(kind === 'notes' ? 'note-id' : 'todo-id', item.id);
+    const controls = kind === 'notes'
+      ? ['.note-item__edit', '.note-item__handle']
+      : todo?.done ? ['.todo-item__undone', '.todo-item__handle'] : ['.todo-item__edit', '.todo-item__handle'];
+    this._scope = scope;
+    if (this._kind !== kind) {
+      this._kind = kind;
+      void runAction(translate('error_save_setting'), () => settingsService.setContentKind(kind));
+    }
+    this._screen = null;
+    requestFocus(...controls.map((control) => `${card} ${control}`), `#kind-tab-${kind}`);
+    this.refresh();
+    if (this._sitePages === null && scope === 'site') void this.loadSitePages();
+    flashItem(card);
+  }
+
+  // Once the active tab's lists are loaded: the result opened there, if it's that page or site.
+  private revealPending(): void {
+    const pending = this._reveal;
+    if (!pending || !this._keys) return;
+    if (Date.now() > pending.until) {
+      this._reveal = null;
+      return;
+    }
+    if (this._keys[pending.scope] !== pending.key) return;
+    this._reveal = null;
+    void this.reveal(pending.scope, pending.kind, pending.item);
   }
 
   private async load(): Promise<void> {
@@ -208,6 +326,7 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
     this._content = content;
     this._pageLoading = false;
     this.refresh();
+    this.revealPending();
   }
 
   // Only on the "This site" tab: it reads every note and to-do of the storage area.
@@ -244,11 +363,17 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
     if (!(active instanceof HTMLElement) || !this.element.contains(active)) return null;
     if (active.matches('[role="tab"][id]')) return `#${active.id}`;
     if (active.matches(SETTINGS_TOGGLE)) return SETTINGS_TOGGLE;
+    if (active.matches(SEARCH_TOGGLE)) return SEARCH_TOGGLE;
     return null;
   }
 
   private view(): ISidebarView {
-    return { settingsPage: this._settingsPage, available: this._keys !== null };
+    return {
+      screen: this._screen,
+      searchOpen: this._screen === 'search',
+      settingsOpen: this._screen === 'settings' || this._screen === 'sites',
+      available: this._keys !== null,
+    };
   }
 
   // What the scope panel shows; null on a page that can't have notes.

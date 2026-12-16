@@ -142,7 +142,7 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
   }
 
   protected zipFile(todos: ITodo[]): ITextFile {
-    return todosZip(todos, settingsService.zipFormat);
+    return todosZip(todos, settingsService.format);
   }
 
   // Done to-dos cannot be reordered.

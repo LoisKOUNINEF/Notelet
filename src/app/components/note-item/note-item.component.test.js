@@ -1,9 +1,10 @@
+import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
 import { formatTimeAgo } from '#root/dist/src/app/lib/pipes.js';
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
-import { KEYS, keydown, settle, startPanel } from '../../testing/panel.js';
+import { KEYS, keydown, mouseClick, settle, startPanel } from '../../testing/panel.js';
 
 // A note's item in the page.
 const item = (note) => $(`[data-note-id="${note.id}"]`);
@@ -78,6 +79,53 @@ describe('NoteItemComponent', () => {
     expect(item(notes[0]).querySelector('.note-item__text').textContent).toBe('First, revised');
     expect(item(notes[0]).querySelector('.note-item__meta').textContent).toContain('Edited');
     expect(document.activeElement).toBe(item(notes[0]).querySelector('.note-item__edit'));
+  });
+
+  it('saves an edit on a click outside it, the focus left where the click put it', async () => {
+    item(notes[0]).querySelector('.note-item__edit').click();
+    item(notes[0]).querySelector('.note-editor__input').value = 'First, revised';
+    const composer = $('.note-composer__input');
+    mouseClick(composer);
+    composer.focus();
+    await settle();
+
+    expect((await stored()).page.notes.find((n) => n.id === notes[0].id).text).toBe('First, revised');
+    expect(item(notes[0]).querySelector('.note-editor')).toBeFalsy();
+    expect(document.activeElement).toBe(composer);
+  });
+
+  it('closes an unchanged edit on a click outside it, and leaves an empty one open', async () => {
+    item(notes[0]).querySelector('.note-item__edit').click();
+    mouseClick(document.getElementById('app'));
+    expect(item(notes[0]).querySelector('.note-editor')).toBeFalsy();
+    expect(document.activeElement).not.toBe(item(notes[0]).querySelector('.note-item__edit'));
+
+    item(notes[0]).querySelector('.note-item__edit').click();
+    item(notes[0]).querySelector('.note-editor__input').value = '  ';
+    mouseClick(document.getElementById('app'));
+    await settle();
+    expect(item(notes[0]).querySelector('.note-editor')).toBeTruthy();
+    expect((await stored()).page.notes.find((n) => n.id === notes[0].id).text).toBe('First');
+  });
+
+  it('keeps an edit open on clicks inside it, its Heading menu included', async () => {
+    item(notes[0]).querySelector('.note-item__edit').click();
+    item(notes[0]).querySelector('.note-editor__input').value = 'First, revised';
+    mouseClick(item(notes[0]).querySelector('.note-editor__input'));
+    mouseClick(document.querySelector(`#note-${notes[0].id}-format-heading-menu [role="menuitem"]`));
+    await settle();
+    expect(item(notes[0]).querySelector('.note-editor')).toBeTruthy();
+  });
+
+  it('saves an edit when another note\'s Edit is clicked, which opens', async () => {
+    item(notes[0]).querySelector('.note-item__edit').click();
+    item(notes[0]).querySelector('.note-editor__input').value = 'First, revised';
+    mouseClick(item(notes[1]).querySelector('.note-item__edit'));
+    await settle();
+
+    expect((await stored()).page.notes.find((n) => n.id === notes[0].id).text).toBe('First, revised');
+    expect(item(notes[0]).querySelector('.note-editor')).toBeFalsy();
+    expect(item(notes[1]).querySelector('.note-editor')).toBeTruthy();
   });
 
   it('saves with Ctrl+Enter', async () => {
@@ -467,13 +515,13 @@ describe('NoteItemComponent - actions menu', () => {
     const trigger = item().querySelector('.item-menu__trigger');
     expect(trigger.getAttribute('aria-label')).toBe('More actions for: Plain');
     expect(menu().getAttribute('anchor')).toBe(trigger.id);
-    expect(actions()).toEqual(['Copy', 'Download as .txt', 'Download as .md', 'Move to this site']);
+    expect(actions()).toEqual(['Copy to clipboard', 'Download', 'Move to this site']);
   });
 
   it('removes its menu with the note, and with edit mode', async () => {
     item().querySelector('.note-item__edit').click();
     expect(menu()).toBeFalsy();
-    item().querySelector('.note-editor button[type="button"]').click();
+    item().querySelector('.note-editor__actions button[type="button"]').click();
     expect(menu()).toBeTruthy();
 
     await scopeStoreService.remove('notes', note);
@@ -522,7 +570,7 @@ describe('NoteItemComponent - copy', () => {
     await settle();
 
     expect(clipboard.texts).toEqual(['**Buy** milk\n- eggs']);
-    expect(panel.toasts.at(-1)).toEqual({ message: 'Note “Buy milk” copied.', type: 'success' });
+    expect(panel.toasts.at(-1)).toEqual({ message: 'Note “Buy milk” copied to the clipboard.', type: 'success' });
     // Nothing stored, nothing re-rendered.
     expect(set.callCount).toBe(0);
     set.restore();
@@ -538,11 +586,11 @@ describe('NoteItemComponent - copy', () => {
     await settle();
 
     expect(clipboard.text).toBe('Groceries\n\nMilk\nBread');
-    expect(panel.toasts.at(-1).message).toBe('Note “Groceries” copied.');
+    expect(panel.toasts.at(-1).message).toBe('Note “Groceries” copied to the clipboard.');
   });
 
-  it('leaves out the Markdown with "Copy notes as plain text" on', async () => {
-    await start({ copyPlainText: true });
+  it('leaves out the Markdown with Format .txt', async () => {
+    await start({ zipFormat: 'txt' });
     const note = await scopeStoreService.addNote('page', KEYS.page, '# Today\n**Buy** milk');
     await show();
     copy(note).click();
@@ -570,7 +618,11 @@ describe('NoteItemComponent - download', () => {
   let sidebar;
   let downloads;
 
-  const pick = (note, format) => document.getElementById(`note-${note.id}-menu`).querySelector(`[data-action="download-${format}"]`).click();
+  // "Download", with Format set first.
+  const pick = async (note, format) => {
+    await settingsService.setFormat(format);
+    document.getElementById(`note-${note.id}-menu`).querySelector('[data-action="download"]').click();
+  };
   const start = async (settings) => {
     panel = await startPanel({ settings });
     downloads = installFakeDownloads();
@@ -593,7 +645,8 @@ describe('NoteItemComponent - download', () => {
     await scopeStoreService.update('notes', note, { name: 'Groceries' });
     await show();
     const set = spyOn(panel.fake.storage.local, 'set');
-    pick(note, 'md');
+    // Format .md, the default: nothing to set first.
+    document.getElementById(`note-${note.id}-menu`).querySelector('[data-action="download"]').click();
     await settle();
 
     expect(await downloads.files()).toEqual([{ name: 'Groceries.md', type: 'text/markdown;charset=utf-8', text: '# Groceries\n\n## Aisle 1\n\nMilk\\\nBread\n' }]);
@@ -603,11 +656,11 @@ describe('NoteItemComponent - download', () => {
     set.restore();
   });
 
-  it('downloads a note as .txt without its Markdown, whatever "Copy notes as plain text" says', async () => {
-    await start({ copyPlainText: false });
+  it('downloads a note as .txt without its Markdown, with Format .txt', async () => {
+    await start();
     const note = await scopeStoreService.addNote('page', KEYS.page, '**Buy** milk: now\n- eggs');
     await show();
-    pick(note, 'txt');
+    await pick(note, 'txt');
     await settle();
 
     expect(await downloads.files()).toEqual([{ name: 'Buy milk now.txt', type: 'text/plain;charset=utf-8', text: 'Buy milk: now\n- eggs\n' }]);
@@ -619,7 +672,7 @@ describe('NoteItemComponent - download', () => {
     const note = await scopeStoreService.addNote('page', KEYS.page, 'Plain');
     await show();
     downloads.failNext = new Error('Out of memory.');
-    pick(note, 'txt');
+    await pick(note, 'txt');
     await settle();
 
     expect(await downloads.files()).toEqual([]);
@@ -893,5 +946,63 @@ describe('NoteItemComponent - folding', () => {
     expect(panel.toasts.at(-1).message).toBe('Couldn\'t update note “Ideas”. Quota exceeded.');
     expect(toggle(named).getAttribute('aria-expanded')).toBe('true');
     expect(item(named).querySelector('.note-item__text')).toBeTruthy();
+  });
+});
+
+describe('NoteItemComponent - length tooltip', () => {
+  let panel;
+  let sidebar;
+  let note;
+
+  const item = () => $(`[data-note-id="${note.id}"]`);
+  const tooltips = () => [...document.querySelectorAll('a11y-tooltip')].filter((tip) => tip.getAttribute('anchor') === `note-${note.id}-content`);
+
+  beforeEach(async () => {
+    panel = await startPanel();
+    note = await scopeStoreService.addNote('page', KEYS.page, 'Trip to **Rome**\nand back');
+    sidebar = new SidebarComponent('#app');
+    sidebar.render();
+    await settle();
+  });
+
+  afterEach(async () => {
+    sidebar.destroy();
+    await panel.stop();
+  });
+
+  it('shows the note\'s length on hovering its text, after a delay', () => {
+    expect(tooltips().length).toBe(1);
+    const [tip] = tooltips();
+    expect(tip.textContent.trim()).toBe('5 words · 24 characters');
+    expect(tip.getAttribute('placement')).toBe('top-start');
+    expect(tip.getAttribute('show-delay')).toBe('600');
+    expect(document.getElementById(`note-${note.id}-content`).closest('.note-item')).toBe(item());
+  });
+
+  it('has none while editing, and one again once the edit is over', () => {
+    item().querySelector('.note-item__edit').click();
+    expect(tooltips().length).toBe(0);
+    item().querySelector('.note-editor__actions button[type="button"]').click();
+    expect(tooltips().length).toBe(1);
+  });
+
+  it('follows an edit of the text', async () => {
+    await scopeStoreService.update('notes', note, { text: 'Rome' });
+    await settle();
+    expect(tooltips().length).toBe(1);
+    expect(tooltips()[0].textContent.trim()).toBe('1 word · 4 characters');
+  });
+
+  it('has none while the list is selecting', async () => {
+    $('.note-list__select').click();
+    await settle();
+    expect(item().querySelector('.note-item__select-box')).toBeTruthy();
+    expect(tooltips().length).toBe(0);
+  });
+
+  it('goes away with its note', async () => {
+    await scopeStoreService.remove('notes', note);
+    await settle();
+    expect(tooltips().length).toBe(0);
   });
 });

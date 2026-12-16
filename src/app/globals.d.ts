@@ -10,6 +10,9 @@ declare type StorageAreaName = 'local' | 'sync';
 // The panel's colours: the device's light/dark setting, or always light or dark (see lib/theme.ts).
 declare type ThemeName = 'system' | 'light' | 'dark';
 
+// The size of the notes' and to-dos' text in the panel (see lib/text-size.ts).
+declare type TextSize = 'small' | 'default' | 'large';
+
 // The browser the extension runs in (see ChromeApiService.browser()).
 declare type BrowserName = 'chrome' | 'firefox';
 
@@ -113,6 +116,9 @@ declare namespace Nutin {
     'storage-area-changed': { area: StorageAreaName };
     // Any setting saved, here or in another window (see services/settings).
     'settings-changed': undefined;
+    // The text size applied to the page changed (see lib/text-size.ts): what's measured from the
+    // text (fold arrows, wide tables) is measured again.
+    'text-size-changed': undefined;
     // Once a minute (services/clock): relative times refresh themselves.
     'minute-tick': undefined;
   }

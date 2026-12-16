@@ -70,21 +70,16 @@
       </button>
     </h3>
     <div class="settings-panel__section-body" id="settings-section-copy" ${open.copy ? '' : raw('hidden')}>
-      <div class="settings-panel__check">
-        <a11y-checkbox label="${translate('settings_copy_plain_text')}">
-          <input type="checkbox" tabindex="0" name="copy-plain-text" aria-describedby="settings-copy-plain-text-hint" ${copyPlainText ? raw('checked') : ''} data-event="change:_setCopyPlainText:@checked">
-        </a11y-checkbox>
-        <p class="settings-panel__option-hint" id="settings-copy-plain-text-hint">${translate('settings_copy_plain_text_hint')}</p>
-      </div>
-      <p class="settings-panel__color-text-font-regular" id="settings-zip-format-label">${translate('settings_zip_format')}</p>
-      <a11y-radio-group class="settings-panel__group" aria-labelledby="settings-zip-format-label" aria-describedby="settings-zip-format-hint">
-        ${nutinFor(zipFormats, (format) => html`
+      <p class="settings-panel__color-text-font-regular" id="settings-format-label">${translate('settings_format')}</p>
+      <a11y-radio-group class="settings-panel__group" aria-labelledby="settings-format-label" aria-describedby="settings-format-hint">
+        ${nutinFor(formats, (format) => html`
         <label class="settings-panel__option">
-          <input type="radio" tabindex="0" name="zip-format" value="${format.value}" ${format.checked ? raw('checked') : ''} data-event="change:_setZipFormat:@value">
+          <input type="radio" tabindex="0" name="format" value="${format.value}" ${format.checked ? raw('checked') : ''} data-event="change:_setFormat:@value">
           <span class="settings-panel__option-label">${format.label}</span>
         </label>`)}
       </a11y-radio-group>
-      <p class="settings-panel__option-hint" id="settings-zip-format-hint">${translate('settings_zip_format_hint')}</p>
+      <p class="settings-panel__option-hint" id="settings-format-hint">${translate('settings_format_hint')}</p>
+      <div data-component="download-data"></div>
     </div>
   </div>
 
@@ -96,11 +91,20 @@
       </button>
     </h3>
     <div class="settings-panel__section-body" id="settings-section-appearance" ${open.appearance ? '' : raw('hidden')}>
-      <a11y-radio-group class="settings-panel__group" aria-label="${translate('settings_appearance_title')}">
-        ${themes.map((theme) => html`
+      <p class="settings-panel__color-text-font-regular" id="settings-theme-label">${translate('settings_theme')}</p>
+      <a11y-radio-group class="settings-panel__group" aria-labelledby="settings-theme-label">
+        ${nutinFor(themes, (theme) => html`
         <label class="settings-panel__option">
           <input type="radio" tabindex="0" name="theme" value="${theme.value}" ${theme.checked ? raw('checked') : ''} data-event="change:_setTheme:@value">
           <span class="settings-panel__option-label">${theme.label}</span>
+        </label>`)}
+      </a11y-radio-group>
+      <p class="settings-panel__color-text-font-regular" id="settings-text-size-label">${translate('settings_text_size')}</p>
+      <a11y-radio-group class="settings-panel__group" aria-labelledby="settings-text-size-label">
+        ${nutinFor(textSizes, (size) => html`
+        <label class="settings-panel__option">
+          <input type="radio" tabindex="0" name="text-size" value="${size.value}" ${size.checked ? raw('checked') : ''} data-event="change:_setTextSize:@value">
+          <span class="settings-panel__option-label">${size.label}</span>
         </label>`)}
       </a11y-radio-group>
     </div>
@@ -154,7 +158,16 @@
         <details class="settings-panel__subsection">
           <summary>${translate('help_markdown')}</summary>
           <p>${translate('help_markdown_text')}</p>
+          <p>${translate('help_markdown_toolbar', formatShortcut('bold'), formatShortcut('italic'), formatShortcut('bullets'), formatShortcut('numbers'))}</p>
           ${markdownCheatSheet()}
+        </details>
+        <details class="settings-panel__subsection">
+          <summary>${translate('help_count')}</summary>
+          <p>${translate('help_count_text')}</p>
+        </details>
+        <details class="settings-panel__subsection">
+          <summary>${translate('help_search')}</summary>
+          <p>${translate('help_search_text')}</p>
         </details>
         <details class="settings-panel__subsection">
           <summary>${translate('help_checklists')}</summary>

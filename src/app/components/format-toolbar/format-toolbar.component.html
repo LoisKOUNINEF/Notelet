@@ -1,0 +1,16 @@
+<a11y-toolbar class="format-toolbar__bar" aria-label="${translate('format_toolbar_label')}" aria-controls="${fieldId}">
+  ${nutinFor(buttons, (button) => html`<button class="button button--small button--icon format-toolbar__button format-toolbar__format" id="${id}-${button.action}" type="button" aria-label="${button.label}" data-action="${button.action}" data-event="click:_format:@dataset:action">${button.icon}</button>`)}
+  <button class="button button--small button--icon format-toolbar__button format-toolbar__format" id="${id}-heading" type="button" aria-label="${translate('format_heading')}">${icons.heading}</button>
+  <button class="button button--small button--icon format-toolbar__button format-toolbar__preview" id="${id}-preview" type="button" aria-label="${translate('format_preview')}" aria-pressed="false" aria-controls="${id}-preview-text" data-event="click:_togglePreview">${icons.preview}</button>
+  <button class="button button--small button--icon format-toolbar__button format-toolbar__help" id="${id}-help" type="button" aria-label="${translate('format_help')}" aria-expanded="false" aria-controls="${helpId}" data-event="click:_toggleHelp">${icons.help}</button>
+</a11y-toolbar>
+<div id="${id}-preview-text" role="region" aria-label="${translate('preview_label')}" hidden data-component="preview"></div>
+<div class="format-toolbar__overlays">
+  ${nutinFor(buttons, (button) => html`<a11y-tooltip anchor="${id}-${button.action}" placement="top" show-delay="400">${button.tooltip}</a11y-tooltip>`)}
+  <a11y-tooltip anchor="${id}-heading" placement="top" show-delay="400">${headingTooltip}</a11y-tooltip>
+  <a11y-tooltip anchor="${id}-preview" placement="top" show-delay="400">${translate('format_preview')}</a11y-tooltip>
+  <a11y-tooltip anchor="${id}-help" placement="top" show-delay="400">${translate('format_help')}</a11y-tooltip>
+  <a11y-dropdown id="${id}-heading-menu" anchor="${id}-heading" placement="bottom-start">
+    ${nutinFor(headings, (heading) => html`<div role="menuitem" tabindex="-1" data-action="${heading.action}">${heading.label}</div>`)}
+  </a11y-dropdown>
+</div>
