@@ -332,11 +332,14 @@ declare namespace Nutin {
     "notes_list_page": [];
     "notes_list_site": [];
     "overdue_acknowledge": [];
+    "overdue_all_name": [];
     "overdue_line_site": [site: string | number];
+    "overdue_mark_all_done": [];
     "overdue_open_page": [];
     "overdue_open_site": [];
     "overdue_opt_out": [];
     "overdue_postpone": [];
+    "overdue_postpone_all": [];
     "overdue_postpone_label": [];
     "overdue_postpone_submit": [];
     "overdue_snooze_1h": [];

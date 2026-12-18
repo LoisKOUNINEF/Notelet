@@ -15,7 +15,7 @@ import { formatDue } from '../../lib/todo-due.js';
 import { inOrder } from '../../lib/unchanged.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
-import { isChecklist, settingItems } from '../../services/scope-store/scope-items.js';
+import { isChecklist, markingDone, unmarkingDone } from '../../services/scope-store/scope-items.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
 import { ItemOptionsCache, ReorderableList, SELECT_BUTTON } from '../base/reorderable-list.js';
@@ -162,23 +162,18 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
     const open = this.selectedItems().filter((todo) => !todo.done);
     if (open.length === 0) return;
     const ids = new Set(this.selectedItems().map((todo) => todo.id));
-    const unchecked = new Set(open.flatMap((todo) => (todo.items ?? []).filter((item) => !item.done).map((item) => item.id)));
     // "Done" unfolds to show them there, as for a single one.
     await revealDoneGroup();
     if (this.isDestroyed) return;
     this.stopSelecting();
-    const updated = await runAction(translate('error_mark_todos_done'), () => scopeStoreService.updateManyWith(
-      'todos', open, (current) => (isChecklist(current) ? settingItems(() => true)(current) : { done: true })
-    ), {
+    const updated = await runAction(translate('error_mark_todos_done'), () => scopeStoreService.updateManyWith('todos', open, markingDone), {
       focus: [SELECT_BUTTON, TODO_COMPOSER_INPUT],
       onError: () => this.resumeSelecting(ids, '[data-focus="selection-more"]'),
     });
     if (updated && updated.length > 0) {
       notifierService.undoable(
         plural('toast_todos_marked_done', updated.length),
-        () => scopeStoreService.updateManyWith('todos', updated, (current) => (isChecklist(current)
-          ? settingItems((item) => (unchecked.has(item.id) ? false : item.done))(current)
-          : { done: false })),
+        () => scopeStoreService.updateManyWith('todos', updated, unmarkingDone(open)),
         translate('error_update_todos'),
         'success'
       );

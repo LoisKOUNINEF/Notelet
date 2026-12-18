@@ -1,4 +1,8 @@
-<h2 class="overdue-list__title" id="overdue-list-title">${title}</h2>
+<div class="overdue-list__header">
+  <h2 class="overdue-list__title" id="overdue-list-title">${title}</h2>
+  ${nutinIf(allMenu, () => html`<span class="overdue-list__all-menu" data-component="all-menu"></span>`)}
+</div>
+${nutinIf(postponingAll, () => html`<div class="overdue-list__postpone-all" data-component="postpone-all"></div>`)}
 ${nutinFor(sections, (section) => html`
 ${nutinIf(section.heading !== null, () => html`<h3 class="overdue-list__heading" id="overdue-list-${section.when}">${section.heading}</h3>`)}
 <ul class="overdue-list__lines" aria-labelledby="${section.labelledBy}">

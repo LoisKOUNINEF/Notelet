@@ -719,6 +719,19 @@ describe('ScopeStoreService - to-dos', () => {
     expect(stored.find((t) => t.id === two.id).updatedAt).toBe(two.updatedAt);
   });
 
+  it('updates to-dos of several lists in one write', async () => {
+    const onPage = await scopeStoreService.addTodo('page', keys.page, 'On the page');
+    const onSite = await scopeStoreService.addTodo('site', keys.site, 'On the site');
+    const set = spyOn(fake.storage.local, 'set');
+
+    const updated = await scopeStoreService.updateManyWith('todos', [onPage, onSite], () => ({ done: true }));
+    expect(set.callCount).toBe(1);
+    set.restore();
+    expect(updated.map((t) => t.text).sort()).toEqual(['On the page', 'On the site']);
+    const stored = await scopeStoreService.load(keys);
+    expect([stored.page.todos[0].done, stored.site.todos[0].done]).toEqual([true, true]);
+  });
+
   it('does nothing for an empty list of to-dos', async () => {
     const set = spyOn(fake.storage.local, 'set');
     await scopeStoreService.updateManyWith('todos', [], () => ({ done: true }));

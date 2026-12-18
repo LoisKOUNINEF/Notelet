@@ -166,7 +166,7 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     return this.update('todos', todo, { due: due ?? undefined });
   }
 
-  // setDue() for several to-dos of one list, in a single write ("Postpone to…").
+  // setDue() for several to-dos, wherever they are, in a single write ("Postpone to…").
   public setDueMany(todos: ITodo[], due: string | null): Promise<ITodo[]> {
     return this.updateManyWith('todos', todos, () => ({ due: due ?? undefined }));
   }
@@ -202,20 +202,8 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
   }
 
   // Rewrites these to-dos as currently stored, wherever they are, in a single write.
-  private rewriteTodos(todos: ITodo[], rewrite: (current: ITodo) => ITodo): Promise<void> {
-    if (todos.length === 0) return Promise.resolve();
-    const keys = [...new Set(todos.map((todo) => storageKey('todos', todo.scope, todo.key)))];
-    const ids = new Set(todos.map((todo) => todo.id));
-    return this.enqueue(async () => {
-      const stored = await chromeApiService.storageGet(this.area, keys);
-      const lists: Record<string, ITodo[]> = {};
-      for (const key of keys) {
-        const items = sortItems('todos', stored[key]);
-        if (!items.some((todo) => ids.has(todo.id))) continue;
-        lists[key] = items.map((todo) => (ids.has(todo.id) ? rewrite(todo) : todo));
-      }
-      if (Object.keys(lists).length > 0) await this.writeLists(lists);
-    });
+  private async rewriteTodos(todos: ITodo[], rewrite: (current: ITodo) => ITodo): Promise<void> {
+    await this.rewriteMany('todos', todos, rewrite);
   }
 
   /**
@@ -255,38 +243,20 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     item: IScopeItemKinds[K],
     change: (current: IScopeItemKinds[K]) => ScopeItemChanges<K>
   ): Promise<IScopeItemKinds[K]> {
-    return this.replaceItem(kind, item, (current) => {
-      const now = Date.now();
-      if (kind === 'todos') return applyTodoEdit(current as ITodo, change(current), now) as IScopeItemKinds[K];
-      return { ...current, ...change(current), updatedAt: now };
-    });
+    return this.replaceItem(kind, item, (current) => applyEdit(kind, current, change(current), Date.now()));
   }
 
   /**
-   * updateWith() for several items of one list (one scope key), in a single write.
-   * Items gone meanwhile are left gone. Resolves to the updated items.
+   * updateWith() for several items, wherever they are (one list or several), in a single write.
+   * Items gone meanwhile are left gone. Resolves to the updated items, list by list.
    */
   public updateManyWith<K extends ScopeContentKind>(
     kind: K,
     items: IScopeItemKinds[K][],
     change: (current: IScopeItemKinds[K]) => ScopeItemChanges<K>
   ): Promise<IScopeItemKinds[K][]> {
-    const [first] = items;
-    if (!first) return Promise.resolve([]);
-    const ids = new Set(items.map((item) => item.id));
-    return this.enqueue(() => this.writeList(kind, first.scope, first.key, (list) => {
-      const now = Date.now();
-      const updated: IScopeItemKinds[K][] = [];
-      const next = list.map((current) => {
-        if (!ids.has(current.id)) return current;
-        const replaced = kind === 'todos'
-          ? applyTodoEdit(current as ITodo, change(current), now) as IScopeItemKinds[K]
-          : { ...current, ...change(current), updatedAt: now };
-        updated.push(replaced);
-        return replaced;
-      });
-      return { items: next, result: updated };
-    }));
+    const now = Date.now();
+    return this.rewriteMany(kind, items, (current) => applyEdit(kind, current, change(current), now));
   }
 
   // Folds or unfolds a note or a to-do.
@@ -726,6 +696,37 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     return result;
   }
 
+  /**
+   * Rewrites these items as currently stored, wherever they are (one list or several), in one
+   * read and one write. Items gone meanwhile stay gone. Resolves to the rewritten items, list by list.
+   */
+  private rewriteMany<K extends ScopeContentKind>(
+    kind: K,
+    items: IScopeItemKinds[K][],
+    rewrite: (current: IScopeItemKinds[K]) => IScopeItemKinds[K]
+  ): Promise<IScopeItemKinds[K][]> {
+    if (items.length === 0) return Promise.resolve([]);
+    const keys = [...new Set(items.map((item) => storageKey(kind, item.scope, item.key)))];
+    const ids = new Set(items.map((item) => item.id));
+    return this.enqueue(async () => {
+      const stored = await chromeApiService.storageGet(this.area, keys);
+      const rewritten: IScopeItemKinds[K][] = [];
+      const lists: Record<string, IScopeItemKinds[K][]> = {};
+      for (const key of keys) {
+        const list = sortItems(kind, stored[key]);
+        if (!list.some((item) => ids.has(item.id))) continue;
+        lists[key] = list.map((current) => {
+          if (!ids.has(current.id)) return current;
+          const next = rewrite(current);
+          rewritten.push(next);
+          return next;
+        });
+      }
+      if (Object.keys(lists).length > 0) await this.writeLists(lists);
+      return rewritten;
+    });
+  }
+
   private async writeLists(lists: Record<string, unknown[]>): Promise<void> {
     const entries = Object.entries(lists);
     const kept = entries.filter(([, items]) => items.length > 0);
@@ -746,6 +747,12 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
 }
 
 export const scopeStoreService = ScopeStoreService.getInstance();
+
+// `changes` applied to an item as an edit made at `now` (a to-do's through applyTodoEdit).
+function applyEdit<K extends ScopeContentKind>(kind: K, current: IScopeItemKinds[K], changes: ScopeItemChanges<K>, now: Timestamp): IScopeItemKinds[K] {
+  if (kind === 'todos') return applyTodoEdit(current as ITodo, changes, now) as IScopeItemKinds[K];
+  return { ...current, ...changes, updatedAt: now };
+}
 
 // A site's own list first, then its pages' by key.
 // Lists of one site: its own first, then its pages' by key, each in the order shown; empty ones left out.

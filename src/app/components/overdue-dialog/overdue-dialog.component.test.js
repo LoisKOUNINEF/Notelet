@@ -16,6 +16,7 @@ describe('OverdueDialogComponent', () => {
   const isOpen = () => modal().open === true;
   const texts = (selector) => $$(selector).map((el) => el.textContent.trim());
   const lineAction = (index, action) => document.getElementById(`overdue-line-${index}-menu`).querySelector(`[data-action="${action}"]`).click();
+  const allAction = (action) => document.getElementById('overdue-all-menu').querySelector(`[data-action="${action}"]`).click();
   const stored = async () => (await scopeStoreService.load(KEYS));
   const mount = async () => {
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
@@ -138,12 +139,171 @@ describe('OverdueDialogComponent', () => {
     expect((await stored()).page.todos.find((t) => t.id === late.id).due).toBe(daysAgo(3));
   });
 
+  it('Postpone to… closes its field once saved, the focus on the next line\'s menu, whose field stays closed', async () => {
+    await seed();
+    lineAction(0, 'postpone');
+    $('.overdue-list__postpone .due-picker__input').value = addDays(today(), 7);
+    $('.overdue-list__postpone form').requestSubmit();
+    await settle();
+    expect(texts('.overdue-list__label')).toEqual(['example.com/docs']);
+    expect($('.due-picker')).toBeFalsy();
+    expect(document.activeElement).toBe($('#overdue-line-0-more'));
+  });
+
+  it('Postpone to… on the last line puts the focus on the line above', async () => {
+    await seed();
+    lineAction(1, 'postpone');
+    $('.overdue-list__postpone .due-picker__input').value = addDays(today(), 7);
+    $('.overdue-list__postpone form').requestSubmit();
+    await settle();
+    expect($('.due-picker')).toBeFalsy();
+    expect(document.activeElement).toBe($('#overdue-line-0-more'));
+  });
+
+  it('Postpone to… keeps its field open, the date in it, when the save fails', async () => {
+    await seed();
+    const failing = spyOn(scopeStoreService, 'setDueMany').andCallFake(() => Promise.reject(new Error('quota')));
+    lineAction(0, 'postpone');
+    const due = addDays(today(), 7);
+    $('.overdue-list__postpone .due-picker__input').value = due;
+    await silenceConsole('error', async () => {
+      $('.overdue-list__postpone form').requestSubmit();
+      await settle();
+    });
+    failing.restore();
+    expect($('[data-line="0"] .overdue-list__postpone .due-picker__input').value).toBe(due);
+    expect(texts('.overdue-list__label')).toEqual(['example.com (whole site)', 'example.com/docs']);
+  });
+
+  it('Postpone to… stays on its own line when another line leaves', async () => {
+    await seed();
+    lineAction(1, 'postpone');
+    lineAction(0, 'delete');
+    await settle();
+    expect(texts('.overdue-list__label')).toEqual(['example.com/docs']);
+    expect($('[data-line="0"] .overdue-list__postpone')).toBeTruthy();
+
+    // And the other way round: its own line gone, the field goes with it.
+    panel.toasts.at(-1).onAction();
+    await settle();
+    lineAction(0, 'postpone');
+    await scopeStoreService.update('todos', onSite, { done: true });
+    await settle();
+    expect(texts('.overdue-list__label')).toEqual(['example.com/docs']);
+    expect($('.due-picker')).toBeFalsy();
+  });
+
   it('Postpone to… can be cancelled, the focus back on the line\'s menu', async () => {
     await seed();
     lineAction(0, 'postpone');
     $('.overdue-list__postpone .due-picker__cancel').click();
     expect($('.overdue-list__postpone')).toBeFalsy();
     expect(document.activeElement).toBe($('#overdue-line-0-more'));
+  });
+
+  it('shows the menu for all lines with 2 lines or more only', async () => {
+    await seed();
+    expect($('#overdue-all-more').getAttribute('aria-label')).toBe('More actions for: everything listed');
+    lineAction(0, 'mark-done');
+    await settle();
+    expect($('#overdue-all-more')).toBeFalsy();
+  });
+
+  it('Postpone all to… gives every line\'s to-dos a new date from tomorrow on, closes, with Undo', async () => {
+    await seed();
+    allAction('postpone');
+    const input = $('.overdue-list__postpone-all .due-picker__input');
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute('min')).toBe(addDays(today(), 1));
+    const due = addDays(today(), 7);
+    input.value = due;
+    $('.overdue-list__postpone-all form').requestSubmit();
+    await settle();
+    const content = await stored();
+    expect([...content.page.todos, ...content.site.todos].filter((t) => t.due === due).length).toBe(3);
+    expect(isOpen()).toBe(false);
+    expect(panel.toasts.at(-1).message).toContain('3 to-dos postponed to ');
+    panel.toasts.at(-1).onAction();
+    await settle();
+    const restored = await stored();
+    expect(restored.page.todos.find((t) => t.id === late.id).due).toBe(daysAgo(3));
+    expect(restored.site.todos[0].due).toBe(daysAgo(5));
+  });
+
+  it('Postpone all to… closes a line\'s field, keeps its own when the save fails, and can be cancelled', async () => {
+    await seed();
+    lineAction(0, 'postpone');
+    allAction('postpone');
+    expect($('.overdue-list__postpone')).toBeFalsy();
+    const failing = spyOn(scopeStoreService, 'setDueMany').andCallFake(() => Promise.reject(new Error('quota')));
+    const due = addDays(today(), 7);
+    $('.overdue-list__postpone-all .due-picker__input').value = due;
+    await silenceConsole('error', async () => {
+      $('.overdue-list__postpone-all form').requestSubmit();
+      await settle();
+    });
+    failing.restore();
+    expect($('.overdue-list__postpone-all .due-picker__input').value).toBe(due);
+    $('.overdue-list__postpone-all .due-picker__cancel').click();
+    expect($('.overdue-list__postpone-all')).toBeFalsy();
+    expect(document.activeElement).toBe($('#overdue-all-more'));
+  });
+
+  it('Postpone all to… closes when fewer than 2 lines are left', async () => {
+    await seed();
+    allAction('postpone');
+    await scopeStoreService.update('todos', onSite, { done: true });
+    await settle();
+    expect(texts('.overdue-list__label')).toEqual(['example.com/docs']);
+    expect($('.overdue-list__postpone-all')).toBeFalsy();
+    expect($('#overdue-all-more')).toBeFalsy();
+  });
+
+  it('does nothing in the dialog once it has closed while a postponement was being saved', async () => {
+    await seed();
+    let finish;
+    const pending = spyOn(scopeStoreService, 'setDueMany').andCallFake(() => new Promise((resolve) => { finish = resolve; }));
+    allAction('postpone');
+    $('.overdue-list__postpone-all .due-picker__input').value = addDays(today(), 7);
+    $('.overdue-list__postpone-all form').requestSubmit();
+    $('.overdue-list__acknowledge').click();
+    await settle();
+    expect(isOpen()).toBe(false);
+    const focused = document.activeElement;
+    const render = spyOn(dialog._list, 'render');
+    finish([]);
+    await settle();
+    pending.restore();
+    expect(render.callCount).toBe(0);
+    render.restore();
+    expect(document.activeElement).toBe(focused);
+  });
+
+  it('Mark all as done changes nothing when the save fails', async () => {
+    await seed();
+    const failing = spyOn(scopeStoreService, 'updateManyWith').andCallFake(() => Promise.reject(new Error('quota')));
+    await silenceConsole('error', async () => {
+      allAction('mark-done');
+      await settle();
+    });
+    failing.restore();
+    expect(isOpen()).toBe(true);
+    expect(texts('.overdue-list__label')).toEqual(['example.com (whole site)', 'example.com/docs']);
+    expect(panel.toasts.at(-1).message).toContain('Couldn');
+  });
+
+  it('Mark all as done checks every line\'s to-dos, closes, with Undo', async () => {
+    await seed();
+    allAction('mark-done');
+    await settle();
+    const content = await stored();
+    expect([...content.page.todos, ...content.site.todos].filter((t) => t.done).map((t) => t.text).sort()).toEqual(['Book hotel', 'Pay invoice', 'Renew passport']);
+    expect(isOpen()).toBe(false);
+    expect(panel.toasts.at(-1).message).toBe('3 to-dos marked as done.');
+    panel.toasts.at(-1).onAction();
+    await settle();
+    const restored = await stored();
+    expect([...restored.page.todos, ...restored.site.todos].filter((t) => t.done)).toEqual([]);
   });
 
   it('Open page opens it in the tab, takes its line out of the reminder, and closes', async () => {

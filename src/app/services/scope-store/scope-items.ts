@@ -134,6 +134,20 @@ export function settingItems(done: (item: IChecklistItem) => boolean): (current:
   return (current) => ({ items: (current.items ?? []).map((item) => ({ ...item, done: done(item) })) });
 }
 
+// The change that checks a to-do: a checklist, all its items.
+export function markingDone(current: ITodo): Pick<ITodo, 'items'> | Pick<ITodo, 'done'> {
+  return isChecklist(current) ? settingItems(() => true)(current) : { done: true };
+}
+
+/**
+ * The change undoing markingDone() on to-dos that were as in `before`: a checklist's items open
+ * then are unchecked (the others left as they are), a single to-do unchecked.
+ */
+export function unmarkingDone(before: ITodo[]): (current: ITodo) => Pick<ITodo, 'items'> | Pick<ITodo, 'done'> {
+  const open = new Set(before.flatMap((todo) => (todo.items ?? []).filter((item) => !item.done).map((item) => item.id)));
+  return (current) => (isChecklist(current) ? settingItems((item) => (open.has(item.id) ? false : item.done))(current) : { done: false });
+}
+
 /**
  * The to-do with `changes` applied, as an edit made at `now`. A new due date puts it back in the
  * reminders (`reminder`, `dueTodaySeen`); `due: undefined` removes the date.

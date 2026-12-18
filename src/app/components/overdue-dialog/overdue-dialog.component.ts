@@ -150,6 +150,7 @@ export class OverdueDialogComponent extends Component<HTMLElement> {
     if (!this._open) return;
     this._open = false;
     const optedOut = this._list?.optedOut() ?? false;
+    this._list?.hide();
     const dialog = this.dialog;
     if (dialog) dialog.open = false;
     if (optedOut && settingsService.remindersEnabled) {

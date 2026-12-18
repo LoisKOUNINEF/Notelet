@@ -3763,6 +3763,18 @@
     "message": "Postpone",
     "description": "Button next to the overdue reminder's \"New due date\" field: gives the line's to-dos that date."
   },
+  "overdue_all_name": {
+    "message": "everything listed",
+    "description": "Read after \"More actions for:\" (item_menu_label) on the overdue reminder's \"⋯\" button next to its title, whose menu acts on every line at once."
+  },
+  "overdue_postpone_all": {
+    "message": "Postpone all to…",
+    "description": "Menu item of the overdue reminder's \"⋯\" menu next to its title: shows a date field to give every listed to-do a new due date."
+  },
+  "overdue_mark_all_done": {
+    "message": "Mark all as done",
+    "description": "Menu item of the overdue reminder's \"⋯\" menu next to its title: checks every listed to-do (checklists: all their items), with Undo."
+  },
   "overdue_acknowledge": {
     "message": "Acknowledge",
     "description": "Main button of the reminder shown when Notelet opens: the listed to-dos aren't listed again (overdue ones until their date changes, those due today until they're overdue), and the reminder closes."
@@ -3896,7 +3908,7 @@
     "description": "Under the Reminders switch in Settings."
   },
   "help_due_reminder": {
-    "message": "When Notelet opens with overdue to-dos, a reminder lists them by page and site, then those due today (Settings → Reminders, \"Include to-dos due today\"). \"Acknowledge\" stops listing them: overdue ones until their date changes, those due today until they're overdue. \"Remind me later\" waits as long as picked; each line's \"⋯\" menu opens its page, postpones its to-dos, marks them as done or deletes them. Notelet's toolbar button shows how many there are, red when one is overdue. Settings → Reminders turns both off.",
+    "message": "When Notelet opens with overdue to-dos, a reminder lists them by page and site, then those due today (Settings → Reminders, \"Include to-dos due today\"). \"Acknowledge\" stops listing them: overdue ones until their date changes, those due today until they're overdue. \"Remind me later\" waits as long as picked; each line's \"⋯\" menu opens its page, postpones its to-dos, marks them as done or deletes them. With several lines, the \"⋯\" menu next to the title postpones them all to the same date (tomorrow at the earliest) or marks them all as done. Notelet's toolbar button shows how many there are, red when one is overdue. Settings → Reminders turns both off.",
     "description": "Settings → Help, \"Due dates\": the overdue reminder. The quoted names are overdue_acknowledge, overdue_snooze_button and settings_reminders_title."
   },
   "reminder_title_today_one": {
