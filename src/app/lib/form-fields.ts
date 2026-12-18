@@ -72,6 +72,32 @@ export function requireText(textarea: HTMLTextAreaElement): void {
 }
 
 /**
+ * Puts `textarea`'s `<a11y-textarea>` back to pristine (no error shown until the next submit
+ * attempt, or blur after an edit), for a form that empties it itself after a successful submit.
+ * Call it after the new value is set: setting `value` fires no event, and this re-validates.
+ */
+export function resetTextValidation(textarea: HTMLTextAreaElement): void {
+  const host = textarea.closest<TextareaElement>('a11y-textarea');
+  // Not defined (tests that don't load a11y-elements): no validation, nothing shown to reset.
+  if (host?.matches(':defined')) host.resetValidation();
+}
+
+/**
+ * For a field that's often empty on purpose (a composer, with `show-errors-on="submit"`): the
+ * "blank" error a submit attempt showed goes away once the field is left, or edited, still blank.
+ * Text typed clears it anyway (validated live). Returns the listeners, for the caller to remove.
+ */
+export function idleWhenBlank(textarea: HTMLTextAreaElement): ListenerEntry[] {
+  // Added after the field's own listeners (bound when it was inserted), so it has the last word.
+  const onLeaveOrEdit = () => {
+    if (!textarea.value.trim()) resetTextValidation(textarea);
+  };
+  textarea.addEventListener('blur', onLeaveOrEdit);
+  textarea.addEventListener('input', onLeaveOrEdit);
+  return [[textarea, 'blur', onLeaveOrEdit], [textarea, 'input', onLeaveOrEdit]];
+}
+
+/**
  * Disables (or enables back) a composer's fieldset, every field and button in it at once, in
  * place: what's typed stays as it is. Its hint says `hint`, read out only while blocked (the
  * keyboard shortcut it shows otherwise is already in the buttons' and fields' own behaviour).

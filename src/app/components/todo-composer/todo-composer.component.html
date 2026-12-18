@@ -1,7 +1,7 @@
 <form class="todo-composer" data-event="submit:_add">
 <fieldset class="todo-composer__fieldset" ${nutinIf(blocked, raw('disabled'))}>
   <div class="todo-composer__row">
-    <a11y-textarea class="todo-composer__field line-field">
+    <a11y-textarea class="todo-composer__field line-field" show-errors-on="submit">
       <a11y-label>${translate(checklistMode ? (scope === 'page' ? 'todo_composer_label_checklist_page' : 'todo_composer_label_checklist_site') : (scope === 'page' ? 'todo_composer_label_todo_page' : 'todo_composer_label_todo_site'))}</a11y-label>
       <textarea class="todo-composer__input" name="text" rows="1" required autocomplete="off" placeholder="${translate(checklistMode ? 'todo_composer_placeholder_checklist' : 'todo_composer_placeholder_todo')}">${draft}</textarea>
     </a11y-textarea>

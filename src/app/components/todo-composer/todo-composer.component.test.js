@@ -46,6 +46,11 @@ describe('TodoComposerComponent', () => {
     expect($('.todo-composer__hint').getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('flags its empty field only on a submit attempt, not when left', () => {
+    mount('page');
+    expect($('.todo-composer__field').getAttribute('show-errors-on')).toBe('submit');
+  });
+
   it('adds the trimmed to-do to its scope and clears the field', async () => {
     mount('site');
     typeInto(input(), '  Renew the certificate  ');

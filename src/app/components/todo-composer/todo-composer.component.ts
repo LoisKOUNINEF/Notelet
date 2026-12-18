@@ -7,7 +7,7 @@ import {
   translateHtml,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/ui/actions.js';
-import { blockForm, draftOnInput, fitHeight, lineField, requireText } from '../../lib/form-fields.js';
+import { blockForm, draftOnInput, fitHeight, lineField, idleWhenBlank, requireText, resetTextValidation } from '../../lib/form-fields.js';
 import { formKeys } from '../../lib/form-keys.js';
 import { requireElement } from '../../lib/dom.js';
 import { draftsService } from '../../services/drafts/drafts.service.js';
@@ -106,7 +106,7 @@ export class TodoComposerComponent extends Component<HTMLElement, ITodoComposerV
     super.onAfterRender();
     const input = this.input;
     requireText(input);
-    this.eventListeners.push(...draftOnInput(input, draftId(this._scope, this._key)), ...lineField(input));
+    this.eventListeners.push(...draftOnInput(input, draftId(this._scope, this._key)), ...lineField(input), ...idleWhenBlank(input));
     // In checklist mode Enter in an item adds the next one: Ctrl/Cmd+Enter adds the checklist from anywhere.
     this.eventListeners.push(...formKeys(requireElement<HTMLFormElement>(this.element, 'form')));
   }
@@ -181,8 +181,10 @@ export class TodoComposerComponent extends Component<HTMLElement, ITodoComposerV
     this.saveDueDraft();
   }
 
+  // Emptied after an add: no error shown for the empty field until the next submit attempt.
   private clear(): void {
     this.restore({ text: '', items: [], due: '' });
+    resetTextValidation(this.input);
   }
 
   // Re-rendered; what's typed comes back from its draft.

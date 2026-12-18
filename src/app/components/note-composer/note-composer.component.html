@@ -1,6 +1,6 @@
 <form class="note-composer" data-event="submit:_add">
 <fieldset class="note-composer__fieldset" ${nutinIf(blocked, raw('disabled'))}>
-  <a11y-textarea class="note-composer__field">
+  <a11y-textarea class="note-composer__field" show-errors-on="submit">
     <a11y-label>${label}</a11y-label>
     <div data-component="format-toolbar"></div>
     <textarea class="note-composer__input" id="${inputId}" name="text" rows="3" required aria-describedby="${countId}" placeholder="${translate('note_composer_placeholder')}">${draft}</textarea>

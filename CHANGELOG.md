@@ -22,6 +22,8 @@
 
 ### Fixed
 
+- A new note or to-do field left empty is no longer outlined in red, after typing or after adding one; "Add" on an empty field still flags it, until the field is left or edited.
+- When writing a to-do, "Checklist" sits on the right with the other buttons instead of alone on the left.
 - Short labels in messages no longer cut an emoji in half, and keep a word ending right at the limit.
 - Text being typed is saved again on the next save when saving it failed, instead of being lost on reopening.
 - Revealing the same search result twice in a row keeps its highlight for the full two seconds.

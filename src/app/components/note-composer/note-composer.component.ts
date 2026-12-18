@@ -6,7 +6,7 @@ import {
   translate,
 } from '../../../core/index.js';
 import { runAction } from '../../lib/ui/actions.js';
-import { blockForm, draftOnInput, requireText } from '../../lib/form-fields.js';
+import { blockForm, draftOnInput, idleWhenBlank, requireText, resetTextValidation } from '../../lib/form-fields.js';
 import { formKeys } from '../../lib/form-keys.js';
 import { requireElement } from '../../lib/dom.js';
 import { draftsService } from '../../services/drafts/drafts.service.js';
@@ -118,6 +118,7 @@ export class NoteComposerComponent extends Component<HTMLElement, INoteComposerV
     this.eventListeners.push(
       ...this._count.listeners,
       ...draftOnInput(input, draftId(this._scope, this._key)),
+      ...idleWhenBlank(input),
       ...formKeys(requireElement<HTMLFormElement>(this.element, 'form')),
     );
   }
@@ -140,6 +141,7 @@ export class NoteComposerComponent extends Component<HTMLElement, INoteComposerV
     // Ready for the next note right away, back from the preview; restored if the save fails.
     this._toolbar?.endPreview();
     input.value = '';
+    resetTextValidation(input);
     this._count?.refresh();
     draftsService.set(draftId(this._scope, this._key), '');
     await runAction(noteMessage('error_add', { text }), () => scopeStoreService.addNote(this._scope, this._key, text), {
