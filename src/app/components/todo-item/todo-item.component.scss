@@ -119,6 +119,12 @@ $first-line: 1.75rem;
   gap: var(--space-1);
 }
 
+// Holds the due date's tooltip until it moves to <body> (see lib/overlays.ts): no flex item of its
+// own, whose gap would push the actions off the right edge.
+.todo-item__overlays {
+  display: contents;
+}
+
 // Its text wraps: the actions take a row of their own under it, on the right (like a note's).
 .todo-item--wrapped > .todo-item__actions {
   flex-basis: 100%;

@@ -24,3 +24,11 @@
   // In the panel's language, a month's name may be its own case ("décembre 2026").
   text-transform: capitalize;
 }
+
+// The month (its nav and its days) keeps a calendar's shape in a wide panel: no wider than this,
+// on the left like the rest. The picked day's to-dos below take the whole width.
+.calendar-panel__nav,
+.calendar-panel__grid {
+  width: 100%;
+  max-width: 24rem;
+}
