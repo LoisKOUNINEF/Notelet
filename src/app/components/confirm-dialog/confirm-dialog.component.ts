@@ -2,12 +2,10 @@ import type { ModalElement } from 'a11y-elements/overlays/modal';
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
   nutinIf,
   translate,
 } from '../../../core/index.js';
 import { requireElement } from '../../lib/dom.js';
-// @ts-ignore : function used in HTML template
 import { delegateActions, removeOverlays } from '../../lib/overlays.js';
 import { confirmService, type IChoice, type IChooseOptions, type IConfirmDialog, type IConfirmOptions } from '../../services/confirm/confirm.service.js';
 
@@ -20,7 +18,6 @@ interface IConfirmDialogView {
   choices: IChoice[];
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ title, message, warning, confirmLabel, choices }: IConfirmDialogView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 const MODAL_ID = 'confirm-dialog';

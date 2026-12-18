@@ -1,3 +1,4 @@
+@use "text";
 .search-results {
   display: grid;
   gap: var(--space-3);
@@ -20,12 +21,10 @@
 }
 
 .search-results__heading {
-  overflow: hidden;
+  @include text.one-line;
   color: var(--color-text-muted);
   font-size: var(--font-small);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .search-results__list {
@@ -58,9 +57,7 @@
 
 .search-results__title,
 .search-results__excerpt {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include text.one-line;
 }
 
 .search-results__title {

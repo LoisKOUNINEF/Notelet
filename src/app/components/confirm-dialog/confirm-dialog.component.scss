@@ -1,8 +1,22 @@
+// The popup (a11y-elements' wrapper around the <a11y-modal>): half the panel's height, its title
+// and message centered in it, the buttons at the bottom.
+.a11y-modal-wrapper:has(> .confirm-dialog) {
+  --a11y-modal-height: 50%;
+}
+
+// The <a11y-modal> is the content: a column, so the title and message can center (margin: auto).
+// a11y-elements has no token for it yet: an override until it does (see
+// tools/a11y-plans/MISSING_TOKENS.md).
+.confirm-dialog.a11y-modal-content {
+  display: flex;
+  flex-direction: column;
+}
+
 .confirm-dialog__title {
   margin-top: auto;
   margin-bottom: var(--space-2);
   font-family: var(--font-display);
-  font-size: 1.1875rem;
+  font-size: var(--font-title);
   font-weight: 700;
   line-height: 1.25;
 }
@@ -25,8 +39,9 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--a11y-modal-footer-gap);
-  padding-top: var(--a11y-modal-footer-margin-top);
+  // As the modal's own footer (--a11y-modal-footer-gap, --a11y-modal-footer-margin-top).
+  gap: var(--space-2);
+  padding-top: var(--space-4);
 }
 
 // confirmService.choose(): one full-width button per choice, under the message.

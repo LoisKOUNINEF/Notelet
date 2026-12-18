@@ -1,11 +1,10 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
   nutinIf,
   translate,
 } from '../../../core/index.js';
-import { isDueDate } from '../../lib/todo-due.js';
+import { isDueDate } from '../../lib/due-dates.js';
 
 export interface IDuePickerOptions {
   // The field's label ("Due date", "New due date").
@@ -35,7 +34,6 @@ interface IDuePickerView {
   canRemove: boolean;
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ label, value, min, minMessage, setLabel, canRemove }: IDuePickerView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
@@ -44,6 +42,9 @@ const templateFn = ({ label, value, min, minMessage, setLabel, canRemove }: IDue
  * Nothing is saved while typing: a year typed digit by digit makes several dates. Set (or Enter)
  * saves once the form's own check passes: a date, from `min` on.
  */
+// Its date field: where the focus goes once a reopened to-do shows its picker (see askReopen).
+export const DUE_PICKER_INPUT = '.due-picker__input';
+
 export class DuePickerComponent extends Component<HTMLElement, IDuePickerView> {
   private readonly _options: IDuePickerOptions;
 
@@ -95,23 +96,20 @@ export class DuePickerComponent extends Component<HTMLElement, IDuePickerView> {
   }
 
   private get input(): HTMLInputElement | null {
-    return this.element.querySelector<HTMLInputElement>('.due-picker__input');
+    return this.element.querySelector<HTMLInputElement>(DUE_PICKER_INPUT);
   }
 
-  // @ts-ignore : function used in HTML template
   // A submit: the form has already refused an empty or too early date.
-  private _set(): void {
+  protected _set(): void {
     const due = this.input?.value ?? '';
     if (isDueDate(due) && (this.input?.validity.valid ?? false)) this._options.onSet(due);
   }
 
-  // @ts-ignore : function used in HTML template
-  private _remove(): void {
+  protected _remove(): void {
     this._options.onRemove?.();
   }
 
-  // @ts-ignore : function used in HTML template
-  private _cancel(): void {
+  protected _cancel(): void {
     this._options.onCancel();
   }
 }

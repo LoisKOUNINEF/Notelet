@@ -21,7 +21,7 @@
   min-width: max-content;
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--font-tiny);
 }
 
 .note-editor__hints {
@@ -33,11 +33,11 @@
 
 .note-editor__hint {
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--font-tiny);
 }
 
 .note-editor__restored {
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--font-tiny);
   font-style: italic;
 }

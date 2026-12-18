@@ -1,11 +1,10 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
   nutinIf,
 } from '../../../core/index.js';
 import { requireElement } from '../../lib/dom.js';
-import { byData } from '../../lib/focus.js';
+import { byData } from '../../lib/selectors.js';
 import { ChecklistFieldComponent, type IChecklistFieldOptions } from '../checklist-field/checklist-field.component.js';
 
 export interface IChecklistFieldsConfig {
@@ -35,7 +34,6 @@ interface IChecklistFieldsView {
 // Unique ids for the captions (several editors may be open).
 let nextId = 0;
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ hasItems, label, className, caption, id }: IChecklistFieldsView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
@@ -45,7 +43,7 @@ const templateFn = ({ hasItems, label, className, caption, id }: IChecklistField
  */
 export class ChecklistFieldsComponent extends Component<HTMLElement, IChecklistFieldsView> {
   private _fields: IChecklistItem[];
-  private _options: IChecklistFieldsConfig;
+  private readonly _options: IChecklistFieldsConfig;
   private readonly _fieldOptions: IChecklistFieldOptions;
 
   constructor(mountTarget: HTMLElement, options: IChecklistFieldsConfig) {
@@ -95,7 +93,7 @@ export class ChecklistFieldsComponent extends Component<HTMLElement, IChecklistF
 
   // Adds a field at the end, focused (unless `focus` is false): empty, or for an item given back
   // (e.g. "Put back").
-  public add(item: IChecklistItem = newField(), focus = true): void {
+  public add(item: IChecklistItem = newField(), { focus = true }: { focus?: boolean } = {}): void {
     this.collect();
     this._fields = [...this._fields, item];
     this.refresh();

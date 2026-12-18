@@ -7,10 +7,10 @@ declare type NoteScope = 'page' | 'site';
 // Where notes are kept: this device only, or synced across the user's Chrome profiles (Firefox accounts).
 declare type StorageAreaName = 'local' | 'sync';
 
-// The panel's colours: the device's light/dark setting, or always light or dark (see lib/theme.ts).
+// The panel's colours: the device's light/dark setting, or always light or dark (see services/appearance).
 declare type ThemeName = 'system' | 'light' | 'dark';
 
-// The size of the notes' and to-dos' text in the panel (see lib/text-size.ts).
+// The size of the notes' and to-dos' text in the panel (see services/appearance).
 declare type TextSize = 'small' | 'default' | 'large';
 
 // The browser the extension runs in (see ChromeApiService.browser()).
@@ -91,30 +91,6 @@ declare interface IScopeKeys {
   siteLabel: string;
 }
 
-// A page of the active tab's site that has notes or to-dos (see ScopeStoreService.listSitePages).
-declare interface ISitePage {
-  // Its page key, which is also a URL to open it.
-  key: string;
-  label: string;
-  notes: number;
-  todos: number;
-  openTodos: number;
-  // Open to-dos past their due date.
-  overdueTodos: number;
-}
-
-// A site with notes or to-dos, for "Manage by site" (see ScopeStoreService.listSites).
-declare interface ISiteSummary {
-  site: string;
-  // Its own and its pages' together; to-dos done or not.
-  notes: number;
-  todos: number;
-  // Open to-dos past their due date.
-  overdueTodos: number;
-  // The latest edit of any of them.
-  lastEdited: Timestamp;
-}
-
 // How "Manage by site" orders the sites: by last edit, or by name.
 declare type SitesOrder = 'recent' | 'oldest' | 'az' | 'za';
 
@@ -128,7 +104,7 @@ declare namespace Nutin {
     'storage-area-changed': { area: StorageAreaName };
     // Any setting saved, here or in another window (see services/settings).
     'settings-changed': undefined;
-    // The text size applied to the page changed (see lib/text-size.ts): what's measured from the
+    // The text size applied to the page changed (see services/appearance): what's measured from the
     // text (fold arrows, wide tables) is measured again.
     'text-size-changed': undefined;
     // Once a minute (services/clock): relative times refresh themselves.

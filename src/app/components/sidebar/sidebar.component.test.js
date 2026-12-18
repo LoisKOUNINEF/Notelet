@@ -1,4 +1,4 @@
-import { initDrafts, saveAllDrafts } from '#root/dist/src/app/lib/drafts.js';
+import { draftsService } from '#root/dist/src/app/services/drafts/drafts.service.js';
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { busListenerCounts, deferred, KEYS, keydown, settle, startPanel, typeInto } from '../../testing/panel.js';
@@ -657,14 +657,14 @@ describe('SidebarComponent', () => {
 
   it('keeps a note edit and a to-do being written when the panel closes, for the next panel', async () => {
     const note = await scopeStoreService.addNote('page', KEYS.page, 'Original');
-    await initDrafts();
+    await draftsService.init();
     await mount();
     $(`[data-note-id="${note.id}"] .note-item__edit`).click();
     $('.note-editor__input').value = 'Half-edited';
     typeInto($('.note-composer__input'), 'A new one');
 
     // Closing the panel destroys nothing: the editors hand their drafts over as it hides.
-    await saveAllDrafts();
+    await draftsService.saveAll();
     expect(JSON.parse(panel.fake.storage.session.data.get(`draft:edit:note:${note.id}`)).text).toBe('Half-edited');
     expect(panel.fake.storage.session.data.get(`draft:note:page:${KEYS.page}`)).toBe('A new one');
   });

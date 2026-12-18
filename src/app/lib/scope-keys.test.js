@@ -1,4 +1,4 @@
-import { getScopeKeys, pageLabelOf, storageKey, isScopeContentKey, isSitePageKey, kindOf } from '#root/dist/src/app/lib/scope-keys.js';
+import { getScopeKeys, pageLabelOf, parseStorageKey, siteOf, storageKey, isScopeContentKey, isSitePageKey, kindOf } from '#root/dist/src/app/lib/scope-keys.js';
 
 describe('getScopeKeys', () => {
   it('keys a page by its URL and a site by its host', () => {
@@ -120,6 +120,29 @@ describe('storageKey', () => {
     expect(isScopeContentKey(storageKey('todos', 'page', 'https://example.com/a'))).toBe(true);
     expect(isScopeContentKey('settings')).toBe(false);
     expect(isScopeContentKey('settings:contentKind')).toBe(false);
+  });
+});
+
+describe('parseStorageKey', () => {
+  it('splits what storageKey() joined, a page\'s URL keeping its colons', () => {
+    expect(parseStorageKey(storageKey('todos', 'page', 'https://example.com:8080/a?b=c:d'))).toEqual({ kind: 'todos', scope: 'page', key: 'https://example.com:8080/a?b=c:d' });
+    expect(parseStorageKey('notes:site:example.com')).toEqual({ kind: 'notes', scope: 'site', key: 'example.com' });
+    expect(parseStorageKey('notes:site:')).toEqual({ kind: 'notes', scope: 'site', key: '' });
+  });
+
+  it('gives null for anything that isn\'t a list of notes or to-dos', () => {
+    for (const item of ['settings:theme', 'notes', 'notes:', 'notes:site', 'notes:tab:x', 'meta:schemaVersion', 'notesx:site:a']) {
+      expect(parseStorageKey(item)).toBe(null);
+    }
+  });
+});
+
+describe('siteOf', () => {
+  it('gives a site\'s own list its key, and a page\'s its host', () => {
+    expect(siteOf('notes:site:example.com')).toBe('example.com');
+    expect(siteOf('todos:page:https://blog.example.com:8080/a')).toBe('blog.example.com');
+    expect(siteOf('notes:page:not a url')).toBe(null);
+    expect(siteOf('settings:theme')).toBe(null);
   });
 });
 

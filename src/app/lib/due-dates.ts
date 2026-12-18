@@ -40,6 +40,17 @@ export function addDays(date: string, days: number): string {
   return dateString(day);
 }
 
+// The days named rather than dated ("due today"), by how far they are from today.
+export type NearDay = 'yesterday' | 'today' | 'tomorrow';
+
+const NEAR_DAYS: [NearDay, number][] = [['yesterday', -1], ['today', 0], ['tomorrow', 1]];
+
+// Which of yesterday, today and tomorrow `date` is, on the local calendar; null for any other day.
+export function nearDay(date: string, now: Timestamp): NearDay | null {
+  const today = todayString(now);
+  return NEAR_DAYS.find(([, offset]) => date === addDays(today, offset))?.[0] ?? null;
+}
+
 export function dueState(todo: Pick<ITodo, 'due' | 'done'>, now: Timestamp): DueState {
   if (todo.done || !todo.due) return 'none';
   const today = todayString(now);
@@ -49,6 +60,16 @@ export function dueState(todo: Pick<ITodo, 'due' | 'done'>, now: Timestamp): Due
 
 export function isOverdue(todo: Pick<ITodo, 'due' | 'done'>, now: Timestamp): boolean {
   return dueState(todo, now) === 'overdue';
+}
+
+/**
+ * Which list of the reminder a to-do is in, and what the toolbar badge counts it as: 'overdue'
+ * (open, past its date), 'today' (open, due today; only when `today`, "Include to-dos due today"),
+ * else null.
+ */
+export function reminderKind(todo: Pick<ITodo, 'due' | 'done'>, now: Timestamp, { today = false }: { today?: boolean } = {}): 'overdue' | 'today' | null {
+  if (isOverdue(todo, now)) return 'overdue';
+  return today && !todo.done && !!todo.due && todo.due === todayString(now) ? 'today' : null;
 }
 
 export function countOverdue(todos: Pick<ITodo, 'due' | 'done'>[], now: Timestamp): number {

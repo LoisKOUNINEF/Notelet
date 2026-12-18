@@ -88,6 +88,9 @@ declare namespace Nutin {
     "calendar_prev_month": [];
     "calendar_title": [];
     "calendar_today": [];
+    "calendar_today_empty": [];
+    "calendar_tomorrow_empty": [];
+    "calendar_yesterday_empty": [];
     "checklist_add_label": [name: string | number];
     "checklist_add_placeholder": [];
     "checklist_field_label": [number: string | number];
@@ -109,9 +112,11 @@ declare namespace Nutin {
     "confirm_reopen_overdue_confirm": [];
     "confirm_reopen_overdue_message": [date: string | number];
     "confirm_reopen_overdue_title": [item: string | number];
+    "count_after_label": [counts: string | number];
     "count_no_items": [];
     "count_none": [];
     "count_none_open": [];
+    "count_with_overdue": [counts: string | number, overdue: string | number];
     "delete_all_label": [];
     "delete_everything_message_unknown": [];
     "delete_everything_nothing": [];
@@ -131,7 +136,7 @@ declare namespace Nutin {
     "due_picker_set": [];
     "due_today": [];
     "due_tomorrow": [];
-    "edited": [];
+    "edited_ago": [time: string | number];
     "editor_restored": [];
     "error_add_checklist": [label: string | number];
     "error_add_item": [item: string | number, checklist: string | number];
@@ -514,6 +519,9 @@ declare namespace Nutin {
     "calendar_day_count": [count: string | number, date: string | number];
     "calendar_day_overdue": [count: string | number];
     "calendar_day_todos": [count: string | number];
+    "calendar_today_count": [count: string | number];
+    "calendar_tomorrow_count": [count: string | number];
+    "calendar_yesterday_count": [count: string | number];
     "checklist_progress": [done: string | number, total: string | number];
     "confirm_delete_all_notes": [count: string | number];
     "confirm_delete_all_todos": [count: string | number];

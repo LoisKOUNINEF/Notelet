@@ -2,12 +2,12 @@ import {
   Component,
   html,
   translate,
-  // @ts-ignore : function used in HTML template
   translateHtml,
 } from '../../../core/index.js';
-import { runAction } from '../../lib/actions.js';
-import { fitHeight, lineField, requireElement, requireText } from '../../lib/dom.js';
-import { byData } from '../../lib/focus.js';
+import { runAction } from '../../lib/ui/actions.js';
+import { fitHeight, lineField, requireText } from '../../lib/form-fields.js';
+import { requireElement } from '../../lib/dom.js';
+import { byData } from '../../lib/selectors.js';
 import { itemLabel } from '../../lib/labels.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 
@@ -15,7 +15,6 @@ interface IChecklistAddView {
   name: string;
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ name }: IChecklistAddView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Its field: where the focus goes back once the checklist comes back with the item.
@@ -38,8 +37,7 @@ export class ChecklistAddComponent extends Component<HTMLElement, IChecklistAddV
     this.eventListeners.push(...lineField(input));
   }
 
-  // @ts-ignore : function used in HTML template
-  private async _add(): Promise<void> {
+  protected async _add(): Promise<void> {
     const input = requireElement<HTMLTextAreaElement>(this.element, CHECKLIST_ADD_INPUT);
     const typed = input.value;
     const text = typed.trim();

@@ -92,6 +92,11 @@ describe('SitePageRowComponent', () => {
     expect(document.activeElement).toBe(row(BLOG).querySelector('.site-page-row__delete'));
   });
 
+  it('puts Delete before last and "⋯" last, as on every row', async () => {
+    await open();
+    expect([...row(KEYS.page).querySelectorAll('.site-page-row__actions button')].map((b) => b.textContent)).toEqual(['Delete', '⋯']);
+  });
+
   it('opens another page in a new tab behind the current one, the panel staying on its page', async () => {
     await open();
     menuItem(BLOG, 'open-tab').click();

@@ -1,10 +1,11 @@
-import { applyTextSize, initTextSize } from '#root/dist/src/app/lib/text-size.js';
+import { appearanceService } from '#root/dist/src/app/services/appearance/appearance.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
 import { useEventBus } from '#root/dist/src/core/index.js';
 import { MockEventBus } from '#root/tools/testin-nutin/mocks/mock-event-bus.js';
-import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
+import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
 
-describe('text size', () => {
+describe('AppearanceService', () => {
+  const theme = () => document.documentElement.getAttribute('data-theme');
   const size = () => document.documentElement.getAttribute('data-text-size');
   let fake;
   let bus;
@@ -16,41 +17,59 @@ describe('text size', () => {
   });
 
   afterEach(() => {
+    appearanceService.dispose();
+    document.documentElement.removeAttribute('data-theme');
     document.documentElement.removeAttribute('data-text-size');
     settingsService.dispose();
     uninstallFakeChrome();
     useEventBus(null);
   });
 
+  it('forces light or dark on <html>, and leaves it to the device otherwise', () => {
+    appearanceService.applyTheme('dark');
+    expect(theme()).toBe('dark');
+    appearanceService.applyTheme('light');
+    expect(theme()).toBe('light');
+    appearanceService.applyTheme('system');
+    expect(theme()).toBe(null);
+  });
+
   it('sets small or large on <html>, and nothing for the default size', () => {
-    applyTextSize('large');
+    appearanceService.applyTextSize('large');
     expect(size()).toBe('large');
-    applyTextSize('small');
+    appearanceService.applyTextSize('small');
     expect(size()).toBe('small');
-    applyTextSize('default');
+    appearanceService.applyTextSize('default');
     expect(size()).toBe(null);
   });
 
-  it('applies the saved size, then each change, until stopped', async () => {
+  it('applies the saved theme and size, then each change, until disposed', async () => {
+    fake.storage.local.data.set('settings:theme', 'dark');
     fake.storage.local.data.set('settings:textSize', 'large');
     await settingsService.init();
-    const stop = initTextSize();
+    appearanceService.init();
+    expect(theme()).toBe('dark');
     expect(size()).toBe('large');
 
+    await settingsService.setTheme('light');
     await settingsService.setTextSize('small');
+    expect(theme()).toBe('light');
     expect(size()).toBe('small');
     // Picked in another window.
-    await fake.storage.local.set({ 'settings:textSize': 'default' });
+    await fake.storage.local.set({ 'settings:theme': 'system', 'settings:textSize': 'default' });
+    expect(theme()).toBe(null);
     expect(size()).toBe(null);
 
-    stop();
+    appearanceService.dispose();
+    await settingsService.setTheme('dark');
     await settingsService.setTextSize('large');
+    expect(theme()).toBe(null);
     expect(size()).toBe(null);
   });
 
   it('says the size changed only when it did, not for other settings', async () => {
     await settingsService.init();
-    const stop = initTextSize();
+    appearanceService.init();
     let changes = 0;
     bus.subscribe('text-size-changed', () => changes++);
 
@@ -60,6 +79,5 @@ describe('text size', () => {
     expect(changes).toBe(1);
     await settingsService.setTextSize('large');
     expect(changes).toBe(1);
-    stop();
   });
 });

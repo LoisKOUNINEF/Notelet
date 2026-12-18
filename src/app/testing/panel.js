@@ -1,11 +1,11 @@
 // Everything a component test needs from the panel's runtime: a fake `chrome`, the services,
 // the pipes, and toasts captured instead of shown.
 import { ANNOUNCE_DELAY, LIVE_ANNOUNCER_CLASS } from 'a11y-elements/core';
-import { registerPipes, useEventBus } from '#root/dist/src/core/index.js';
+import { useEventBus } from '#root/dist/src/core/index.js';
 import { MockEventBus } from '#root/tools/testin-nutin/mocks/mock-event-bus.js';
 import { registerAppPipes } from '#root/dist/src/app/lib/pipes.js';
 import { clearRequestedFocus } from '#root/dist/src/app/lib/focus.js';
-import { clearDrafts } from '#root/dist/src/app/lib/drafts.js';
+import { draftsService } from '#root/dist/src/app/services/drafts/drafts.service.js';
 import { activeTabService } from '#root/dist/src/app/services/active-tab/active-tab.service.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { notifierService } from '#root/dist/src/app/services/notifier/notifier.service.js';
@@ -25,7 +25,6 @@ export async function startPanel({ url = 'https://example.com/docs', settings, b
   const fake = installFakeChrome({ url, browser });
   for (const [name, value] of Object.entries(settings ?? {})) fake.storage.local.data.set(`settings:${name}`, value);
   if (!pipesRegistered) {
-    silenceConsole('warn', () => registerPipes());
     registerAppPipes();
     pipesRegistered = true;
   }
@@ -43,7 +42,7 @@ export async function startPanel({ url = 'https://example.com/docs', settings, b
     async stop() {
       notify.restore();
       clearRequestedFocus();
-      clearDrafts();
+      draftsService.clear();
       activeTabService.dispose();
       scopeStoreService.dispose();
       settingsService.dispose();

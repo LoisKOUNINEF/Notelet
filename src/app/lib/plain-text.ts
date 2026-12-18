@@ -1,5 +1,5 @@
 import { isChecklist } from '../services/scope-store/scope-items.js';
-import { escapeMarkdown, portableMarkdown, stripMarkdown } from './markdown.js';
+import { escapeMarkdown, portableMarkdown, stripMarkdown } from './markdown-text.js';
 
 // Notes and to-dos as text, for the clipboard and for .txt and .md files. To-dos are written as
 // Markdown bullets ("- "), so they paste as real lists into Docs, Notion, Obsidian, GitHub, Slack,
@@ -20,8 +20,7 @@ export interface INoteTextOptions {
  */
 export function noteText(note: Pick<INote, 'name' | 'text'>, { plainText = false }: INoteTextOptions = {}): string {
   const text = trimmed(plainText ? stripMarkdown(note.text) : note.text);
-  const name = note.name?.trim();
-  return name ? (text ? `${name}\n\n${text}` : name) : text;
+  return nameAndText(note.name?.trim() ?? '', text);
 }
 
 // Several notes, in the order given, a blank line between them.
@@ -64,7 +63,7 @@ function markdownNotes(notes: Pick<INote, 'name' | 'text'>[], depth: number): st
   return notes.map((note) => {
     const name = note.name?.trim();
     const text = portableMarkdown(note.text, { headingDepth: name ? depth + 1 : depth });
-    return name ? (text ? `${heading(name, depth + 1)}\n\n${text}` : heading(name, depth + 1)) : text;
+    return nameAndText(name ? heading(name, depth + 1) : '', text);
   }).filter(Boolean).join('\n\n---\n\n');
 }
 
@@ -132,7 +131,7 @@ export function placesFileText(groups: { title: string | null; places: IPlace[] 
 
 // A .txt heading: the label, a line of `mark` as long as it under it.
 function underlined(label: string, mark: string): string {
-  const line = trimmed(label).split('\n').map((part) => part.trim()).filter(Boolean).join(' ');
+  const line = oneLine(label);
   return `${line}\n${mark.repeat([...line].length)}`;
 }
 
@@ -152,7 +151,17 @@ function task(text: string, done: boolean, indent: string): string[] {
 
 // A heading of that level ("# " by default): one line (a name's lines joined), its Markdown marks escaped.
 function heading(text: string, level = 1): string {
-  return `${'#'.repeat(Math.min(level, 6))} ${escapeMarkdown(trimmed(text).split('\n').map((line) => line.trim()).filter(Boolean).join(' '))}`;
+  return `${'#'.repeat(Math.min(level, 6))} ${escapeMarkdown(oneLine(text))}`;
+}
+
+// A note's name (as written, or as a heading), a blank line, then its text; either one alone.
+function nameAndText(name: string, text: string): string {
+  return [name, text].filter(Boolean).join('\n\n');
+}
+
+// A label's lines on one line, joined by spaces.
+function oneLine(text: string): string {
+  return trimmed(text).split('\n').map((line) => line.trim()).filter(Boolean).join(' ');
 }
 
 // A file's text ends with a newline, unless it's empty.

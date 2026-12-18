@@ -1,7 +1,8 @@
 // Formatting a note's text from the toolbar and its shortcuts: each function takes the field's
-// text and selection, and gives back the new text and selection, as Markdown that lib/markdown.ts
-// renders. Pure: lib/textarea-edit.ts applies the result to the field.
-import { emphasisSpans, inlineShape, type IEmphasisSpan } from './markdown.js';
+// text and selection, and gives back the new text and selection, as Markdown that
+// lib/markdown-parse.ts reads. Pure: lib/textarea-edit.ts applies the result to the field.
+import { codeLines, emphasisSpans, sameInlineShape, type IEmphasisSpan } from './markdown-parse.js';
+import { BULLET, MARKER, MAX_NUMBER, ORDERED, RULE } from './markdown-syntax.js';
 
 // A textarea's state: its text, and its selection (`start === end`: a caret).
 export interface IEditState {
@@ -15,16 +16,6 @@ export type ListKind = 'bullet' | 'numbered';
 // 1–3: "#" to "###" (Large, Medium, Small); 0: normal text.
 export type HeadingLevel = 0 | 1 | 2 | 3;
 
-// The same rules as lib/markdown.ts.
-const FENCE = /^ {0,3}(`{3,})[^`]*$/;
-const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
-const BULLET = /^( {0,3})([-*+])[ \t]+(.*)$/;
-const ORDERED = /^( {0,3})([1-9]\d?)\.[ \t]+(.*)$/;
-// A line's block marker, what a list or a heading replaces: "# ", "- ", "3. ", "> ".
-const MARKER = /^ {0,3}(?:#{1,6}[ \t]+|[-*+][ \t]+|[1-9]\d?\.[ \t]+|>[ \t]?)/;
-// The highest number a numbered item can have (lib/markdown.ts reads 1. to 99.).
-const MAX_NUMBER = 99;
-
 const LETTER = /[\p{L}\p{N}\p{M}]/u;
 const isLetter = (char: string | undefined): boolean => char !== undefined && LETTER.test(char);
 // Whether the character at `offset` is part of a word: a letter or digit, or a "_" between two
@@ -35,29 +26,18 @@ const isWord = (value: string, offset: number): boolean =>
 interface ILine {
   start: number;
   text: string;
-  // In a ``` block, its fences included: left as it is.
+  // In a ``` block, its fences included, as the notes render it (see codeLines): left as it is.
   code: boolean;
 }
 
 function linesOf(value: string): ILine[] {
-  const lines: ILine[] = [];
+  const code = codeLines(value);
   let start = 0;
-  let close: RegExp | null = null;
-  for (const text of value.split('\n')) {
-    let code = close !== null;
-    if (close) {
-      if (close.test(text)) close = null;
-    } else {
-      const fence = FENCE.exec(text);
-      if (fence) {
-        code = true;
-        close = new RegExp(`^ {0,3}\`{${(fence[1] as string).length},}[ \\t]*$`);
-      }
-    }
-    lines.push({ start, text, code });
+  return value.split('\n').map((text, index) => {
+    const line = { start, text, code: code.has(index) };
     start += text.length + 1;
-  }
-  return lines;
+    return line;
+  });
 }
 
 // The index of the line holding `offset`.
@@ -120,29 +100,39 @@ function blankLine(lines: ILine[], indexes: number[]): number | null {
 }
 
 /**
+ * Sets the block marker of every line the selection touches that can have one (see formattable):
+ * `markers` gives each its own, in place of the one it has (a heading's, a quote's, a list's).
+ * With none, a single blank line under the caret gets `onBlank`, starting that block there; ''
+ * leaves it as it is.
+ */
+function setMarkers(state: IEditState, markers: (targets: ILine[]) => string[], onBlank: string): IEditState {
+  const lines = linesOf(state.value);
+  const indexes = touched(lines, state);
+  const targets = formattable(lines, indexes);
+  const edits = new Map<number, IPrefixEdit>();
+  if (targets.length) {
+    const inserts = markers(targets.map((index) => lines[index] as ILine));
+    targets.forEach((index, n) => edits.set(index, { cut: markerLength((lines[index] as ILine).text), insert: inserts[n] as string }));
+  } else {
+    const blank = blankLine(lines, indexes);
+    if (blank === null || !onBlank) return state;
+    edits.set(blank, { cut: (lines[blank] as ILine).text.length, insert: onBlank });
+  }
+  return editPrefixes(state, lines, edits);
+}
+
+/**
  * Bullets or numbers on every line the selection touches (blank lines and code aside). Lines all
  * of that kind already lose their markers; otherwise each gets one, in place of a heading, quote
  * or other list's: numbers count from 1.
  */
 export function toggleList(state: IEditState, kind: ListKind): IEditState {
-  const lines = linesOf(state.value);
-  const indexes = touched(lines, state);
-  const targets = formattable(lines, indexes);
-  const edits = new Map<number, IPrefixEdit>();
-  const blank = blankLine(lines, indexes);
-  if (!targets.length) {
-    if (blank === null) return state;
-    edits.set(blank, { cut: (lines[blank] as ILine).text.length, insert: kind === 'bullet' ? '- ' : '1. ' });
-    return editPrefixes(state, lines, edits);
-  }
   const pattern = kind === 'bullet' ? BULLET : ORDERED;
-  const remove = targets.every((index) => pattern.test((lines[index] as ILine).text) && !RULE.test((lines[index] as ILine).text));
-  targets.forEach((index, n) => {
-    const text = (lines[index] as ILine).text;
-    const cut = markerLength(text);
-    edits.set(index, { cut, insert: remove ? '' : kind === 'bullet' ? '- ' : `${n + 1}. ` });
-  });
-  return editPrefixes(state, lines, edits);
+  const marker = (n: number): string => (kind === 'bullet' ? '- ' : `${n + 1}. `);
+  return setMarkers(state, (targets) => {
+    const remove = targets.every(({ text }) => pattern.test(text));
+    return targets.map((_, n) => (remove ? '' : marker(n)));
+  }, marker(0));
 }
 
 /**
@@ -150,36 +140,24 @@ export function toggleList(state: IEditState, kind: ListKind): IEditState {
  * (0), in place of a list, quote or other heading marker. Blank lines and code are left alone.
  */
 export function setHeading(state: IEditState, level: HeadingLevel): IEditState {
-  const lines = linesOf(state.value);
-  const indexes = touched(lines, state);
-  const targets = formattable(lines, indexes);
   const insert = level ? `${'#'.repeat(level)} ` : '';
-  const edits = new Map<number, IPrefixEdit>();
-  const blank = blankLine(lines, indexes);
-  if (!targets.length) {
-    if (blank === null || !level) return state;
-    edits.set(blank, { cut: (lines[blank] as ILine).text.length, insert });
-    return editPrefixes(state, lines, edits);
-  }
-  for (const index of targets) edits.set(index, { cut: markerLength((lines[index] as ILine).text), insert });
-  return editPrefixes(state, lines, edits);
+  return setMarkers(state, (targets) => targets.map(() => insert), insert);
 }
 
-// How many `*` run up to `end` (backwards) or from `start` (forwards).
-function starsBefore(value: string, end: number): number {
+// How many `*` run from `at`: forwards (`step` 1), or backwards, before it (-1).
+function starsAround(value: string, at: number, step: 1 | -1): number {
+  const first = step === 1 ? at : at - 1;
   let count = 0;
-  while (value[end - 1 - count] === '*') count++;
+  while (value[first + step * count] === '*') count++;
   return count;
 }
 
-function starsAfter(value: string, start: number): number {
-  let count = 0;
-  while (value[start + count] === '*') count++;
-  return count;
-}
+// Whether `offset` is in one of the spans' opening or closing marks.
+const inMarks = (spans: IEmphasisSpan[], offset: number): boolean => spans.some((span) =>
+  (offset >= span.openStart && offset < span.openEnd) || (offset >= span.closeStart && offset < span.closeEnd));
 
 // The text to format on one line: its edge spaces and marks left out, widened to whole words
-// (lib/markdown.ts never formats inside a word). Null when there's no text.
+// (lib/markdown-parse.ts never formats inside a word). Null when there's no text.
 function core(value: string, start: number, end: number): { start: number; end: number } | null {
   while (start < end && /[\s*_]/.test(value[start] as string) && !isWord(value, start)) start++;
   while (end > start && /[\s*_]/.test(value[end - 1] as string) && !isWord(value, end - 1)) end--;
@@ -190,7 +168,7 @@ function core(value: string, start: number, end: number): { start: number; end: 
 }
 
 // Where a line's inline text starts: after its block marker ("- ", "# ", "> ") or its indent, as
-// lib/markdown.ts reads it.
+// lib/markdown-parse.ts reads it.
 const contentStart = (text: string): number => markerLength(text) || (/^[ \t]*/.exec(text)?.[0].length ?? 0);
 
 // A line's bold and italic, as offsets in the whole text.
@@ -228,8 +206,7 @@ type Unwrap = 'split' | 'spaces' | 'whole';
 
 // Whether a character is text: not a space, and not one of the line's bold or italic marks.
 function isText(value: string, spans: IEmphasisSpan[], offset: number): boolean {
-  return !/\s/.test(value[offset] as string) && !spans.some((span) =>
-    (offset >= span.openStart && offset < span.openEnd) || (offset >= span.closeStart && offset < span.closeEnd));
+  return !/\s/.test(value[offset] as string) && !inMarks(spans, offset);
 }
 
 /**
@@ -313,13 +290,11 @@ function mapOffset(edits: IEdit[], offset: number, before: boolean): number {
 // Each text character of a line (its marks left out) with the formatting it renders with.
 function formatted(line: ILine): { char: string; offset: number; em: boolean; strong: boolean }[] {
   const spans = spansOf(line);
-  const marks = (offset: number): boolean => spans.some((span) =>
-    (offset >= span.openStart && offset < span.openEnd) || (offset >= span.closeStart && offset < span.closeEnd));
   const within = (offset: number, kind: IEmphasisSpan['kind']): boolean =>
     spans.some((span) => span.kind === kind && offset >= span.openEnd && offset < span.closeStart);
   const chars = [];
   for (let offset = line.start + contentStart(line.text); offset < line.start + line.text.length; offset++) {
-    if (marks(offset)) continue;
+    if (inMarks(spans, offset)) continue;
     chars.push({ char: line.text[offset - line.start] as string, offset, em: within(offset, 'em'), strong: within(offset, 'strong') });
   }
   return chars;
@@ -337,7 +312,7 @@ function rendersAsMeant(before: ILine[], after: ILine[], lines: Map<number, Expe
     const now = after[index] as ILine;
     if (contentStart(old.text) !== contentStart(now.text) || RULE.test(now.text) !== RULE.test(old.text)) return false;
     // Its links and code as they were (no marks in an address, none breaking a link).
-    if (inlineShape(old.text.slice(contentStart(old.text))) !== inlineShape(now.text.slice(contentStart(now.text)))) return false;
+    if (!sameInlineShape(old.text.slice(contentStart(old.text)), now.text.slice(contentStart(now.text)))) return false;
     const was = formatted(old);
     const is = formatted(now);
     if (was.length !== is.length) return false;
@@ -380,7 +355,6 @@ function formatSegments(value: string, lines: ILine[], segments: ISegment[], kin
   return off ? attempt('split') ?? attempt('spaces') ?? attempt('whole') : attempt('neighbours') ?? attempt('alone');
 }
 
-// The segment to format on a line, and the span of that kind already holding it, if any.
 /**
  * A segment over several runs of `kind` with nothing but spaces between them ("*a* _b_"): already
  * formatted, as a whole, so taken off each run, one segment per run. Any other segment as it is.
@@ -401,6 +375,7 @@ function byRuns(value: string, lines: ILine[], segment: ISegment, kind: IEmphasi
   return parts.length ? parts : [segment];
 }
 
+// The segment to format on a line, and the span of that kind already holding it, if any.
 function segmentOf(lines: ILine[], line: number, start: number, end: number, kind: IEmphasisSpan['kind']): ISegment {
   const holder = spansOf(lines[line] as ILine)
     .filter((span) => span.kind === kind && span.openEnd <= start && end <= span.closeStart)
@@ -429,53 +404,73 @@ function stepOver(spans: IEmphasisSpan[], caret: number): number | null {
  * is anything the edit couldn't write so that it renders as meant (see formatSegments).
  */
 export function toggleInline(state: IEditState, marker: InlineMarker): IEditState {
+  return state.start === state.end ? toggleAtCaret(state, marker) : toggleSelection(state, marker);
+}
+
+// A caret: the word it's in formatted, or the caret moved over the marks at its edge, or an
+// empty pair of marks put in, or taken out again.
+function toggleAtCaret(state: IEditState, marker: InlineMarker): IEditState {
   const { value } = state;
   const size = marker.length;
   const kind = marker === '**' ? 'strong' : 'em';
   const lines = linesOf(value);
-
-  if (state.start === state.end) {
-    const line = lineAt(lines, state.start);
-    const { code, start: lineStart, text } = lines[line] as ILine;
-    if (code) return state;
-    // In a line's marker ("- ", "# "): from the start of its text.
-    const caret = Math.max(state.start, lineStart + contentStart(text));
-    const before = starsBefore(value, caret);
-    const after = starsAfter(value, caret);
-    // An empty pair from a previous press, on its own: taken out again. Not marks around a word
-    // ("**bold*|*"): those belong to the word.
-    if (before === size && after === size && !isWord(value, caret - size - 1) && !isWord(value, caret + size)) {
-      return { value: value.slice(0, caret - size) + value.slice(caret + size), start: caret - size, end: caret - size };
-    }
-    // At an edge of a run of that kind: in or out of it, the text unchanged, so what's typed next is
-    // formatted or not, as in a word processor ("**word|**" → "**word**|", and back).
-    const edge = stepOver(spansOf(lines[line] as ILine).filter((span) => span.kind === kind), caret);
-    if (edge !== null) return { value, start: edge, end: edge };
-    // The word at the caret, or the one on the other side of the marks it touches ("**word*|*").
-    let start = caret;
-    let end = caret;
-    while (isWord(value, start - 1)) start--;
-    while (isWord(value, end)) end++;
-    if (start === end && isWord(value, caret - before - 1)) {
-      end = caret - before;
-      start = end;
-      while (isWord(value, start - 1)) start--;
-    } else if (start === end && isWord(value, caret + after)) {
-      start = caret + after;
-      end = start;
-      while (isWord(value, end)) end++;
-    }
-    if (start === end) {
-      // Between words: the marks, the caret between them, for what's typed next.
-      return { value: value.slice(0, caret) + marker + marker + value.slice(caret), start: caret + size, end: caret + size };
-    }
-    const result = formatSegments(value, lines, [segmentOf(lines, line, start, end, kind)], kind, marker);
-    if (!result) return state;
-    // The caret stays where it was in the word, or at its edge when it was in the marks.
-    const moved = mapOffset(result.edits, start, true) + Math.min(Math.max(caret - start, 0), end - start);
-    return { value: result.value, start: moved, end: moved };
+  const line = lineAt(lines, state.start);
+  const { code, start: lineStart, text } = lines[line] as ILine;
+  if (code) return state;
+  // In a line's marker ("- ", "# "): from the start of its text.
+  const caret = Math.max(state.start, lineStart + contentStart(text));
+  // An empty pair from a previous press, on its own: taken out again. Not marks around a word
+  // ("**bold*|*"): those belong to the word.
+  if (starsAround(value, caret, -1) === size && starsAround(value, caret, 1) === size && !isWord(value, caret - size - 1) && !isWord(value, caret + size)) {
+    return { value: value.slice(0, caret - size) + value.slice(caret + size), start: caret - size, end: caret - size };
   }
+  // At an edge of a run of that kind: in or out of it, the text unchanged, so what's typed next is
+  // formatted or not, as in a word processor ("**word|**" → "**word**|", and back).
+  const edge = stepOver(spansOf(lines[line] as ILine).filter((span) => span.kind === kind), caret);
+  if (edge !== null) return { value, start: edge, end: edge };
+  const word = wordAt(value, caret);
+  if (!word) {
+    // Between words: the marks, the caret between them, for what's typed next.
+    return { value: value.slice(0, caret) + marker + marker + value.slice(caret), start: caret + size, end: caret + size };
+  }
+  const { start, end } = word;
+  const result = formatSegments(value, lines, [segmentOf(lines, line, start, end, kind)], kind, marker);
+  if (!result) return state;
+  // The caret stays where it was in the word, or at its edge when it was in the marks.
+  const moved = mapOffset(result.edits, start, true) + Math.min(Math.max(caret - start, 0), end - start);
+  return { value: result.value, start: moved, end: moved };
+}
 
+// The word at the caret, or the one on the other side of the `*` it touches ("**word*|*"); null
+// between words.
+function wordAt(value: string, caret: number): { start: number; end: number } | null {
+  let start = caret;
+  let end = caret;
+  while (isWord(value, start - 1)) start--;
+  while (isWord(value, end)) end++;
+  if (start < end) return { start, end };
+  const before = starsAround(value, caret, -1);
+  const after = starsAround(value, caret, 1);
+  if (isWord(value, caret - before - 1)) {
+    end = caret - before;
+    start = end;
+    while (isWord(value, start - 1)) start--;
+    return { start, end };
+  }
+  if (isWord(value, caret + after)) {
+    start = caret + after;
+    end = start;
+    while (isWord(value, end)) end++;
+    return { start, end };
+  }
+  return null;
+}
+
+// A selection: each line's part of it formatted, or unformatted, the selection kept over that text.
+function toggleSelection(state: IEditState, marker: InlineMarker): IEditState {
+  const { value } = state;
+  const kind = marker === '**' ? 'strong' : 'em';
+  const lines = linesOf(value);
   const segments: ISegment[] = [];
   for (const index of touched(lines, state)) {
     const line = lines[index] as ILine;
@@ -545,6 +540,10 @@ export function spaceAfterEmphasis(state: IEditState, typed: string): IEditState
 // "**hello **world", "** hello**". Its text starts and ends with a letter or digit, and has a letter.
 const SPACED_RUN = /(\*{1,3}|_{1,3})([ \t]*)([\p{L}\p{N}](?:[^*_\n]*?[\p{L}\p{N}])?)([ \t]*)\1/gu;
 
+// Fixes a line can get, at most: each moves the search on, so this only guards against a rule
+// that would find the same run again.
+const MAX_TIDY_PASSES = 50;
+
 /**
  * Takes the spaces out of bold and italic marks that hold them on one side ("**hello **world" →
  * "**hello** world"), as typed by hand: such marks never render. A space goes outside the marks,
@@ -561,7 +560,7 @@ export function tidyEmphasis(value: string): string {
     const head = contentStart(line.text);
     let text = line.text;
     // Each fix starts the search again on the new text, after it.
-    for (let from = head, guard = 0; guard < 50; guard++) {
+    for (let from = head, pass = 0; pass < MAX_TIDY_PASSES; pass++) {
       const fixed = tidyOnce(text, head, from);
       if (!fixed) break;
       text = fixed.text;

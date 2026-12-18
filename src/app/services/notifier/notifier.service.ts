@@ -12,7 +12,8 @@ export interface INotifyAction {
  * paused while hovered or focused. Errors use role="alert".
  */
 export class NotifierService extends Service<NotifierService> {
-  // a11y-elements' notify(), behind a field tests can replace.
+  // a11y-elements' notify(), behind a field tests can replace (testing/panel.js): an ES module's
+  // exports are read-only, so tests can't stub notify() itself.
   private _notify: typeof notify = notify;
 
   constructor() {

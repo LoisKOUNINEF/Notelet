@@ -1,0 +1,9 @@
+<p class="settings-panel__color-text-font-regular" id="settings-${name}-label">${label}</p>
+<a11y-radio-group class="settings-panel__group" aria-labelledby="settings-${name}-label" ${nutinIf(hint !== null, () => html`aria-describedby="settings-${name}-hint"`)}>
+  ${nutinFor(options, (option) => html`
+  <label class="settings-panel__option">
+    <input type="radio" tabindex="0" name="${name}" value="${option.value}" ${nutinIf(option.checked, raw('checked'))} data-event="change:_pick:@value">
+    <span class="settings-panel__option-label">${option.label}</span>
+  </label>`)}
+</a11y-radio-group>
+${nutinIf(hint !== null, () => html`<p class="settings-panel__option-hint" id="settings-${name}-hint">${hint}</p>`)}

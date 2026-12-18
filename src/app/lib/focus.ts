@@ -1,3 +1,5 @@
+import { byData } from './selectors.js';
+
 // Nutin re-renders replace the focused element, so whoever triggers a render (a save, a delete,
 // a tab switch) says where focus should land, and the component that renders it applies it.
 let requested: string[] = [];
@@ -28,12 +30,6 @@ export function hasRequestedFocus(): boolean {
   return requested.length > 0;
 }
 
-// `[data-<name>="<value>"]` for a value from storage (an id): quotes and backslashes are escaped,
-// so an unexpected id can't break the selector (querySelector would throw mid-render).
-export function byData(name: string, value: string): string {
-  return `[data-${name}="${value.replace(/["\\]/g, '\\$&')}"]`;
-}
-
 /**
  * Runs `render`, which rebuilds the controls `selectors` match, then gives the focus back to the
  * one that had it, or the next one still usable.
@@ -51,14 +47,26 @@ export function renderKeepingFocus(root: HTMLElement, selectors: string[], rende
     ?.focus();
 }
 
-const FLASH = 'item-revealed';
-const FLASH_TIME = 2000;
+export interface ILeavingRow {
+  // The data attribute naming each row by what it shows, set on its root: `note-id` for `data-note-id`.
+  idAttribute: string;
+  // The control focused on a neighbour.
+  control: string;
+  // Where the focus goes when it was the last row.
+  fallback: string[];
+}
 
-// Highlights the element `selector` finds for a moment (a search result's card, once shown): a
-// class, removed after 2 s (see _styles.scss: no fade under reduced motion).
-export function flashItem(selector: string): void {
-  const element = document.querySelector(selector);
-  if (!element) return;
-  element.classList.add(FLASH);
-  window.setTimeout(() => element.classList.remove(FLASH), FLASH_TIME);
+/**
+ * Where the focus goes once `row` (a catalog item's root) leaves its list: the same control on
+ * the row after it, else on the one before, else `fallback`. The neighbours are read from the DOM
+ * as it is now and named by what they show, not by position: the selectors hold whether the focus
+ * is applied before or after the list re-renders. Read when the action starts.
+ */
+export function focusAfterLeaving(row: HTMLElement, { idAttribute, control, fallback }: ILeavingRow): string[] {
+  const wrapper = row.parentElement;
+  const attribute = `data-${idAttribute}`;
+  const neighbours = [wrapper?.nextElementSibling, wrapper?.previousElementSibling]
+    .map((sibling) => sibling?.querySelector(`[${attribute}]`)?.getAttribute(attribute))
+    .filter((id): id is string => !!id);
+  return [...neighbours.map((id) => `${byData(idAttribute, id)} ${control}`), ...fallback];
 }

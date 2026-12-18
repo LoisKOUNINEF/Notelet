@@ -1,5 +1,6 @@
-import { html, raw, translate } from '../../../core/index.js';
-import { dueState, dueTooltip, todayString, type DueState } from '../../lib/todo-due.js';
+import { html, nutinIf, raw, translate } from '../../../core/index.js';
+import { dueTooltip } from '../../lib/todo-due.js';
+import { dueState, todayString, type DueState } from '../../lib/due-dates.js';
 
 // A to-do's due date as its item shows it: the calendar icon after its text (its colour and what it
 // says), and the marks on the item's left edge. Plain functions, not a child component: they also
@@ -31,7 +32,7 @@ export function dueBadge(id: string, due: IDueView | null): Nutin.Template | str
   <svg class="todo-item__due-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <rect x="3" y="5" width="18" height="16" rx="2"/>
     <path d="M16 3v4M8 3v4M3 10h18"/>
-  </svg><span class="todo-item__overdue" aria-hidden="true" ${due.state === 'overdue' ? '' : raw('hidden')}>${translate('due_overdue_pill')}</span>
+  </svg><span class="todo-item__overdue" aria-hidden="true" ${nutinIf(due.state !== 'overdue', raw('hidden'))}>${translate('due_overdue_pill')}</span>
 </span>`;
 }
 

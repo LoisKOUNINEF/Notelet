@@ -1,3 +1,4 @@
+@use "text";
 // The overdue reminder's content (inside OverdueDialogComponent's dialog).
 // The title, and the "⋯" menu for every line at its end. Laid out like a line (the text takes the
 // room left, the same gap and padding on the menu's side) so that all the "⋯" buttons line up.
@@ -14,7 +15,7 @@
   min-width: 0;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.1875rem;
+  font-size: var(--font-title);
   font-weight: 700;
   line-height: 1.25;
 }
@@ -56,9 +57,7 @@
 }
 
 .overdue-list__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include text.one-line;
 }
 
 .overdue-list__meta {

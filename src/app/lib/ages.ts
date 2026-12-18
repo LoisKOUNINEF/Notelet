@@ -1,3 +1,5 @@
+import { addMonths } from './calendar.js';
+import { dateOf, dateString } from './due-dates.js';
 
 // The ages offered by "Delete all older than" (Settings): weeks, then calendar months.
 export type Age = '1w' | '2w' | '3w' | '1m' | '2m' | '3m' | '6m' | '12m';
@@ -45,12 +47,9 @@ export function cutoff(age: Age, now: Timestamp): Timestamp {
   const count = Number(age.slice(0, -1));
   if (age.endsWith('w')) return now - count * WEEK;
 
+  // The same day of the month (or that month's last day when it's shorter), at the same time.
   const date = new Date(now);
-  const day = date.getDate();
-  date.setDate(1);
-  date.setMonth(date.getMonth() - count);
-  // The same day of the month, or that month's last day when it's shorter.
-  const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-  date.setDate(Math.min(day, lastDay));
-  return date.getTime();
+  const day = dateOf(addMonths(dateString(date), -count));
+  day.setHours(date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds());
+  return day.getTime();
 }

@@ -1,18 +1,14 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
   nutinFor,
   plural,
-  // @ts-ignore : function used in HTML template
   raw,
   translate,
 } from '../../../core/index.js';
 import { announce } from 'a11y-elements/core';
-import { failureMessage } from '../../lib/errors.js';
-import { uiLocale } from '../../lib/pipes.js';
+import { perLocale, uiLocale } from '../../lib/i18n.js';
 import {
-  prepareEntries,
   queryWords,
   search,
   type ISearchEntry,
@@ -20,9 +16,8 @@ import {
   type SearchReach,
 } from '../../lib/search.js';
 import { resultGroups, type ISearchResultsView } from '../../lib/search-view.js';
+import { watchEntries } from '../../lib/ui/watch-stored.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';
-import { notifierService } from '../../services/notifier/notifier.service.js';
-import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
 import { SEARCH_RESULT, SearchResultsComponent } from '../search-results/search-results.component.js';
 
 export interface ISearchPanelOptions {
@@ -40,7 +35,6 @@ interface ISearchPanelView {
   available: boolean;
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ reaches, dues, selected, available }: ISearchPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 export const SEARCH_INPUT = '#search-input';
@@ -61,6 +55,14 @@ const DUES: { value: SearchDue; label: Nutin.MessageKey }[] = [
   { value: 'soon', label: 'search_due_soon' },
   { value: 'dated', label: 'search_due_dated' },
 ];
+
+const numberFormat = perLocale((locale) => new Intl.NumberFormat(locale));
+
+// The results as shown, and the entries they list in order: what a result's index points to.
+interface IResults {
+  view: ISearchResultsView;
+  shown: ISearchEntry[];
+}
 
 const WIDER: Record<SearchReach, { reach: SearchReach; label: Nutin.MessageKey } | null> = {
   here: { reach: 'site', label: 'search_wider_site' },
@@ -83,19 +85,16 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
   // Open to-dos by due date: with one picked, a blank query lists them all (see lib/search.ts).
   private _due: SearchDue = 'any';
   private _limit = PAGE_SIZE;
-  // The results shown, in order: what a result's index points to.
-  private _shown: ISearchEntry[] = [];
+  // The results last shown (see update): what a result's index points to, and what's announced.
+  private _lastResults: IResults = { view: { state: 'message', message: '', wider: null, count: '', groups: [], more: false }, shown: [] };
   private _results: SearchResultsComponent | null = null;
   private _frame = 0;
   private _announceTimer = 0;
-  private _loadId = 0;
 
   constructor(mountTarget: HTMLElement, options: ISearchPanelOptions) {
     super({ templateFn, mountTarget, config: { reaches: [], dues: [], selected: 'here', available: true } });
     this._options = options;
     this.config = this.view();
-    this.listen('scope-content-changed', () => void this.load());
-    this.listen('storage-area-changed', () => void this.load());
     // Another tab or page: "This page and site" are its own now.
     this.listen('active-scope-changed', ({ keys }) => {
       this._keys = keys;
@@ -103,20 +102,32 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
       this.showReach();
       this.update();
     });
-    void this.load();
+    watchEntries({
+      listen: (event, callback) => this.listen(event, callback),
+      isDestroyed: () => this.isDestroyed,
+      failure: 'error_search_load',
+      onLoad: (entries) => {
+        this._entries = entries;
+        this.update();
+      },
+    });
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
     return [{
       selector: 'search-results',
-      factory: (el) => (this._results = new SearchResultsComponent(el, this.resultsView(), {
-        onOpen: (index, background) => {
-          const entry = this._shown[index];
-          if (entry) this._options.onOpen(entry, background);
-        },
-        onMore: () => this.showMore(),
-        onWider: () => this.widen(),
-      })),
+      // Created with the results it shows: they're what a result's index points to.
+      factory: (el) => {
+        this._lastResults = this.results();
+        return (this._results = new SearchResultsComponent(el, this._lastResults.view, {
+          onOpen: (index, background) => {
+            const entry = this._lastResults.shown[index];
+            if (entry) this._options.onOpen(entry, background);
+          },
+          onMore: () => this.showMore(),
+          onWider: () => this.widen(),
+        }));
+      },
     }];
   }
 
@@ -139,16 +150,14 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
   }
 
   // One search per frame, however fast the typing.
-  // @ts-ignore : function used in HTML template
-  private _onInput(): void {
+  protected _onInput(): void {
     this._limit = PAGE_SIZE;
     cancelAnimationFrame(this._frame);
     this._frame = requestAnimationFrame(() => this.update());
     this.scheduleAnnounce();
   }
 
-  // @ts-ignore : function used in HTML template
-  private _setKind(kind: string, checked: boolean): void {
+  protected _setKind(kind: string, checked: boolean): void {
     if (kind !== 'notes' && kind !== 'todos') return;
     this._kinds[kind] = checked;
     this.showKinds();
@@ -158,8 +167,7 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
     this.scheduleAnnounce();
   }
 
-  // @ts-ignore : function used in HTML template
-  private _setDue(due: string): void {
+  protected _setDue(due: string): void {
     const picked = DUES.find((entry) => entry.value === due);
     if (!picked) return;
     this._due = picked.value;
@@ -168,10 +176,10 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
     this.scheduleAnnounce();
   }
 
-  // @ts-ignore : function used in HTML template
-  private _setReach(reach: string): void {
-    if (!REACHES.some((entry) => entry.value === reach)) return;
-    this._reach = reach as SearchReach;
+  protected _setReach(reach: string): void {
+    const picked = REACHES.find((entry) => entry.value === reach);
+    if (!picked) return;
+    this._reach = picked.value;
     this._limit = PAGE_SIZE;
     this.update();
     this.scheduleAnnounce();
@@ -196,7 +204,7 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
     if (!inField || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'Enter') {
       event.preventDefault();
-      const first = this._shown[0];
+      const first = this._lastResults.shown[0];
       if (first) this._options.onOpen(first, false);
     } else if (event.key === 'ArrowDown') {
       const first = this.element.querySelector<HTMLElement>(SEARCH_RESULT);
@@ -206,23 +214,8 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
     }
   }
 
-  private async load(): Promise<void> {
-    const loadId = ++this._loadId;
-    let entries: ISearchEntry[];
-    try {
-      entries = prepareEntries(await scopeStoreService.listEverything());
-    } catch (error) {
-      if (loadId !== this._loadId || this.isDestroyed) return;
-      notifierService.error(failureMessage(translate('error_search_load'), error));
-      return;
-    }
-    if (loadId !== this._loadId || this.isDestroyed) return;
-    this._entries = entries;
-    this.update();
-  }
-
   private showMore(): void {
-    const first = this._shown.length;
+    const first = this._lastResults.shown.length;
     this._limit += PAGE_SIZE;
     this.update();
     this.element.querySelector<HTMLElement>(`${SEARCH_RESULT}[data-index="${first}"]`)?.focus();
@@ -281,16 +274,22 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
     select.value = this._reach;
   }
 
+  // Searches once and shows the outcome, kept for the announcement and for opening a result.
   private update(): void {
+    cancelAnimationFrame(this._frame);
+    this._frame = 0;
     if (this.isDestroyed) return;
-    this._results?.show(this.resultsView());
+    this._lastResults = this.results();
+    this._results?.show(this._lastResults.view);
   }
 
+  // The count once typing pauses, from the results shown (a search still waiting for its frame runs first).
   private scheduleAnnounce(delay: number = ANNOUNCE_DELAY): void {
     clearTimeout(this._announceTimer);
     this._announceTimer = window.setTimeout(() => {
       if (this.isDestroyed || !this.hasQuery()) return;
-      const view = this.resultsView();
+      if (this._frame) this.update();
+      const { view } = this._lastResults;
       announce(view.state === 'results' ? view.count : view.message);
     }, delay);
   }
@@ -312,28 +311,30 @@ export class SearchPanelComponent extends Component<HTMLElement, ISearchPanelVie
     };
   }
 
-  private resultsView(): ISearchResultsView {
+  // The current query's results: reads the state, changes nothing.
+  private results(): IResults {
     const query = this.query();
     const empty = { count: '', groups: [], more: false };
-    if (!this._kinds.notes && !this._kinds.todos) return { ...empty, state: 'message', message: '', wider: null };
-    if (!this.hasQuery()) return { ...empty, state: 'message', message: translate('search_prompt'), wider: null };
+    if (!this._kinds.notes && !this._kinds.todos) return { view: { ...empty, state: 'message', message: '', wider: null }, shown: [] };
+    if (!this.hasQuery()) return { view: { ...empty, state: 'message', message: translate('search_prompt'), wider: null }, shown: [] };
     const now = Date.now();
     const outcome = search(this._entries, query, { ...this._kinds, reach: this._reach, keys: this._keys, limit: this._limit, due: this._due, now });
     const words = queryWords(query);
     if (!outcome.total) {
-      this._shown = [];
       const wider = this._keys ? WIDER[this._reach] : null;
-      return { ...empty, state: 'message', message: translate('search_none'), wider: wider ? translate(wider.label) : null };
+      return { view: { ...empty, state: 'message', message: translate('search_none'), wider: wider ? translate(wider.label) : null }, shown: [] };
     }
     const { shown, groups } = resultGroups(outcome, words, now);
-    this._shown = shown;
     return {
-      state: 'results',
-      message: '',
-      wider: null,
-      count: plural('count_results', outcome.total, new Intl.NumberFormat(uiLocale()).format(outcome.total)),
-      groups,
-      more: this._shown.length < outcome.total,
+      view: {
+        state: 'results',
+        message: '',
+        wider: null,
+        count: plural('count_results', outcome.total, numberFormat(uiLocale()).format(outcome.total)),
+        groups,
+        more: shown.length < outcome.total,
+      },
+      shown,
     };
   }
 }

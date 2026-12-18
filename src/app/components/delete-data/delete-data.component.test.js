@@ -1,4 +1,5 @@
 import { DeleteDataComponent } from '#root/dist/src/app/components/delete-data/delete-data.component.js';
+import { StoredItemsSource } from '#root/dist/src/app/lib/ui/stored-items.js';
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { KEYS, settle, startPanel } from '../../testing/panel.js';
@@ -9,13 +10,18 @@ const DAY = 24 * 60 * 60 * 1000;
 describe('DeleteDataComponent', () => {
   let panel;
   let component;
+  // What Settings reads once for its sections.
+  let stored;
   let asked;
   let answer;
   let detach;
 
   const mount = async () => {
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
-    component = new DeleteDataComponent(placeholder);
+    stored?.stop();
+    stored = new StoredItemsSource();
+    stored.start();
+    component = new DeleteDataComponent(placeholder, stored);
     component.render();
     await settle();
   };
@@ -55,6 +61,7 @@ describe('DeleteDataComponent', () => {
   afterEach(async () => {
     detach();
     component.destroy();
+    stored?.stop();
     await panel.stop();
   });
 

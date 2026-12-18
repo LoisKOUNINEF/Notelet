@@ -179,6 +179,27 @@ describe('SettingsPanelComponent', () => {
     expect(radio('sync').checked).toBe(true);
   });
 
+  it('keeps an open help question and the focus when another window switches storage', async () => {
+    toggle('Help').click();
+    const question = section('Help').querySelector('details');
+    question.open = true;
+    toggle('Help').focus();
+    await panel.fake.storage.local.set({ 'settings:storageArea': 'sync' });
+    await settle();
+    expect(radio('sync').checked).toBe(true);
+    expect(section('Help').querySelector('details')).toBe(question);
+    expect(question.open).toBe(true);
+    expect(document.activeElement).toBe(toggle('Help'));
+  });
+
+  it('reads the storage area once per change for the sections that count notes', async () => {
+    const listEverything = spyOn(scopeStoreService, 'listEverything');
+    await scopeStoreService.addNote('page', KEYS.page, 'A');
+    await settle();
+    expect(listEverything.callCount).toBe(1);
+    listEverything.restore();
+  });
+
   it('folds the panel side and the keyboard shortcut under "Panel options", like the help questions', () => {
     toggle('Panel options').click();
     const entries = [...section('Panel options').querySelectorAll('details.settings-panel__subsection')];

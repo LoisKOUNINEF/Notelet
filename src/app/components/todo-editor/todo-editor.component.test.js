@@ -1,6 +1,6 @@
 import { TodoEditorComponent } from '#root/dist/src/app/components/todo-editor/todo-editor.component.js';
-import { clearDrafts, getEditDraft, setEditDraft } from '#root/dist/src/app/lib/drafts.js';
-import { addDays, todayString } from '#root/dist/src/app/lib/todo-due.js';
+import { draftsService } from '#root/dist/src/app/services/drafts/drafts.service.js';
+import { addDays, todayString } from '#root/dist/src/app/lib/due-dates.js';
 import { keydown, mouseClick, resetAnnouncer, spoken } from '../../testing/panel.js';
 import { refusesBlank } from '../../testing/fields.js';
 import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
@@ -46,7 +46,7 @@ describe('TodoEditorComponent', () => {
   beforeEach(() => {
     installFakeChrome();
     calls = [];
-    clearDrafts();
+    draftsService.clear();
     resetAnnouncer();
     useFakeTimers();
   });
@@ -55,7 +55,7 @@ describe('TodoEditorComponent', () => {
     editor?.destroy();
     useRealTimers();
     document.getElementById('app').innerHTML = '';
-    clearDrafts();
+    draftsService.clear();
     uninstallFakeChrome();
   });
 
@@ -203,7 +203,7 @@ describe('TodoEditorComponent', () => {
     fields()[1].value = 'Bread';
     $$('.checklist-field__take-out')[0].click();
     destroy();
-    expect(getEditDraft('todo', 't2')).toEqual({
+    expect(draftsService.getEdit('todo', 't2')).toEqual({
       text: 'Shopping',
       items: [{ id: 'b', text: 'Bread', done: false }],
       takenOut: [list.items[0]],
@@ -268,36 +268,36 @@ describe('TodoEditorComponent', () => {
     $('.todo-editor__due-add').click();
     $('.todo-editor__due-input').value = '2026-12-24';
     destroy();
-    expect(getEditDraft('todo', 't1')).toEqual({ text: 'Call back', items: [], takenOut: [], due: '2026-12-24' });
+    expect(draftsService.getEdit('todo', 't1')).toEqual({ text: 'Call back', items: [], takenOut: [], due: '2026-12-24' });
 
-    mount(single, getEditDraft('todo', 't1'));
+    mount(single, draftsService.getEdit('todo', 't1'));
     expect($('.todo-editor__due-input').value).toBe('2026-12-24');
     expect($('.todo-editor__due').hidden).toBe(false);
   });
 
   it('leaves no draft when nothing was changed', () => {
-    setEditDraft('todo', 't2', { text: 'Stale', items: [] });
+    draftsService.setEdit('todo', 't2', { text: 'Stale', items: [] });
     mount(list);
     destroy();
-    expect(getEditDraft('todo', 't2')).toBe(null);
+    expect(draftsService.getEdit('todo', 't2')).toBe(null);
   });
 
   it('leaves no draft once closed, and keeps one again once reopened', () => {
-    setEditDraft('todo', 't2', { text: 'Stale', items: [] });
+    draftsService.setEdit('todo', 't2', { text: 'Stale', items: [] });
     mount(list);
     input().value = 'Shopping';
     editor.close();
-    expect(getEditDraft('todo', 't2')).toBe(null);
+    expect(draftsService.getEdit('todo', 't2')).toBe(null);
 
     editor.reopen();
     destroy();
-    expect(getEditDraft('todo', 't2').text).toBe('Shopping');
+    expect(draftsService.getEdit('todo', 't2').text).toBe('Shopping');
 
     mount(list);
     input().value = 'Shopping';
     editor.close();
     destroy();
-    expect(getEditDraft('todo', 't2')).toBe(null);
+    expect(draftsService.getEdit('todo', 't2')).toBe(null);
   });
 
   it('starts from a draft, saying so once', async () => {

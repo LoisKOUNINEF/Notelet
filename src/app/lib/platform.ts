@@ -12,7 +12,7 @@ export function isMac(): boolean {
 
 // The modifier of the add/save shortcut, as the keyboard shows it: "⌘" on macOS, "Ctrl" elsewhere
 // (a message: German keyboards print "Strg").
-// Both work everywhere (see lib/dom.ts formKeys); only the label follows the platform.
+// Both work everywhere (see lib/form-keys.ts formKeys); only the label follows the platform.
 export function modifierKey(): string {
   return isMac() ? '⌘' : translate('key_ctrl');
 }

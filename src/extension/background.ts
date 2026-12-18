@@ -34,7 +34,16 @@ const MIDNIGHT_ALARM = 'notelet-midnight';
 const OVERDUE_COLOR = '#783024';
 const TODAY_COLOR = '#886818';
 
-async function refreshBadge(): Promise<void> {
+// Refreshes run one after the other: each reads storage once the previous one has set the badge,
+// so a refresh started by an earlier change can't overwrite a later one's count.
+let refreshing: Promise<void> = Promise.resolve();
+
+function refreshBadge(): Promise<void> {
+  refreshing = refreshing.then(updateBadge);
+  return refreshing;
+}
+
+async function updateBadge(): Promise<void> {
   try {
     const settings = await chrome.storage[SETTINGS_STORAGE_AREA].get(Object.values(SETTINGS));
     const enabled = settings[SETTINGS.reminders] !== false;

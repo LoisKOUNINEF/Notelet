@@ -1,4 +1,6 @@
 import { countDue } from '#root/dist/src/app/lib/due-count.js';
+import { reminderKind } from '#root/dist/src/app/lib/due-dates.js';
+import { reminderLists } from '#root/dist/src/app/services/scope-store/scope-queries.js';
 
 describe('countDue', () => {
   // Noon on 2026-12-16, local time.
@@ -35,3 +37,30 @@ describe('countDue', () => {
     expect(countDue(stored, new Date(2026, 11, 17, 0, 0).getTime(), { today: true })).toEqual({ overdue: 1, today: 0 });
   });
 });
+
+describe('reminderKind', () => {
+  const now = new Date(2026, 5, 15, 12).getTime();
+
+  it('says overdue for an open to-do past its date, today for one due today only when asked', () => {
+    expect(reminderKind({ due: '2026-06-14', done: false }, now)).toBe('overdue');
+    expect(reminderKind({ due: '2026-06-15', done: false }, now)).toBe(null);
+    expect(reminderKind({ due: '2026-06-15', done: false }, now, { today: true })).toBe('today');
+    expect(reminderKind({ due: '2026-06-14', done: true }, now, { today: true })).toBe(null);
+    expect(reminderKind({ due: '2026-06-15', done: true }, now, { today: true })).toBe(null);
+    expect(reminderKind({ due: '2026-06-16', done: false }, now, { today: true })).toBe(null);
+    expect(reminderKind({ done: false }, now, { today: true })).toBe(null);
+  });
+
+  it('gives the badge the same counts as the reminder lists', () => {
+    const todo = (id, due, done = false) => ({ id, scope: 'site', key: 'example.com', text: id, done, doneAt: done ? 1 : null, createdAt: 1, updatedAt: 1, ...(due ? { due } : {}) });
+    const value = [todo('late', '2026-06-01'), todo('late-done', '2026-06-01', true), todo('today', '2026-06-15'), todo('later', '2026-07-01'), todo('none')];
+    const stored = { 'todos:site:example.com': value, 'notes:site:example.com': [] };
+    const lists = [{ key: 'todos:site:example.com', kind: 'todos', value }];
+    for (const today of [false, true]) {
+      const reminded = reminderLists(lists, now, today);
+      const listed = (when) => reminded.filter((list) => list.when === when).reduce((sum, list) => sum + list.todos.length, 0);
+      expect(countDue(stored, now, { today })).toEqual({ overdue: listed('overdue'), today: listed('today') });
+    }
+  });
+});
+

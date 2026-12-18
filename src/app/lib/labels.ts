@@ -1,6 +1,6 @@
 import { isChecklist } from '../services/scope-store/scope-items.js';
 import { translate } from '../../core/index.js';
-import { summaryText } from './markdown.js';
+import { summaryText } from './markdown-text.js';
 
 // How long an item's label gets in a message: enough to recognize it, short enough to scan.
 const SHORT_LENGTH = 20;
@@ -16,10 +16,21 @@ export function firstLine(text: string): string {
  */
 export function shortLabel(text: string, max: number = SHORT_LENGTH): string {
   const line = firstLine(text);
-  if (line.length <= max) return line;
-  const room = line.slice(0, max - 1);
+  if (Array.from(line).length <= max) return line;
+  return `${cutAtWord(line, max - 1).trimEnd()}…`;
+}
+
+/**
+ * The text's first `max` characters (not UTF-16 units: an emoji stays whole), at the last word
+ * that fits, unless that keeps less than half of it (one long word): then right at the limit.
+ */
+export function cutAtWord(text: string, max: number): string {
+  const chars = Array.from(text);
+  if (chars.length <= max) return text;
+  // One more: a word ending right at the limit fits.
+  const room = chars.slice(0, max + 1).join('');
   const space = room.lastIndexOf(' ');
-  return `${(space >= max / 2 ? room.slice(0, space) : room).trimEnd()}…`;
+  return space >= room.length / 2 ? room.slice(0, space) : chars.slice(0, max).join('');
 }
 
 /**
@@ -54,6 +65,18 @@ export function noteLine(text: string): string {
   return firstLine(summaryText(text));
 }
 
+// Longest name read out for a note: a long note would otherwise be read in full on every control.
+const NOTE_LABEL_LENGTH = 60;
+
+/**
+ * How a note is named by its controls (Edit/Delete descriptions, the handle, the "⋯" trigger)
+ * and while it's moved: its name if it has one, else its text's first line (see noteLine), cut to
+ * `max` characters at a word (see shortLabel).
+ */
+export function noteLabel(note: Pick<INote, 'name' | 'text'>, max: number = NOTE_LABEL_LENGTH): string {
+  return shortLabel(note.name || noteLine(note.text ?? ''), max) || translate('note_label_fallback');
+}
+
 // An item's short label for a message (which holds the quotes), “untitled” when it has no text.
 export function itemLabel(text: string): string {
   return shortLabel(text) || translate('label_untitled');
@@ -77,6 +100,6 @@ export function noteMessage(action: NoteAction, note: Pick<INote, 'name' | 'text
 // A message naming a to-do by its text: `To-do “Call back” deleted.`, or `Checklist “Groceries” deleted.`
 export function todoMessage(action: TodoAction, todo: Pick<ITodo, 'text' | 'items'>): string {
   const label = itemLabel(todo.text || '');
-  return isChecklist(todo as ITodo) ? translate(`${action}_checklist`, label) : translate(`${action}_todo`, label);
+  return isChecklist(todo) ? translate(`${action}_checklist`, label) : translate(`${action}_todo`, label);
 }
 

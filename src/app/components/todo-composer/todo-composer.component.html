@@ -1,5 +1,5 @@
 <form class="todo-composer" data-event="submit:_add">
-<fieldset class="todo-composer__fieldset" ${blocked ? raw('disabled') : ''}>
+<fieldset class="todo-composer__fieldset" ${nutinIf(blocked, raw('disabled'))}>
   <div class="todo-composer__row">
     <a11y-textarea class="todo-composer__field line-field">
       <a11y-label>${translate(checklistMode ? (scope === 'page' ? 'todo_composer_label_checklist_page' : 'todo_composer_label_checklist_site') : (scope === 'page' ? 'todo_composer_label_todo_page' : 'todo_composer_label_todo_site'))}</a11y-label>
@@ -7,7 +7,7 @@
     </a11y-textarea>
   </div>
   <div data-component="checklist-fields"></div>
-  <div class="todo-composer__due due-field" ${due ? '' : raw('hidden')}>
+  <div class="todo-composer__due due-field" ${nutinIf(due === '', raw('hidden'))}>
     <a11y-input class="due-field__field" range-underflow-message="${translate('error_due_past')}">
       <a11y-label>${translate('label_due_date')}</a11y-label>
       <input class="todo-composer__due-input" type="date" name="due" tabindex="0" min="${dueMin}" value="${due}" data-event="change:_onDueChange">
@@ -16,8 +16,8 @@
   </div>
   <div class="todo-composer__actions">
     <button class="button button--small todo-composer__checklist" type="button" tabindex="0" data-event="click:_addChecklistItem">${translate(checklistMode ? 'button_add_item' : 'button_checklist')}</button>
-    <button class="button button--small todo-composer__due-add" type="button" tabindex="0" data-event="click:_revealDue" ${due ? raw('hidden') : ''}>${translate('button_add_due')}</button>
-    <span class="todo-composer__hint" ${blocked ? '' : raw('aria-hidden="true"')}>${hint(checklistMode, blocked)}</span>
+    <button class="button button--small todo-composer__due-add" type="button" tabindex="0" data-event="click:_revealDue" ${nutinIf(due !== '', raw('hidden'))}>${translate('button_add_due')}</button>
+    <span class="todo-composer__hint" ${nutinIf(!blocked, raw('aria-hidden="true"'))}>${hint(checklistMode, blocked)}</span>
     <button class="button button--primary todo-composer__submit" type="submit" tabindex="0">${translateHtml(checklistMode ? 'button_add_checklist' : 'button_add_todo')}</button>
   </div>
 </fieldset>

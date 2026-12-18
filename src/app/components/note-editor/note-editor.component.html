@@ -10,7 +10,7 @@
     <textarea class="note-editor__input" id="note-${id}-input" name="text" rows="4" required aria-describedby="note-${id}-count">${text}</textarea>
   </a11y-textarea>
   <div class="note-editor__actions">
-    <p class="note-editor__count" id="note-${id}-count">${count}</p>
+    <p class="note-editor__count" id="note-${id}-count"></p>
     <button class="button button--primary" type="submit" tabindex="0">${translate('button_save')}</button>
     <button class="button" type="button" tabindex="0" data-event="click:_cancel">${translate('button_cancel')}</button>
   </div>

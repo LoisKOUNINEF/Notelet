@@ -1,0 +1,7 @@
+<a11y-switch label="${translate('settings_reminders_switch')}">
+  <input class="settings-panel__reminders" type="checkbox" tabindex="0" ${nutinIf(reminders, raw('checked'))} data-event="change:_setReminders:@checked">
+</a11y-switch>
+<a11y-switch label="${translate('settings_reminders_today')}">
+  <input class="settings-panel__reminders-today" type="checkbox" tabindex="0" ${nutinIf(remindToday, raw('checked'))} ${nutinIf(!reminders, raw('disabled'))} data-event="change:_setRemindToday:@checked">
+</a11y-switch>
+<p class="settings-panel__text">${translate('settings_reminders_hint')}</p>

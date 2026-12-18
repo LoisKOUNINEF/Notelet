@@ -20,6 +20,24 @@
   - Explained in Settings → Help ("Due dates").
   - Copy and download leave the date out.
 
+### Fixed
+
+- Short labels in messages no longer cut an emoji in half, and keep a word ending right at the limit.
+- Text being typed is saved again on the next save when saving it failed, instead of being lost on reopening.
+- Revealing the same search result twice in a row keeps its highlight for the full two seconds.
+- The formatting buttons work again on lines after a "```" typed inside a list item.
+- Tables in copied and .txt notes stay lined up when cells hold emoji or Chinese, Japanese or Korean text.
+- A list mixing "-", "*" and "+" bullets downloads as one list in .md files, not several.
+- After deleting or moving a to-do or a note, the focus goes to the next one instead of skipping one.
+- The "Done" group opened or closed in another window during a drag follows once the drag ends.
+- A note or to-do being edited keeps its focus when the list goes down to one item, or back up.
+- Deleting everything on a site now reports what was actually deleted, including items added in another window.
+- Settings keep open help questions and the focus when another window changes where notes are kept.
+
+### Changes
+
+- The "⋯" button always comes last and Delete just before it, in site rows and Select mode too.
+
 ## 1.2.0
 
 ### Features

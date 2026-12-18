@@ -1,15 +1,13 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
   nutinFor,
-  // @ts-ignore : function used in HTML template
   nutinIf,
   translate,
 } from '../../../core/index.js';
 import { addMonths, monthOf, monthWeeks, weekBounds, weekStartOf } from '../../lib/calendar.js';
 import { addDays, dateOf, todayString } from '../../lib/due-dates.js';
-import { uiLocale } from '../../lib/pipes.js';
+import { perLocale, uiLocale } from '../../lib/i18n.js';
 
 // What a day shows besides its number: a dot (later, today or overdue), and what it says.
 export interface IDayInfo {
@@ -44,8 +42,16 @@ interface IMonthGridView {
   weeks: (IDayView | null)[][];
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ labelledBy, weekdays, weeks }: IMonthGridView) => html`__TEMPLATE_PLACEHOLDER__`;
+
+// The calendar's date formats, per language: a day in full ("Wednesday, December 16, 2026"), a
+// month ("December 2026") and the weekday headers.
+export const calendarFormats = perLocale((locale) => ({
+  day: new Intl.DateTimeFormat(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
+  month: new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }),
+  weekdayLong: new Intl.DateTimeFormat(locale, { weekday: 'long' }),
+  weekdayShort: new Intl.DateTimeFormat(locale, { weekday: 'short' }),
+}));
 
 /**
  * A month as a grid of days, the ARIA date grid pattern: one focusable day at a time (the picked
@@ -114,8 +120,7 @@ export class MonthGridComponent extends Component<HTMLElement, IMonthGridView> {
     this.eventListeners.push([this.element, 'keydown', onKeydown]);
   }
 
-  // @ts-ignore : function used in HTML template
-  private _pick(date: string): void {
+  protected _pick(date: string): void {
     if (date) this.select(date, { focus: true });
   }
 
@@ -149,10 +154,7 @@ export class MonthGridComponent extends Component<HTMLElement, IMonthGridView> {
   }
 
   private view(): IMonthGridView {
-    const locale = uiLocale();
-    const long = new Intl.DateTimeFormat(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-    const weekdayLong = new Intl.DateTimeFormat(locale, { weekday: 'long' });
-    const weekdayShort = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+    const { day: long, weekdayLong, weekdayShort } = calendarFormats(uiLocale());
     const today = todayString(Date.now());
     const weeks = monthWeeks(this._selected, this._weekStart);
     // A week's days, for the headers: any full week will do.

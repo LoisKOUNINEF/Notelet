@@ -1,15 +1,15 @@
 import type { EmergencyDialogElement } from 'a11y-elements/overlays/emergency-dialog';
 import { Component, html, translate } from '../../../core/index.js';
 import { failureMessage } from '../../lib/errors.js';
+import { STALE, latestOnly } from '../../lib/latest-only.js';
 import { removeOverlays } from '../../lib/overlays.js';
-import { todayString } from '../../lib/todo-due.js';
+import { todayString } from '../../lib/due-dates.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
 import { isReminding } from '../../services/scope-store/scope-items.js';
 import { scopeStoreService, type IReminderList } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
 import { OverdueListComponent } from '../overdue-list/overdue-list.component.js';
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = () => html`__TEMPLATE_PLACEHOLDER__`;
 
 const DIALOG_ID = 'overdue-dialog';
@@ -33,7 +33,8 @@ const OVERLAYS = '.overdue-dialog__overlays';
 export class OverdueDialogComponent extends Component<HTMLElement> {
   private _list: OverdueListComponent | null = null;
   private _open = false;
-  private _checkId = 0;
+  // Only the latest check's read counts, however the reads resolve.
+  private readonly _readReminders = latestOnly(() => scopeStoreService.listReminders(Date.now(), { today: settingsService.remindTodayEnabled }));
   // The last minute-tick (or the mount): midnight and a snooze's end are found between two.
   private _lastTick = Date.now();
 
@@ -44,11 +45,6 @@ export class OverdueDialogComponent extends Component<HTMLElement> {
     this.listen('storage-area-changed', () => this.follow());
     this.listen('settings-changed', () => this.follow());
     void this.check(true);
-  }
-
-  // Whether it's showing (for tests).
-  public get isOpen(): boolean {
-    return this._open;
   }
 
   protected override onBeforeRender(): void {
@@ -110,19 +106,19 @@ export class OverdueDialogComponent extends Component<HTMLElement> {
    * latest check counts, however the reads resolve. A failed read leaves it as it is.
    */
   private async check(mayOpen: boolean): Promise<void> {
-    const checkId = ++this._checkId;
     if (!this.allowed) {
+      this._readReminders.cancel();
       this.close();
       return;
     }
-    let lists: IReminderList[];
+    let lists: IReminderList[] | typeof STALE;
     try {
-      lists = await scopeStoreService.listReminders(Date.now(), { today: settingsService.remindTodayEnabled });
+      lists = await this._readReminders();
     } catch (error) {
-      if (this._open && checkId === this._checkId && !this.isDestroyed) notifierService.error(failureMessage(translate('error_overdue_load'), error));
+      if (this._open && !this.isDestroyed) notifierService.error(failureMessage(translate('error_overdue_load'), error));
       return;
     }
-    if (checkId !== this._checkId || this.isDestroyed) return;
+    if (lists === STALE || this.isDestroyed) return;
 
     const reminding = OverdueDialogComponent.reminding(lists);
     if (this._open) {

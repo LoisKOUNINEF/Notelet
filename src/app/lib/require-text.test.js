@@ -1,6 +1,6 @@
 // Isolated (nutin.config.js): <a11y-textarea> has to be defined in this file's own jsdom window.
 import 'a11y-elements/components/textarea';
-import { requireText } from '#root/dist/src/app/lib/dom.js';
+import { requireText } from '#root/dist/src/app/lib/form-fields.js';
 import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
 describe('requireText', () => {

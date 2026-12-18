@@ -1,71 +1,33 @@
 <div class="sidebar">
   <header class="sidebar__header">
     <h1 class="sidebar__title">${translate('ext_name')}</h1>
-    <div class="sidebar__actions">
+    <div class="sidebar__actions">${nutinFor(TOGGLES, (toggle) => html`
       <button
-        class="button button--small button--icon sidebar__search-toggle"
-        id="sidebar-search-toggle"
+        class="button button--small button--icon sidebar__${toggle.screen}-toggle"
+        id="sidebar-${toggle.screen}-toggle"
         type="button"
         tabindex="0"
-        aria-label="${translate(searchOpen ? 'button_back_to_notes' : 'button_search')}"
-        aria-keyshortcuts="/"
-        aria-expanded="${searchOpen ? 'true' : 'false'}"
-        aria-controls="sidebar-search"
-        data-event="click:_toggleSearch">${nutinIf(searchOpen, () => html`
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 12H5M12 19l-7-7 7-7"/>
-        </svg>`).nutinElse(() => html`
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="7"/>
-          <path d="M20 20l-3.5-3.5"/>
-        </svg>`)}</button>
-      <button
-        class="button button--small button--icon sidebar__calendar-toggle"
-        id="sidebar-calendar-toggle"
-        type="button"
-        tabindex="0"
-        aria-label="${translate(calendarOpen ? 'button_back_to_notes' : 'button_calendar')}"
-        aria-expanded="${calendarOpen ? 'true' : 'false'}"
-        aria-controls="sidebar-calendar"
-        data-event="click:_toggleCalendar">${nutinIf(calendarOpen, () => html`
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 12H5M12 19l-7-7 7-7"/>
-        </svg>`).nutinElse(() => html`
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="5" width="18" height="16" rx="2"/>
-          <path d="M16 3v4M8 3v4M3 10h18"/>
-        </svg>`)}</button>
-      <button
-        class="button button--small button--icon sidebar__settings-toggle"
-        id="sidebar-settings-toggle"
-        type="button"
-        tabindex="0"
-        aria-label="${translate(settingsOpen ? 'button_back_to_notes' : 'button_settings')}"
-        aria-expanded="${settingsOpen ? 'true' : 'false'}"
-        aria-controls="sidebar-settings"
-        data-event="click:_toggleSettings">${nutinIf(settingsOpen, () => html`
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 12H5M12 19l-7-7 7-7"/>
-        </svg>`).nutinElse(() => html`
-        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>`)}</button>
+        aria-label="${isOpen(toggle, screen) ? translate('button_back_to_notes') : translate(toggle.label)}"
+        ${nutinIf(toggle.screen === 'search', raw('aria-keyshortcuts="/"'))}
+        aria-expanded="${isOpen(toggle, screen) ? 'true' : 'false'}"
+        aria-controls="sidebar-${toggle.screen}"
+        data-screen="${toggle.screen}"
+        data-event="click:_toggle:@dataset:screen">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${isOpen(toggle, screen) ? BACK_ICON : toggle.icon}</svg>
+      </button>`)}
     </div>
   </header>
-  <div class="sidebar__overlays">
-    <a11y-tooltip anchor="sidebar-search-toggle" placement="bottom-end">${searchOpen ? translate('button_back_to_notes') : translate('button_search_tooltip', '/')}</a11y-tooltip>
-    <a11y-tooltip anchor="sidebar-calendar-toggle" placement="bottom-end">${translate(calendarOpen ? 'button_back_to_notes' : 'button_calendar')}</a11y-tooltip>
-    <a11y-tooltip anchor="sidebar-settings-toggle" placement="bottom-end">${translate(settingsOpen ? 'button_back_to_notes' : 'button_settings')}</a11y-tooltip>
+  <div class="sidebar__overlays">${nutinFor(TOGGLES, (toggle) => html`
+    <a11y-tooltip anchor="sidebar-${toggle.screen}-toggle" placement="bottom-end">${isOpen(toggle, screen) ? translate('button_back_to_notes') : toggle.tooltip()}</a11y-tooltip>`)}
   </div>
 
-  ${nutinIf(searchOpen, () => html`
+  ${nutinIf(screen === 'search', () => html`
   <div class="sidebar__search" id="sidebar-search">
     <div data-component="search-panel"></div>
-  </div>`).nutinElse(() => nutinIf(calendarOpen, () => html`
+  </div>`).nutinElse(() => nutinIf(screen === 'calendar', () => html`
   <div class="sidebar__calendar" id="sidebar-calendar">
     <div data-component="calendar-panel"></div>
-  </div>`).nutinElse(() => nutinIf(settingsOpen, () => html`
+  </div>`).nutinElse(() => nutinIf(screen === 'settings' || screen === 'sites', () => html`
   <div class="sidebar__settings" id="sidebar-settings">
     <div data-component="${screen === 'sites' ? 'site-manager' : 'settings-panel'}"></div>
   </div>`).nutinElse(() => html`<div data-component="${available ? 'scope-panel' : 'page-unavailable'}"></div>`)))}

@@ -1,14 +1,25 @@
 import { AppEventBus, Service } from '../../../core/index.js';
-import { hostOf, isScopeContentKey, pageLabelOf, siteOf, storageKey } from '../../lib/scope-keys.js';
+import { isScopeContentKey, siteOf, storageKey } from '../../lib/scope-keys.js';
 import { chromeApiService } from '../chrome-api/chrome-api.service.js';
 import { settingsService } from '../settings/settings.service.js';
-import { countOverdue, isOverdue, todayString } from '../../lib/due-dates.js';
-import { applyTodoEdit, checklistDone, earlierDue, isChecklist, withDueOf, mergeContent, scopeLists, sortItems, topPosition, type IStoredList } from './scope-items.js';
+import { isOverdue, todayString } from '../../lib/due-dates.js';
+import { applyTodoEdit, checklistDone, earlierDue, isChecklist, withDueOf, withFlag, scopeLists, sortItems, type IStoredList } from './scope-items.js';
 import { createBackup, readBackup, type IBackup } from './backup.js';
+import {
+  groupByList, moveKeys, movedBack, movedBackKeys, movedToOtherScope, siteMoved, siteMovedBack, siteMovedBackKeys,
+  type IMovedAll, type IMovedSite,
+} from './scope-moves.js';
+import {
+  allSiteLists, reminderLists, siteLists, sitePages, siteSummaries, storedItems,
+  type IReminderList, type ISiteList, type ISitePage, type ISiteSummary, type IStoredItem,
+} from './scope-queries.js';
+import { importedContent, migratedContent, type IImported } from './scope-transfer.js';
 import { SettingsNotLoadedError } from './store-errors.js';
-import { checkSyncQuota } from './sync-quota.js';
 
 export type { IBackup } from './backup.js';
+export type { IReminderList, ISiteList, ISitePage, ISiteSummary, IStoredItem } from './scope-queries.js';
+export type { IImported } from './scope-transfer.js';
+export type { IMovedAll, IMovedSite } from './scope-moves.js';
 export { InvalidBackupError, SettingsNotLoadedError } from './store-errors.js';
 export { QuotaExceededError } from './sync-quota.js';
 
@@ -19,22 +30,6 @@ export interface IScopeContent {
 }
 
 export type ScopedContent = Record<NoteScope, IScopeContent>;
-
-export interface IStoredItem {
-  kind: ScopeContentKind;
-  item: IScopeItem;
-}
-
-// One list of a site (its own, or one of its pages'), for "Download all as .zip" (see listSiteLists).
-export type ISiteList =
-  | { kind: 'notes'; scope: NoteScope; key: string; items: INote[] }
-  | { kind: 'todos'; scope: NoteScope; key: string; items: ITodo[] };
-
-// How many notes and to-dos an import brought: new here, or newer than the copy here.
-export interface IImported {
-  notes: number;
-  todos: number;
-}
 
 // What removeOlderThan() took out, by storage item: what restoreRemoved() puts back.
 export type RemovedItems = Record<string, IScopeItem[]>;
@@ -63,26 +58,6 @@ export interface IMovedIntoChecklist {
   // The checklist took the to-do's due date (it had none, or a later one).
   dueChanged: boolean;
 }
-
-// The overdue to-dos of one list (a page's or a site's), or those due today, for the reminder
-// shown when the panel opens (see listReminders).
-export interface IReminderList {
-  when: 'overdue' | 'today';
-  scope: NoteScope;
-  key: string;
-  todos: ITodo[];
-  // The earliest due date among them.
-  since: string;
-}
-
-// What moveAll() did, for its Undo (moveManyBack).
-export interface IMovedAll<K extends ScopeContentKind> {
-  originals: IScopeItemKinds[K][];
-  moved: IScopeItemKinds[K][];
-}
-
-// What moveSite() did, for its Undo (moveSiteBack): each kind's items as they were and as moved.
-export type IMovedSite = { [K in ScopeContentKind]: IMovedAll<K> };
 
 /**
  * The stored format's version, for later migrations.
@@ -127,28 +102,10 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     return { page: content('page'), site: content('site') };
   }
 
-  // Every page of a site that has notes or to-dos (done ones included), by path.
-  // Reads the whole area: a site's pages can't be listed from their keys alone.
-  public async listSitePages(site: string): Promise<ISitePage[]> {
-    const pages = new Map<string, ISitePage>();
-    for (const { key: item, kind, value } of await this.readAll()) {
-      const prefix = storageKey(kind, 'page', '');
-      if (!item.startsWith(prefix)) continue;
-      const key = item.slice(prefix.length);
-      if (hostOf(key) !== site) continue;
-      const items = sortItems(kind, value);
-      if (items.length === 0) continue;
-
-      const page = pages.get(key) ?? { key, label: pageLabelOf(key), notes: 0, todos: 0, openTodos: 0, overdueTodos: 0 };
-      if (kind === 'notes') page.notes = items.length;
-      else {
-        page.todos = items.length;
-        page.openTodos = (items as ITodo[]).filter((todo) => !todo.done).length;
-        page.overdueTodos = countOverdue(items as ITodo[], Date.now());
-      }
-      pages.set(key, page);
-    }
-    return [...pages.values()].sort((a, b) => a.label.localeCompare(b.label));
+  // Every page of a site that has notes or to-dos (see sitePages). Reads the whole area: a site's
+  // pages can't be listed from their keys alone. Read only, so not queued.
+  public async listSitePages(site: string, now: Timestamp = Date.now()): Promise<ISitePage[]> {
+    return sitePages(await this.readAll(), site, now);
   }
 
   public addNote(scope: NoteScope, key: string, text: string): Promise<INote> {
@@ -206,28 +163,9 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     await this.rewriteMany('todos', todos, rewrite);
   }
 
-  /**
-   * Every list holding overdue to-dos (and, with `today`, open ones due today), in one read: each
-   * with them (earliest due first) and its earliest date. Overdue lists come first, most overdue
-   * first, then those due today. Read only, so not queued.
-   */
+  // Every list with to-dos for the reminder, in one read (see reminderLists). Read only, so not queued.
   public async listReminders(now: Timestamp, { today = false }: { today?: boolean } = {}): Promise<IReminderList[]> {
-    const day = todayString(now);
-    const overdue: IReminderList[] = [];
-    const dueToday: IReminderList[] = [];
-    for (const { key: item, kind, value } of await this.readAll()) {
-      if (kind !== 'todos') continue;
-      const [, scope, ...rest] = item.split(':');
-      const list = { scope: scope as NoteScope, key: rest.join(':') };
-      const todos = sortItems('todos', value);
-      const late = todos.filter((todo) => isOverdue(todo, now)).sort((a, b) => a.due!.localeCompare(b.due!));
-      if (late[0]) overdue.push({ ...list, when: 'overdue', todos: late, since: late[0].due! });
-      const due = today ? todos.filter((todo) => !todo.done && todo.due === day) : [];
-      if (due.length > 0) dueToday.push({ ...list, when: 'today', todos: due, since: day });
-    }
-    overdue.sort((a, b) => a.since.localeCompare(b.since) || a.key.localeCompare(b.key));
-    dueToday.sort((a, b) => a.key.localeCompare(b.key));
-    return [...overdue, ...dueToday];
+    return reminderLists(await this.readAll(), now, today);
   }
 
   /**
@@ -243,7 +181,7 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     item: IScopeItemKinds[K],
     change: (current: IScopeItemKinds[K]) => ScopeItemChanges<K>
   ): Promise<IScopeItemKinds[K]> {
-    return this.replaceItem(kind, item, (current) => applyEdit(kind, current, change(current), Date.now()));
+    return this.replaceItem(kind, item, (current) => editedItem(kind, current, change(current), Date.now()));
   }
 
   /**
@@ -258,40 +196,24 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     // Read once the write's turn has come (not when called): an edit queued behind another one of
     // the same item must not get an earlier time than it.
     let now: Timestamp | undefined;
-    return this.rewriteMany(kind, items, (current) => applyEdit(kind, current, change(current), (now ??= Date.now())));
+    return this.rewriteMany(kind, items, (current) => editedItem(kind, current, change(current), (now ??= Date.now())));
   }
 
   // Folds or unfolds a note or a to-do.
   public setCollapsed<K extends ScopeContentKind>(kind: K, item: IScopeItemKinds[K], collapsed: boolean): Promise<IScopeItemKinds[K]> {
-    return this.replaceItem(kind, item, (current) => {
-      const folded = { ...current };
-      if (collapsed) folded.collapsed = true;
-      else delete folded.collapsed;
-      return folded;
-    });
+    return this.replaceItem(kind, item, (current) => withFlag(current, 'collapsed', collapsed));
   }
 
   // Cuts a note's name to one line, or shows it whole, apart from its text's fold. Not an edit either.
   public setNameCollapsed(note: INote, collapsed: boolean): Promise<INote> {
-    return this.replaceItem('notes', note, (current) => {
-      const folded = { ...current };
-      if (collapsed) folded.nameCollapsed = true;
-      else delete folded.nameCollapsed;
-      return folded;
-    });
+    return this.replaceItem('notes', note, (current) => withFlag(current, 'nameCollapsed', collapsed));
   }
 
   // Folds or unfolds one item of a checklist. Not an edit either.
   public setItemCollapsed(todo: ITodo, itemId: string, collapsed: boolean): Promise<ITodo> {
     return this.replaceItem('todos', todo, (current) => ({
       ...current,
-      items: (current.items ?? []).map((item) => {
-        if (item.id !== itemId) return item;
-        const folded = { ...item };
-        if (collapsed) folded.collapsed = true;
-        else delete folded.collapsed;
-        return folded;
-      }),
+      items: (current.items ?? []).map((item) => (item.id === itemId ? withFlag(item, 'collapsed', collapsed) : item)),
     }));
   }
 
@@ -342,33 +264,17 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     return this.moveManyBack(kind, [moved], [original]);
   }
 
-  // Moves several items of one list (one scope key) to the tab's other scope, in a single write.
+  /**
+   * Moves several items to the tab's other scope (a page's to its site, a site's to its page),
+   * wherever they are (one list or several), in a single write. Resolves to them as moved, list by
+   * list; those gone meanwhile are left out.
+   */
   public moveMany<K extends ScopeContentKind>(kind: K, items: IScopeItemKinds[K][], keys: IScopeKeys): Promise<IScopeItemKinds[K][]> {
-    const [first] = items;
-    if (!first) return Promise.resolve([]);
-    const scope: NoteScope = first.scope === 'page' ? 'site' : 'page';
-    const from = storageKey(kind, first.scope, first.key);
-    const to = storageKey(kind, scope, keys[scope]);
-    const ids = new Set(items.map((item) => item.id));
-
+    if (items.length === 0) return Promise.resolve([]);
     return this.enqueue(async () => {
-      const stored = await chromeApiService.storageGet(this.area, [from, to]);
-      const source = sortItems(kind, stored[from]);
-      const target = sortItems(kind, stored[to]);
-      const picked = items
-        .map((item) => source.find((i) => i.id === item.id))
-        .filter((item): item is IScopeItemKinds[K] => item !== undefined);
-      if (picked.length === 0) return [];
-      const top = kind === 'todos' ? topPosition(target as ITodo[]) : 0;
-      const moved = picked.map((current, index) => {
-        const item = { ...current, scope, key: keys[scope] };
-        // The first one given ends up on top.
-        if (kind === 'todos') item.position = top - (picked.length - 1) + index;
-        else delete item.position;
-        return item;
-      });
-
-      await this.writeLists({ [to]: sortItems(kind, [...target, ...moved]), [from]: source.filter((i) => !ids.has(i.id)) });
+      const stored = await chromeApiService.storageGet(this.area, moveKeys(kind, items, keys));
+      const { moved, lists } = movedToOtherScope(kind, items, keys, stored);
+      if (moved.length > 0) await this.writeLists(lists);
       return moved;
     });
   }
@@ -400,14 +306,7 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
    */
   public moveSite(site: string, scope: NoteScope, key: string): Promise<IMovedSite> {
     return this.enqueue(async () => {
-      const all = await this.readAll();
-      const stored = Object.fromEntries(all.map((list) => [list.key, list.value]));
-      const sources = all.filter((list) => siteOf(list.key) === site).sort(bySiteThenPage);
-      const lists: Record<string, unknown[]> = {};
-      const result: IMovedSite = {
-        notes: moveListsTo('notes', sources, scope, key, stored, lists),
-        todos: moveListsTo('todos', sources, scope, key, stored, lists),
-      };
+      const { result, lists } = siteMoved(await this.readAll(), site, scope, key);
       if (Object.keys(lists).length > 0) await this.writeLists(lists);
       return result;
     });
@@ -415,19 +314,10 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
 
   // Undoes moveSite(), in a single write: each item back on its own list. Edits made since stay.
   public moveSiteBack(moved: IMovedSite): Promise<void> {
-    const kinds = KINDS.filter((kind) => moved[kind].moved.length > 0 && moved[kind].originals.length > 0);
-    if (kinds.length === 0) return Promise.resolve();
-    const { notes, todos } = moved;
+    const keys = siteMovedBackKeys(moved);
+    if (keys.length === 0) return Promise.resolve();
     return this.enqueue(async () => {
-      const keys = [
-        ...(kinds.includes('notes') ? movedBackKeys('notes', notes.moved, notes.originals) : []),
-        ...(kinds.includes('todos') ? movedBackKeys('todos', todos.moved, todos.originals) : []),
-      ];
-      const stored = await chromeApiService.storageGet(this.area, keys);
-      await this.writeLists({
-        ...(kinds.includes('notes') ? movedBack('notes', notes.moved, notes.originals, stored) : {}),
-        ...(kinds.includes('todos') ? movedBack('todos', todos.moved, todos.originals, stored) : {}),
-      });
+      await this.writeLists(siteMovedBack(moved, await chromeApiService.storageGet(this.area, keys)));
     });
   }
 
@@ -456,8 +346,11 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
       if (openSingles.length === 0) return { items: [...rest, ...doneSingles], result: edited };
 
       const open = rest.filter((t) => !t.done);
-      const at = open.findIndex((t) => t.id === todo.id) + 1 || open.length;
-      const ordered = [...open.slice(0, at), ...openSingles, ...open.slice(at)];
+      // The open items taken out go right after the checklist, or at the end of the open to-dos
+      // when it's done itself.
+      const editedIndex = open.findIndex((t) => t.id === todo.id);
+      const insertAt = editedIndex === -1 ? open.length : editedIndex + 1;
+      const ordered = [...open.slice(0, insertAt), ...openSingles, ...open.slice(insertAt)];
       return {
         items: [...ordered.map((t, index) => ({ ...t, position: index })), ...rest.filter((t) => t.done), ...doneSingles],
         result: edited,
@@ -515,8 +408,9 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     }));
   }
 
+  // Every note and to-do, in one read. Read only, so not queued.
   public async listEverything(): Promise<IStoredItem[]> {
-    return (await this.readAll()).flatMap(({ kind, value }) => sortItems(kind, value).map((item) => ({ kind, item })));
+    return storedItems(await this.readAll());
   }
 
   public removeOlderThan(cutoff: Timestamp): Promise<RemovedItems> {
@@ -552,45 +446,19 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     });
   }
 
-  // Every site with notes or to-dos (on the site itself or any of its pages), in one read. Unsorted.
-  public async listSites(): Promise<ISiteSummary[]> {
-    const sites = new Map<string, ISiteSummary>();
-    for (const { key, kind, value } of await this.readAll()) {
-      const site = siteOf(key);
-      if (!site) continue;
-      const items: IScopeItem[] = sortItems(kind, value);
-      if (items.length === 0) continue;
-      const summary = sites.get(site) ?? { site, notes: 0, todos: 0, overdueTodos: 0, lastEdited: 0 };
-      summary[kind] += items.length;
-      if (kind === 'todos') summary.overdueTodos += countOverdue(items as ITodo[], Date.now());
-      summary.lastEdited = Math.max(summary.lastEdited, ...items.map((item) => item.updatedAt));
-      sites.set(site, summary);
-    }
-    return [...sites.values()];
+  // Every site with notes or to-dos, in one read (see siteSummaries). Read only, so not queued.
+  public async listSites(now: Timestamp = Date.now()): Promise<ISiteSummary[]> {
+    return siteSummaries(await this.readAll(), now);
   }
 
-  /**
-   * A site's lists holding notes or to-dos, its pages' included, in one read: the site's first,
-   * then its pages' by key, each in the order shown. Read only, so not queued (as listSites).
-   */
+  // A site's lists, in one read (see siteLists). Read only, so not queued.
   public async listSiteLists(site: string): Promise<ISiteList[]> {
-    return siteLists((await this.readAll()).filter((list) => siteOf(list.key) === site));
+    return siteLists(await this.readAll(), site);
   }
 
-  // Every site's lists, as listSiteLists() gives them, in one read ("Download everything (.zip)").
-  // Sites with none left out. Read only, so not queued.
+  // Every site's lists, in one read ("Download everything (.zip)", see allSiteLists). Read only, so not queued.
   public async listAllSiteLists(): Promise<Map<string, ISiteList[]>> {
-    const sites = new Map<string, IStoredList[]>();
-    for (const list of await this.readAll()) {
-      const site = siteOf(list.key);
-      if (site) sites.set(site, [...(sites.get(site) ?? []), list]);
-    }
-    const result = new Map<string, ISiteList[]>();
-    for (const [site, lists] of sites) {
-      const kept = siteLists(lists);
-      if (kept.length > 0) result.set(site, kept);
-    }
-    return result;
+    return allSiteLists(await this.readAll());
   }
 
   public removeSite(site: string): Promise<RemovedItems> {
@@ -616,10 +484,7 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
       if (source === target) return;
 
       const content = await this.readAll(source);
-      const existing = Object.fromEntries((await this.readAll(target)).map(({ key, value }) => [key, value]));
-      const merged = mergeContent(existing, content);
-      if (target === 'sync') checkSyncQuota(merged, chromeApiService.syncQuota());
-
+      const merged = migratedContent(content, await this.readAll(target), this.quotaOf(target));
       await chromeApiService.storageSet(target, merged);
       // Switch before clearing the source: its removals are then in an area nobody listens to.
       await settingsService.setStorageArea(target);
@@ -634,22 +499,15 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
   public async importAll(text: string): Promise<IImported> {
     const incoming = readBackup(text, SCHEMA_VERSION, Date.now());
     return this.enqueue(async () => {
-      const existing = Object.fromEntries((await this.readAll()).map(({ key, value }) => [key, value]));
-      const imported: IImported = { notes: 0, todos: 0 };
-      const changed: IStoredList[] = [];
-      for (const list of incoming) {
-        const here = new Map(sortItems(list.kind, existing[list.key]).map((item) => [item.id, item.updatedAt]));
-        const brought = sortItems(list.kind, list.value).filter((item) => (here.get(item.id) ?? -Infinity) < item.updatedAt);
-        imported[list.kind] += brought.length;
-        if (brought.length > 0) changed.push(list);
-      }
-      if (changed.length === 0) return imported;
-
-      const merged = mergeContent(existing, changed);
-      if (this.area === 'sync') checkSyncQuota(merged, chromeApiService.syncQuota());
-      await this.writeLists(Object.fromEntries(changed.map(({ key }) => [key, merged[key] as unknown[]])));
+      const { imported, lists } = importedContent(await this.readAll(), incoming, this.quotaOf(this.area));
+      if (Object.keys(lists).length > 0) await this.writeLists(lists);
       return imported;
     });
+  }
+
+  // The sync area's limits, which a write there must fit in; none for the local area.
+  private quotaOf(area: StorageAreaName) {
+    return area === 'sync' ? chromeApiService.syncQuota() : null;
   }
 
   private newItem(scope: NoteScope, key: string, text: string): IScopeItem {
@@ -738,13 +596,7 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     change: (list: IScopeItemKinds[K][], own: IScopeItemKinds[K][]) => IScopeItemKinds[K][] | null
   ): Promise<void> {
     if (items.length === 0) return Promise.resolve();
-    const byList = new Map<string, IScopeItemKinds[K][]>();
-    for (const item of items) {
-      const key = storageKey(kind, item.scope, item.key);
-      const own = byList.get(key);
-      if (own) own.push(item);
-      else byList.set(key, [item]);
-    }
+    const byList = groupByList(kind, items);
     return this.enqueue(async () => {
       const stored = await chromeApiService.storageGet(this.area, [...byList.keys()]);
       const lists: Record<string, IScopeItemKinds[K][]> = {};
@@ -756,6 +608,10 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     });
   }
 
+  /**
+   * Writes lists, removing the emptied ones. The kept lists are set first: if the removal then
+   * fails, an item moved between two lists shows in both, rather than in neither. Keep this order.
+   */
   private async writeLists(lists: Record<string, unknown[]>): Promise<void> {
     const entries = Object.entries(lists);
     const kept = entries.filter(([, items]) => items.length > 0);
@@ -778,96 +634,8 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
 export const scopeStoreService = ScopeStoreService.getInstance();
 
 // `changes` applied to an item as an edit made at `now` (a to-do's through applyTodoEdit).
-function applyEdit<K extends ScopeContentKind>(kind: K, current: IScopeItemKinds[K], changes: ScopeItemChanges<K>, now: Timestamp): IScopeItemKinds[K] {
+function editedItem<K extends ScopeContentKind>(kind: K, current: IScopeItemKinds[K], changes: ScopeItemChanges<K>, now: Timestamp): IScopeItemKinds[K] {
   if (kind === 'todos') return applyTodoEdit(current as ITodo, changes, now) as IScopeItemKinds[K];
   return { ...current, ...changes, updatedAt: now };
 }
 
-// A site's own list first, then its pages' by key.
-// Lists of one site: its own first, then its pages' by key, each in the order shown; empty ones left out.
-function siteLists(lists: IStoredList[]): ISiteList[] {
-  return [...lists]
-    .sort(bySiteThenPage)
-    .map(({ key, kind, value }) => {
-      const [, scope = 'site', ...rest] = key.split(':');
-      const list = { scope: scope as NoteScope, key: rest.join(':') };
-      return kind === 'notes' ? { ...list, kind, items: sortItems('notes', value) } : { ...list, kind, items: sortItems('todos', value) };
-    })
-    .filter((list) => list.items.length > 0);
-}
-
-function bySiteThenPage(a: IStoredList, b: IStoredList): number {
-  const rank = (list: IStoredList) => (list.key.split(':')[1] === 'site' ? 0 : 1);
-  return rank(a) - rank(b) || a.key.localeCompare(b.key);
-}
-
-/**
- * Re-scopes the items of `sources` of that kind (but the target's own) to `scope`/`key`, adding
- * the lists to write to `lists`: the target with them (to-dos on top, in order; notes without
- * their position), and each source emptied.
- */
-function moveListsTo<K extends ScopeContentKind>(
-  kind: K,
-  sources: IStoredList[],
-  scope: NoteScope,
-  key: string,
-  stored: Record<string, unknown>,
-  lists: Record<string, unknown[]>
-): IMovedAll<K> {
-  const to = storageKey(kind, scope, key);
-  const from = sources.filter((list) => list.kind === kind && list.key !== to);
-  const originals = from.flatMap((list) => sortItems(kind, list.value));
-  if (originals.length === 0) return { originals: [], moved: [] };
-  const target = sortItems(kind, stored[to]);
-  const top = kind === 'todos' ? topPosition(target as ITodo[]) : 0;
-  const moved = originals.map((current, index) => {
-    const item = { ...current, scope, key };
-    if (kind === 'todos') item.position = top - (originals.length - 1) + index;
-    else delete item.position;
-    return item;
-  });
-  for (const list of from) lists[list.key] = [];
-  lists[to] = sortItems(kind, [...target, ...moved]);
-  return { originals, moved };
-}
-
-// The lists an Undo of a move reads: where they were moved to, and where they came from.
-function movedBackKeys<K extends ScopeContentKind>(kind: K, moved: IScopeItemKinds[K][], originals: IScopeItemKinds[K][]): string[] {
-  const [first] = moved;
-  const from = first ? [storageKey(kind, first.scope, first.key)] : [];
-  return [...new Set([...from, ...originals.map((item) => storageKey(kind, item.scope, item.key))])];
-}
-
-/**
- * The lists to write to send the moved items still where they were moved (one list) back to
- * their originals' lists and places. Edits made since stay; one already back there isn't
- * duplicated; one moved away or deleted since is left so.
- */
-function movedBack<K extends ScopeContentKind>(
-  kind: K,
-  moved: IScopeItemKinds[K][],
-  originals: IScopeItemKinds[K][],
-  stored: Record<string, unknown>
-): Record<string, unknown[]> {
-  const [first] = moved;
-  if (!first) return {};
-  const from = storageKey(kind, first.scope, first.key);
-  const ids = new Set(moved.map((item) => item.id));
-  const before = new Map(originals.map((item) => [item.id, item]));
-  const source = sortItems(kind, stored[from]);
-  const back = new Map<string, IScopeItemKinds[K][]>();
-  for (const current of source) {
-    const original = before.get(current.id);
-    if (!original || !ids.has(current.id)) continue;
-    const item = { ...current, scope: original.scope, key: original.key, position: original.position };
-    if (original.position === undefined) delete item.position;
-    const to = storageKey(kind, original.scope, original.key);
-    back.set(to, [...(back.get(to) ?? []), item]);
-  }
-  if (back.size === 0) return {};
-  const backIds = new Set([...back.values()].flat().map((item) => item.id));
-  const lists: Record<string, unknown[]> = {};
-  for (const [to, items] of back) lists[to] = sortItems(kind, [...sortItems(kind, stored[to]).filter((i) => !backIds.has(i.id)), ...items]);
-  lists[from] = source.filter((i) => !backIds.has(i.id));
-  return lists;
-}

@@ -1,3 +1,4 @@
+@use "text";
 @use "reorder";
 @use "disclosure";
 
@@ -35,11 +36,12 @@ $first-line: 1.75rem;
   &:hover,
   &:focus-within {
     background: var(--color-surface-muted);
-    box-shadow: inset 3px 0 0 var(--color-primary);
+    @include text.edge-mark(var(--color-primary));
   }
 }
 
 // <a11y-checkbox> itself is `display: contents`: its <label> is the row's item.
+// No --a11y-checkbox-min-height yet: an override until there is (tools/a11y-plans/MISSING_TOKENS.md).
 :is(.todo-item__check, .todo-item__select) > .a11y-checkbox {
   min-height: $first-line;
 }
@@ -47,18 +49,14 @@ $first-line: 1.75rem;
 // The checkbox's <label> holds only the box: a click on text opens the editor.
 // No basis of its own: it wraps beside the actions rather than pushing them, or itself, down a row.
 .todo-item__text {
-  flex: 1 1 0;
-  font-size: var(--content-font-size);
+  @include text.first-line-text($first-line);
   min-width: 0;
-  padding-block: calc(($first-line - 1lh) / 2);
   overflow-wrap: anywhere;
 }
 
 // Folded: its first line, cut with an ellipsis.
 .todo-item__text--folded {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include text.one-line;
 }
 
 .todo-item--done .todo-item__text {
@@ -68,10 +66,8 @@ $first-line: 1.75rem;
 
 // A checklist's name, with how much of it is done.
 .todo-item__title {
-  flex: 1 1 0;
-  font-size: var(--content-font-size);
+  @include text.first-line-text($first-line);
   min-width: 0;
-  padding-block: calc(($first-line - 1lh) / 2);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -89,9 +85,7 @@ $first-line: 1.75rem;
 
   .todo-item__name {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @include text.one-line;
   }
 
   .todo-item__progress {
@@ -154,12 +148,12 @@ $first-line: 1.75rem;
 // the list is selecting (its checkbox shows: the left edge then marks the selected ones), nor while
 // it's being edited or its date picked.
 .todo-item--overdue:not(:has(.todo-item__select, .todo-editor, .due-picker)) {
-  box-shadow: inset 3px 0 0 var(--color-danger);
+  @include text.edge-mark(var(--color-danger));
 }
 
 // Due today: the same mark in the warning colour (tomorrow's only colour their icon).
 .todo-item--due-today:not(:has(.todo-item__select, .todo-editor, .due-picker)) {
-  box-shadow: inset 3px 0 0 var(--color-warning);
+  @include text.edge-mark(var(--color-warning));
 }
 
 // Its due date: a calendar icon coloured by how close the date is (its tooltip says which day).
@@ -194,7 +188,7 @@ $first-line: 1.75rem;
 .todo-item__overdue {
   padding: 0 var(--space-1);
   border: 1px solid currentColor;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: var(--font-small);
   line-height: 1.4;
 }

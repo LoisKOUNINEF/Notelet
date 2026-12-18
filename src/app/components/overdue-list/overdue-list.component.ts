@@ -2,11 +2,8 @@ import {
   Component,
   getChildComponents,
   html,
-  // @ts-ignore : function used in HTML template
   nutinFor,
-  // @ts-ignore : function used in HTML template
   nutinIf,
-  // @ts-ignore : function used in HTML template
   raw,
   translate,
 } from '../../../core/index.js';
@@ -19,7 +16,7 @@ import {
   snoozeReminders,
 } from '../../lib/reminder-actions.js';
 import { labelIdOf, lineId, lineView, listView, SNOOZES, type IReminderListView, type Snooze } from '../../lib/reminder-view.js';
-import { addDays, todayString } from '../../lib/todo-due.js';
+import { addDays, todayString } from '../../lib/due-dates.js';
 import type { IReminderList } from '../../services/scope-store/scope-store.service.js';
 import { DuePickerComponent } from '../due-picker/due-picker.component.js';
 import { ItemMenuComponent, type IMenuAction } from '../item-menu/item-menu.component.js';
@@ -57,7 +54,6 @@ interface IOverdueListView extends IReminderListView {
   optOut: boolean;
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ title, sections, postponing, allMenu, postponingAll, snoozes, snooze, optOut }: IOverdueListView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 const ACKNOWLEDGE = '.overdue-list__acknowledge';
@@ -341,27 +337,23 @@ export class OverdueListComponent extends Component<HTMLElement, IOverdueListVie
     return done;
   }
 
-  // @ts-ignore : function used in HTML template
   // Every to-do listed leaves the reminder (those due today until they're overdue): the dialog
   // closes once that's saved.
-  private async _acknowledge(): Promise<void> {
+  protected async _acknowledge(): Promise<void> {
     if (await acknowledgeTodos(this.allTodos(), Date.now())) this._onClose();
   }
 
-  // @ts-ignore : function used in HTML template
-  private _pickSnooze(value: string): void {
+  protected _pickSnooze(value: string): void {
     const snooze = SNOOZES.find((option) => option.value === value)?.value;
     if (snooze) this.config = { ...this.config, snooze };
   }
 
-  // @ts-ignore : function used in HTML template
   // Saved, then the dialog closes (settings-changed: the snooze hasn't passed).
-  private async _snooze(): Promise<void> {
+  protected async _snooze(): Promise<void> {
     await snoozeReminders(this.config.snooze, Date.now());
   }
 
-  // @ts-ignore : function used in HTML template
-  private _setOptOut(checked: boolean): void {
+  protected _setOptOut(checked: boolean): void {
     this.config = { ...this.config, optOut: checked };
   }
 

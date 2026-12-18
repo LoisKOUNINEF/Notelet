@@ -1,6 +1,6 @@
 import { translate } from '../../core/index.js';
 import { formatTimeAgo } from './pipes.js';
-import { pageLabelOf } from './scope-keys.js';
+import { hostLabelOf, pageLabelOf } from './scope-keys.js';
 import { excerpt, highlight, type ISearchEntry, type ISearchGroup, type ISearchOutcome, type ITextPart } from './search.js';
 import { dueTooltip } from './todo-due.js';
 
@@ -55,15 +55,7 @@ export function groupHeading({ scope, key, rank }: ISearchGroup): string {
   if (rank === 1) return translate('search_group_site');
   if (scope === 'site') return translate('search_group_other_site', key);
   // Another page: with its host when it's on another site.
-  return rank === 2 ? pageLabelOf(key) : `${hostLabel(key)}${pageLabelOf(key)}`;
-}
-
-function hostLabel(pageKey: string): string {
-  try {
-    return new URL(pageKey).host;
-  } catch {
-    return '';
-  }
+  return rank === 2 ? pageLabelOf(key) : `${hostLabelOf(key)}${pageLabelOf(key)}`;
 }
 
 // "To-do · 2 days ago", and an open to-do's due date: "To-do · 2 days ago · Due tomorrow".
@@ -72,4 +64,22 @@ export function resultMeta({ kind, checklist, done, due, item }: ISearchEntry, n
   const age = formatTimeAgo(item.updatedAt);
   if (done) return translate('search_result_meta_done', name, age);
   return due ? translate('search_result_meta_due', name, age, dueTooltip(due, now)) : translate('search_result_meta', name, age);
+}
+
+const FLASH = 'item-revealed';
+const FLASH_TIME = 2000;
+// Each highlighted element's timer: a new flash restarts it, so the first one can't cut it short.
+const flashTimers = new WeakMap<Element, number>();
+
+// Highlights the element `selector` finds for a moment (a search result's card, once shown in its list): a
+// class, removed after 2 s (see _styles.scss: no fade under reduced motion).
+export function flashItem(selector: string): void {
+  const element = document.querySelector(selector);
+  if (!element) return;
+  window.clearTimeout(flashTimers.get(element));
+  element.classList.add(FLASH);
+  flashTimers.set(element, window.setTimeout(() => {
+    element.classList.remove(FLASH);
+    flashTimers.delete(element);
+  }, FLASH_TIME));
 }

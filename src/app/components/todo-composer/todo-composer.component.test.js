@@ -1,6 +1,6 @@
 import { hasRequestedFocus } from '#root/dist/src/app/lib/focus.js';
-import { setDraft } from '#root/dist/src/app/lib/drafts.js';
-import { addDays, todayString } from '#root/dist/src/app/lib/todo-due.js';
+import { draftsService } from '#root/dist/src/app/services/drafts/drafts.service.js';
+import { addDays, todayString } from '#root/dist/src/app/lib/due-dates.js';
 import { TodoComposerComponent } from '#root/dist/src/app/components/todo-composer/todo-composer.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { KEYS, keydown, settle, startPanel, typeInto } from '../../testing/panel.js';
@@ -83,7 +83,7 @@ describe('TodoComposerComponent', () => {
 
   it('disables dates before today, and drops a kept date that has passed since', async () => {
     const today = todayString(Date.now());
-    setDraft(`todo-due:page:${KEYS.page}`, addDays(today, -1));
+    draftsService.set(`todo-due:page:${KEYS.page}`, addDays(today, -1));
     mount('page');
     expect($('.todo-composer__due').hidden).toBe(true);
     expect($('.todo-composer__due-input').min).toBe(today);

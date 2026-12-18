@@ -2,7 +2,8 @@ import { plural, translate } from '../../core/index.js';
 import type { IReminderList } from '../services/scope-store/scope-store.service.js';
 import { shortPath } from './labels.js';
 import { hostOf, pageLabelOf } from './scope-keys.js';
-import { addDays, formatDue, todayString } from './todo-due.js';
+import { formatDue } from './todo-due.js';
+import { addDays, todayString } from './due-dates.js';
 
 // What the overdue reminder (OverdueListComponent) shows, from the lists it's given: its title,
 // its sections and lines, and its snoozes. No DOM, no storage.

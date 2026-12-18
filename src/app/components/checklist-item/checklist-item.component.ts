@@ -1,19 +1,16 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
+  nutinIf,
   raw,
   translate,
 } from '../../../core/index.js';
-import { runAction } from '../../lib/actions.js';
-import { onWidthChange, overflowsOneLine } from '../../lib/dom.js';
-import { revealDoneGroup } from '../../lib/done-group.js';
-import { byData } from '../../lib/focus.js';
+import { foldOptimistically } from '../../lib/ui/actions.js';
+import { overflowsOneLine, WidthWatcher } from '../../lib/dom.js';
+import { byData } from '../../lib/selectors.js';
 import { itemLabel, todoMessage } from '../../lib/labels.js';
-import { askReopen, dropDuePickRequest, type IReopen } from '../../lib/reopen-overdue.js';
-import { notifierService } from '../../services/notifier/notifier.service.js';
+import { checkingItem, setDone } from '../../lib/todo-actions.js';
 import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
-import { settingsService } from '../../services/settings/settings.service.js';
 import { DONE_TOGGLE } from '../todo-list/todo-list.selectors.js';
 
 export interface IChecklistItemOptions {
@@ -29,7 +26,6 @@ interface IChecklistItemView {
   selecting: boolean;
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ item, collapsed, selecting }: IChecklistItemView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
@@ -40,9 +36,9 @@ const templateFn = ({ item, collapsed, selecting }: IChecklistItemView) => html`
  * line (saved on the item).
  */
 export class ChecklistItemComponent extends Component<HTMLElement, IChecklistItemView> {
-  private _item: IChecklistItem;
-  private _todo: ITodo;
-  private _stopWatching: (() => void) | null = null;
+  private readonly _item: IChecklistItem;
+  private readonly _todo: ITodo;
+  private readonly _width = new WidthWatcher();
 
   constructor(mountTarget: HTMLElement, config: IChecklistItem & { index: number }, options: IChecklistItemOptions) {
     const { index: _index, ...item } = config;
@@ -59,24 +55,18 @@ export class ChecklistItemComponent extends Component<HTMLElement, IChecklistIte
   }
 
   protected override onBeforeRender(): void {
-    this.stopWatching();
+    this._width.stop();
     super.onBeforeRender();
   }
 
   protected override onAfterRender(): void {
     super.onAfterRender();
-    this.fitArrow();
-    this._stopWatching = onWidthChange(this.element, () => this.fitArrow());
+    this._width.start(this.element, () => this.fitArrow());
   }
 
   protected override onBeforeDestroy(): void {
-    this.stopWatching();
+    this._width.stop();
     super.onBeforeDestroy();
-  }
-
-  private stopWatching(): void {
-    this._stopWatching?.();
-    this._stopWatching = null;
   }
 
   // The arrow shows only while the text doesn't fit on one line (wrapped, or cut when folded).
@@ -86,53 +76,42 @@ export class ChecklistItemComponent extends Component<HTMLElement, IChecklistIte
     if (toggle && text) toggle.hidden = !overflowsOneLine(text);
   }
 
-  // @ts-ignore : function used in HTML template
+  // This item's control, found again once the checklist has re-rendered it.
+  private own(control: string): string {
+    return `${byData('todo-id', this._todo.id)} ${byData('item-id', this._item.id)} ${control}`;
+  }
+
   // Folded right away; the stored checklist then comes back as a new list item, focus on this arrow.
-  private async _toggleCollapsed(): Promise<void> {
+  protected async _toggleCollapsed(): Promise<void> {
     const collapsed = !this.config.collapsed;
-    const toggle = `${byData('todo-id', this._todo.id)} ${byData('item-id', this._item.id)} .checklist-item__toggle`;
-    this.config = { ...this.config, collapsed };
-    this.render();
-    this.element.querySelector<HTMLElement>('.checklist-item__toggle')?.focus();
-    await runAction(translate('error_update_item', itemLabel(this._item.text)), () => scopeStoreService.setItemCollapsed(this._todo, this._item.id, collapsed), {
-      focus: [toggle],
-      onError: () => {
-        this.config = { ...this.config, collapsed: !collapsed };
-        this.render();
-      },
+    await foldOptimistically(collapsed, (folded) => {
+      this.config = { ...this.config, collapsed: folded };
+      this.render();
+      this.element.querySelector<HTMLElement>('.checklist-item__toggle')?.focus();
+    }, () => scopeStoreService.setItemCollapsed(this._todo, this._item.id, collapsed), {
+      failure: translate('error_update_item', itemLabel(this._item.text)),
+      arrow: this.own('.checklist-item__toggle'),
     });
   }
 
-  // @ts-ignore : function used in HTML template
-  private async _toggle(done: boolean): Promise<void> {
+  // Checking the last open item moves the checklist to "Done"; unchecking an item of a done
+  // checklist reopens it (see setDone for "Done", the date question and the toast).
+  protected async _toggle(checked: boolean): Promise<void> {
     if (this.config.selecting) return;
     const id = this._item.id;
-    // Checking the last open item moves the checklist to "Done": it unfolds first, to show it there.
-    if (done && (this._todo.items ?? []).every((item) => item.done || item.id === id)) await revealDoneGroup();
-    // Unchecking an item of a done checklist reopens it: past its due date, it asks about the date.
-    const reopen: IReopen = !done && this._todo.done ? await askReopen(this._todo) : { changes: {}, focus: [] };
-    if (this.isDestroyed) return;
-    const check = checking(id, done);
-    const updated = await runAction(translate('error_update_item', itemLabel(this._item.text)), () => scopeStoreService.updateWith('todos', this._todo, (current) => ({ ...check(current), ...reopen.changes })), {
+    await setDone(this._todo, {
+      done: checked && (this._todo.items ?? []).every((item) => item.done || item.id === id),
+      wasDone: !!this._todo.done,
+      apply: checkingItem(id, checked),
+      undo: checkingItem(id, !checked),
+      message: (updated) => (updated.done ? translate('toast_checklist_done', itemLabel(updated.text)) : todoMessage('toast_marked_undone', updated)),
+      failure: translate('error_update_item', itemLabel(this._item.text)),
+    }, {
+      gone: () => this.isDestroyed,
       // If "Done" couldn't be unfolded, the checklist leaves the view: the focus goes to the group's toggle.
-      focus: [...reopen.focus, `${byData('todo-id', this._todo.id)} ${byData('item-id', id)} .checklist-item__checkbox`, DONE_TOGGLE],
+      focus: (_hidden, reopen) => [...reopen.focus, this.own('.checklist-item__checkbox'), DONE_TOGGLE],
       // The checkbox shows what's stored again.
-      onError: () => {
-        dropDuePickRequest(this._todo.id);
-        this.render();
-      },
+      onError: () => this.render(),
     });
-    if (updated?.done && !this._todo.done && !settingsService.doneExpanded) {
-      notifierService.undoable(translate('toast_checklist_done', itemLabel(updated.text)), () => scopeStoreService.updateWith('todos', updated, checking(id, false)), todoMessage('error_update', updated), 'success');
-    }
-    // Unchecking an item of a done checklist moves it back among the open ones: Undo checks it again.
-    if (updated && !updated.done && this._todo.done) {
-      notifierService.undoable(todoMessage('toast_marked_undone', updated), () => scopeStoreService.updateWith('todos', updated, checking(id, true)), todoMessage('error_update', updated), 'success');
-    }
   }
-}
-
-// The change that checks (or unchecks) item `id`, applied to the checklist as stored.
-function checking(id: string, done: boolean): (current: ITodo) => Pick<ITodo, 'items'> {
-  return (current) => ({ items: (current.items ?? []).map((item) => (item.id === id ? { ...item, done } : item)) });
 }

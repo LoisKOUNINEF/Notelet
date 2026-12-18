@@ -1,28 +1,22 @@
 import {
   html,
-  // @ts-ignore : function used in HTML template
   nutinIf,
-  plural,
   translate,
 } from '../../../core/index.js';
-import { runAction } from '../../lib/actions.js';
-import { notesFile, notesZip, type ITextFile } from '../../lib/file-names.js';
-import { notesText, type TextFormat } from '../../lib/plain-text.js';
-import { inOrder } from '../../lib/unchanged.js';
-import { confirmService } from '../../services/confirm/confirm.service.js';
-import { notifierService } from '../../services/notifier/notifier.service.js';
-import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
+import { notesFile, notesZip } from '../../lib/download-files.js';
+import { notesText } from '../../lib/plain-text.js';
+import { inOrder } from '../../lib/ordering.js';
 import { settingsService } from '../../services/settings/settings.service.js';
+import { deleteAll } from '../base/delete-all.js';
 import { ItemOptionsCache, ReorderableList } from '../base/reorderable-list.js';
-import { NOTE_COMPOSER_INPUT } from '../note-composer/note-composer.component.js';
+import { SelectionController } from '../base/selection-controller.js';
+import { NOTE_COMPOSER_INPUT, NoteComposerComponent } from '../note-composer/note-composer.component.js';
 import { NoteItemComponent, type INoteItemOptions } from '../note-item/note-item.component.js';
 
 export interface INoteListConfig {
   scope: NoteScope;
   keys: IScopeKeys;
   notes: INote[];
-  // Selecting started or stopped: the panel disables the note composer meanwhile.
-  onSelectingChange?: (selecting: boolean) => void;
 }
 
 interface INoteListView {
@@ -33,16 +27,16 @@ interface INoteListView {
   emptyText: string;
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ notes, reorderable, selecting, label, emptyText }: INoteListView) => html`__TEMPLATE_PLACEHOLDER__`;
 
-const EMPTY_TEXT: Record<NoteScope, Nutin.MessageKey> = {
-  page: 'notes_empty_page',
-  site: 'notes_empty_site',
+// What the list is called on each tab, and what it says while empty.
+const TEXTS: Record<NoteScope, { label: Nutin.MessageKey; empty: Nutin.MessageKey }> = {
+  page: { label: 'notes_list_page', empty: 'notes_empty_page' },
+  site: { label: 'notes_list_site', empty: 'notes_empty_site' },
 };
 
 /**
- * The notes of one scope. Only the notes that changed are re-created when new ones come in, so a
+ * The notes of one scope, under their composer (disabled while selecting). Only the notes that changed are re-created when new ones come in, so a
  * note being edited keeps its draft while another one is added or deleted (see ReorderableList).
  */
 export class NoteListComponent extends ReorderableList<INote, INoteListView> {
@@ -50,9 +44,10 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
   private readonly _key: string;
   private readonly _keys: IScopeKeys;
   private readonly _itemOptions = new ItemOptionsCache<INoteItemOptions>();
-  private readonly _onSelectingChange: ((selecting: boolean) => void) | undefined;
+  private readonly _selection: SelectionController<INote>;
+  private _composer: NoteComposerComponent | null = null;
 
-  constructor(mountTarget: HTMLElement, { scope, keys, notes, onSelectingChange }: INoteListConfig) {
+  constructor(mountTarget: HTMLElement, { scope, keys, notes }: INoteListConfig) {
     super({ templateFn, mountTarget, config: NoteListComponent.viewOf(scope, notes, null, false) }, notes, {
       kind: 'notes',
       scope,
@@ -60,87 +55,79 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
       listSelector: '[data-catalog="notes"]',
       handleSelector: '.note-item__handle',
       idAttribute: 'note-id',
-      keys,
-      composerInput: NOTE_COMPOSER_INPUT,
     });
     this._scope = scope;
     this._key = keys[scope];
     this._keys = keys;
-    this._onSelectingChange = onSelectingChange;
-  }
-
-  protected override onSelectingChange(selecting: boolean): void {
-    this._onSelectingChange?.(selecting);
-  }
-
-  // Gone while selecting (should the composer outlive it): the composer isn't left disabled.
-  protected override onBeforeDestroy(): void {
-    if (this.selecting) this._onSelectingChange?.(false);
-    super.onBeforeDestroy();
+    this._selection = new SelectionController<INote>({
+      kind: 'notes',
+      scope,
+      keys,
+      composerInput: NOTE_COMPOSER_INPUT,
+      items: () => this.items,
+      refresh: () => this.refresh(),
+      gone: () => this.isDestroyed,
+      onSelectingChange: (selecting) => this._composer?.setSelecting(selecting),
+    }, {
+      toText: (notes) => notesText(notes, { plainText: settingsService.format === 'txt' }),
+      toFile: notesFile,
+      toZip: (notes) => notesZip(notes, settingsService.format),
+    });
   }
 
   private static viewOf(scope: NoteScope, notes: INote[], order: string[] | null, selecting: boolean): INoteListView {
     return {
       // While a note is picked up and moved, the order it's being moved through.
       notes: order ? inOrder(notes, order) : notes,
-      // Not while selecting: the checkboxes take the handles' place.
+      // Two or more: their grab handles show (a class on the list: the items stay as they are). Not
+      // while selecting: the checkboxes take the handles' place.
       reorderable: notes.length > 1 && !selecting,
       selecting,
-      label: translate(scope === 'page' ? 'notes_list_page' : 'notes_list_site'),
-      emptyText: translate(EMPTY_TEXT[scope]),
+      label: translate(TEXTS[scope].label),
+      emptyText: translate(TEXTS[scope].empty),
     };
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
-    const { reorderable, selecting } = this.config;
+    const { selecting } = this.config;
     return [...this.createCatalogComponents({
       items: this.config.notes,
       selector: 'notes',
       elementName: 'note',
       elementTag: 'li',
       component: NoteItemComponent,
-      props: this._itemOptions.get([reorderable, selecting], () => ({
-        keys: this._keys, reorderable, selecting, isSelected: this.isSelected, onSelect: this.onSelect,
+      props: this._itemOptions.get([selecting], () => ({
+        keys: this._keys, selecting, isSelected: this._selection.isSelected, onSelect: this._selection.onSelect,
       })),
       // An unchanged note keeps its item (and an edit in progress); an edited one has a new updatedAt.
       keepBy: (note: INote) => note.id,
-    }), this.selectionBarChild()];
+    }), {
+      selector: 'note-composer',
+      factory: (el) => (this._composer = new NoteComposerComponent(el, { scope: this._scope, key: this._key })),
+      keep: 'composer',
+    }, this._selection.barChild()];
+  }
+
+  protected override onAfterRender(): void {
+    const escape = this._selection.afterRender(this.element);
+    if (escape) this.eventListeners.push(escape);
+    super.onAfterRender();
   }
 
   protected view(): INoteListView {
-    return NoteListComponent.viewOf(this._scope, this.items, this.previewOrder, this.selecting);
+    return NoteListComponent.viewOf(this._scope, this.items, this.previewOrder, this._selection.active);
+  }
+
+  // The footer's "Select" button.
+  protected _select(): void {
+    this._selection.start();
   }
 
   protected reordered(notes: INote[], order: string[]): INote[] {
     return inOrder(notes, order);
   }
 
-  protected clipboardText(notes: INote[]): string {
-    return notesText(notes, { plainText: settingsService.format === 'txt' });
-  }
-
-  protected textFile(notes: INote[], format: TextFormat): ITextFile {
-    return notesFile(notes, format);
-  }
-
-  protected zipFile(notes: INote[]): ITextFile {
-    return notesZip(notes, settingsService.format);
-  }
-
-  // @ts-ignore : function used in HTML template
-  private async _deleteAll(): Promise<void> {
-    const confirmed = await confirmService.ask({
-      title: translate(this._scope === 'page' ? 'confirm_delete_all_notes_page' : 'confirm_delete_all_notes_site'),
-      message: plural('confirm_delete_all_notes', this.items.length),
-      confirmLabel: translate('button_delete_all'),
-    });
-    if (!confirmed) return;
-
-    const removed = await runAction(translate('error_delete_notes'), () => scopeStoreService.removeAll('notes', this._scope, this._key), {
-      focus: [NOTE_COMPOSER_INPUT],
-    });
-    if (removed) {
-      notifierService.undoable(plural('toast_notes_deleted', removed.length), () => scopeStoreService.restoreMany('notes', removed), translate('error_restore_notes'));
-    }
+  protected async _deleteAll(): Promise<void> {
+    await deleteAll('notes', this._scope, this._key, this.items.length, [NOTE_COMPOSER_INPUT]);
   }
 }

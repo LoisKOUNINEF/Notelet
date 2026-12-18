@@ -56,8 +56,9 @@ describe('ScopePanelComponent', () => {
 
   it('waits for the lists to load: no "nothing yet" flashing by', () => {
     mount(state({ loaded: false }));
+    // The composer is the list's, as the to-dos': it comes with it.
     expect($('.note-list')).toBeFalsy();
-    expect($('.note-composer')).toBeTruthy();
+    expect($('.note-composer')).toBeFalsy();
   });
 
   it('hands the tabs picked over to the sidebar', () => {

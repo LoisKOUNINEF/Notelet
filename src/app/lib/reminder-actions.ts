@@ -1,10 +1,9 @@
 import { plural, translate } from '../../core/index.js';
 import { chromeApiService } from '../services/chrome-api/chrome-api.service.js';
-import { notifierService } from '../services/notifier/notifier.service.js';
 import { markingDone, unmarkingDone } from '../services/scope-store/scope-items.js';
 import { scopeStoreService, type IReminderList } from '../services/scope-store/scope-store.service.js';
 import { settingsService } from '../services/settings/settings.service.js';
-import { runAction } from './actions.js';
+import { runAction, runUndoable } from './ui/actions.js';
 import { snoozeEnd, type Snooze } from './reminder-view.js';
 import { homeOf } from './scope-keys.js';
 import { formatDue } from './todo-due.js';
@@ -16,46 +15,34 @@ import { formatDue } from './todo-due.js';
 // These to-dos get that due date, in one write. Undo puts each one's date back. The toast counts
 // those saved: one deleted meanwhile (on another device) isn't.
 export async function postponeReminders(todos: ITodo[], due: string): Promise<boolean> {
-  const updated = await runAction(translate('error_overdue_update'), () => scopeStoreService.setDueMany(todos, due));
-  if (!updated) return false;
-  if (updated.length > 0) {
-    notifierService.undoable(
-      plural('toast_overdue_postponed', updated.length, formatDue(due)),
-      () => scopeStoreService.restoreDue(todos),
-      translate('error_overdue_update'),
-      'success',
-    );
-  }
-  return true;
+  const updated = await runUndoable(translate('error_overdue_update'), () => scopeStoreService.setDueMany(todos, due), (saved) => (saved.length === 0 ? null : {
+    message: plural('toast_overdue_postponed', saved.length, formatDue(due)),
+    undo: () => scopeStoreService.restoreDue(todos),
+    failure: translate('error_overdue_update'),
+    tone: 'success',
+  }));
+  return updated !== undefined;
 }
 
 // These to-dos checked (a checklist: all its items), in one write. Undo puts each back as it was.
 export async function markRemindersDone(todos: ITodo[]): Promise<boolean> {
-  const updated = await runAction(translate('error_overdue_update'), () => scopeStoreService.updateManyWith('todos', todos, markingDone));
-  if (!updated) return false;
-  if (updated.length > 0) {
-    notifierService.undoable(
-      plural('toast_overdue_done', updated.length),
-      () => scopeStoreService.updateManyWith('todos', updated, unmarkingDone(todos)),
-      translate('error_overdue_update'),
-      'success',
-    );
-  }
-  return true;
+  const updated = await runUndoable(translate('error_overdue_update'), () => scopeStoreService.updateManyWith('todos', todos, markingDone), (saved) => (saved.length === 0 ? null : {
+    message: plural('toast_overdue_done', saved.length),
+    undo: () => scopeStoreService.updateManyWith('todos', saved, unmarkingDone(todos)),
+    failure: translate('error_overdue_update'),
+    tone: 'success',
+  }));
+  return updated !== undefined;
 }
 
 // These to-dos deleted, in one write. Undo brings each back in its own list.
 export async function deleteReminders(todos: ITodo[]): Promise<boolean> {
-  const removed = await runAction(translate('error_overdue_delete'), () => scopeStoreService.removeMany('todos', todos));
-  if (!removed) return false;
-  if (removed.length > 0) {
-    notifierService.undoable(
-      plural('toast_overdue_deleted', removed.length),
-      () => scopeStoreService.restoreMany('todos', removed),
-      translate('error_restore_them'),
-    );
-  }
-  return true;
+  const removed = await runUndoable(translate('error_overdue_delete'), () => scopeStoreService.removeMany('todos', todos), (deleted) => (deleted.length === 0 ? null : {
+    message: plural('toast_overdue_deleted', deleted.length),
+    undo: () => scopeStoreService.restoreMany('todos', deleted),
+    failure: translate('error_restore_them'),
+  }));
+  return removed !== undefined;
 }
 
 // "Acknowledge" at `now`: these to-dos leave the reminder (those due today until they're overdue).

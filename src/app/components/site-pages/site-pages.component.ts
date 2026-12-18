@@ -1,14 +1,14 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
   nutinIf,
   plural,
-  // @ts-ignore : function used in HTML template
   raw,
   translate,
 } from '../../../core/index.js';
-import { applyRequestedFocus, byData, renderKeepingFocus, requestFocus } from '../../lib/focus.js';
+import type { ISitePage } from '../../services/scope-store/scope-store.service.js';
+import { applyRequestedFocus, renderKeepingFocus, requestFocus } from '../../lib/focus.js';
+import { byData } from '../../lib/selectors.js';
 import { SITE_PAGE_TOGGLE, SitePageRowComponent, type ISitePageEntry, type ISitePageRowOptions } from '../site-page-row/site-page-row.component.js';
 
 export interface ISitePagesConfig {
@@ -27,7 +27,6 @@ interface ISitePagesView {
   expanded: boolean;
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ loading, count, listLabel, expanded }: ISitePagesView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 const TOGGLE = '.site-pages__toggle';
@@ -43,7 +42,8 @@ export class SitePagesComponent extends Component<HTMLElement, ISitePagesView> {
   private _pages: ISitePage[] | null;
   private _keys: IScopeKeys;
   private _kind: ScopeContentKind;
-  private _entries: ISitePageEntry[] = [];
+  // The rows: the pages with notes (or to-dos, as the kind tab says).
+  private _entries: ISitePageEntry[];
   // The same object while the kind and keys stay: the rows are kept (see createCatalogComponents).
   private _rowOptions: ISitePageRowOptions;
   private _expanded = false;
@@ -54,11 +54,11 @@ export class SitePagesComponent extends Component<HTMLElement, ISitePagesView> {
     this._keys = keys;
     this._kind = kind;
     this._rowOptions = rowOptions(kind, keys);
+    this._entries = entriesOf(pages ?? [], keys.page, kind);
     this.config = this.viewOf();
   }
 
   private viewOf(): ISitePagesView {
-    this._entries = entriesOf(this._pages ?? [], this._keys.page, this._kind);
     return {
       loading: this._pages === null,
       count: this._entries.length,
@@ -73,6 +73,7 @@ export class SitePagesComponent extends Component<HTMLElement, ISitePagesView> {
     this._pages = pages;
     this._keys = keys;
     this._kind = kind;
+    this._entries = entriesOf(pages ?? [], keys.page, kind);
     this.refresh();
   }
 
@@ -93,8 +94,7 @@ export class SitePagesComponent extends Component<HTMLElement, ISitePagesView> {
     applyRequestedFocus(this.element);
   }
 
-  // @ts-ignore : function used in HTML template
-  private _toggle(): void {
+  protected _toggle(): void {
     this._expanded = !this._expanded;
     requestFocus(TOGGLE);
     this.refresh();
@@ -135,5 +135,5 @@ function countText(kind: ScopeContentKind, { notes, todos, openTodos, overdueTod
   if (kind === 'notes') return plural('count_notes', notes);
   if (openTodos === 0) return plural('count_todos_done', todos);
   const open = plural('count_todos', openTodos);
-  return overdueTodos > 0 ? `${open} · ${plural('count_overdue', overdueTodos)}` : open;
+  return overdueTodos > 0 ? translate('count_with_overdue', open, plural('count_overdue', overdueTodos)) : open;
 }

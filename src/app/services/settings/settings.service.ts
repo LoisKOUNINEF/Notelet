@@ -13,7 +13,7 @@ interface ISettings {
   sitesOrder: SitesOrder;
   // "Appearance": follow the device, or always light or dark.
   theme: ThemeName;
-  // "Text size": the notes' and to-dos' text, smaller or larger (see lib/text-size.ts).
+  // "Text size": the notes' and to-dos' text, smaller or larger (see services/appearance).
   textSize: TextSize;
   // "Format": of every download, and of notes copied to the clipboard (.txt: without their
   // Markdown marks, see lib/plain-text.ts). Stored under its 1.1.0 name, when it was only the

@@ -1,7 +1,8 @@
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
-import { addDays, formatDue, todayString } from '#root/dist/src/app/lib/todo-due.js';
+import { formatDue } from '#root/dist/src/app/lib/todo-due.js';
+import { addDays, todayString } from '#root/dist/src/app/lib/due-dates.js';
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
 import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
@@ -182,6 +183,21 @@ describe('TodoItemComponent', () => {
     toast.onAction();
     await settle();
     expect(labels()).toEqual(['First', 'Second', 'Third']);
+  });
+
+  it('moves focus to the next to-do after deleting the first one twice in a row', async () => {
+    // Kept items keep the index they were created with: the focus goes by where they are now.
+    const fourth = await scopeStoreService.addTodo('page', KEYS.page, 'Fourth');
+    await settle();
+    expect(labels()).toEqual(['First', 'Second', 'Third', 'Fourth']);
+    item(todos[0]).querySelector('.todo-item__delete').click();
+    await settle();
+    expect(document.activeElement).toBe(checkbox(todos[1]));
+    item(todos[1]).querySelector('.todo-item__delete').click();
+    await settle();
+    expect(labels()).toEqual(['Third', 'Fourth']);
+    expect(document.activeElement).toBe(checkbox(todos[2]));
+    expect(document.activeElement).not.toBe(checkbox(fourth));
   });
 
   it('moves focus to the quick add once the last to-do is deleted', async () => {
@@ -566,7 +582,7 @@ describe('TodoItemComponent - actions menu', () => {
       panel.fake.storage.local.failNextSet = new Error('Quota exceeded.');
       item(long).querySelector('.todo-item__toggle').click();
       await settle();
-      expect(panel.toasts.at(-1)).toEqual({ message: 'Couldn\'t update to-do “A to-do too long…”. Quota exceeded.', type: 'error', duration: 6000 });
+      expect(panel.toasts.at(-1)).toEqual({ message: 'Couldn\'t update to-do “A to-do too long to…”. Quota exceeded.', type: 'error', duration: 6000 });
       expect(item(long).querySelector('.todo-item__toggle').getAttribute('aria-expanded')).toBe('true');
       expect(item(long).querySelector('.todo-item__text--folded')).toBeFalsy();
     } finally {
@@ -632,6 +648,13 @@ describe('TodoItemComponent - checklists', () => {
     expect(item(list).querySelector('.todo-item__edit').getAttribute('aria-describedby')).toBe(item(list).querySelector('.todo-item__title').id);
     // Counted as one open to-do, like a single one.
     expect($('#kind-tab-todos .a11y-visually-hidden').textContent).toBe(', 2 open');
+  });
+
+  it('keeps its items as they are when its date picker opens', () => {
+    const milk = item(list).querySelector('[data-item-id="a"]');
+    document.getElementById(`todo-${list.id}-menu`).querySelector('[data-action="set-due"]').click();
+    expect(item(list).querySelector('.due-picker')).toBeTruthy();
+    expect(item(list).querySelector('[data-item-id="a"]')).toBe(milk);
   });
 
   it('adds an item from the checklist, keeping focus in the field', async () => {

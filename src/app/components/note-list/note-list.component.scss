@@ -30,3 +30,8 @@
 .note-list__items > li {
   border-radius: var(--radius);
 }
+
+// A single item has nothing to be moved past: its handle hides (the item itself stays as it is).
+.note-list__items:not(.note-list__items--reorderable) .note-item__handle {
+  display: none;
+}

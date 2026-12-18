@@ -138,6 +138,19 @@ describe('SiteManagerComponent', () => {
     expect(sites()).toEqual(['example.com (current)', 'alpha.net', 'beta.org']);
   });
 
+  it('says what was actually deleted, when another window added some after the list was read', async () => {
+    await mount();
+    detach();
+    // A note added elsewhere while the question is open: the row doesn't count it yet.
+    detach = confirmService.attach({ ask: async () => {
+      await scopeStoreService.addNote('page', 'https://example.com/other', 'Added elsewhere');
+      return true;
+    } });
+    row('example.com').querySelector('.site-row__delete').click();
+    await settle();
+    expect(panel.toasts.at(-1).message).toBe('example.com: 2 notes and 1 to-do deleted.');
+  });
+
   it('moves everything on another site to this site, its pages\' included, without asking, and can undo it', async () => {
     await scopeStoreService.addNote('site', 'beta.org', 'Beta site');
     await mount();

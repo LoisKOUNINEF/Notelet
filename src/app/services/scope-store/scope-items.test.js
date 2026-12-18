@@ -1,4 +1,4 @@
-import { applyTodoEdit, checklistDone, earlierDue, isChecklist, isReminding, mergeContent, scopeLists, sortItems, topPosition, withDueOf } from '#root/dist/src/app/services/scope-store/scope-items.js';
+import { applyTodoEdit, byStorageKey, isUnchangedEdit, keptItems, sameItems, checklistDone, earlierDue, isChecklist, isReminding, latestById, mergeContent, withFlag, scopeLists, sortItems, topPosition, withDueOf } from '#root/dist/src/app/services/scope-store/scope-items.js';
 import { note as baseNote, todo as baseTodo } from '../../testing/fixtures.js';
 
 // The fixtures, with fields set.
@@ -158,3 +158,68 @@ describe('due dates', () => {
     expect(earlierDue(undefined, undefined)).toBeUndefined();
   });
 });
+
+describe('latestById', () => {
+  it('keeps one item per id, the one edited last, the first given on a tie', () => {
+    const items = [note('a', { text: 'old', updatedAt: 1 }), note('b'), note('a', { text: 'new', updatedAt: 2 }), note('a', { text: 'same time', updatedAt: 2 })];
+    expect(latestById(items).map((n) => n.text)).toEqual(['new', 'b']);
+  });
+});
+
+describe('byStorageKey', () => {
+  it('gives the lists by storage key', () => {
+    expect(byStorageKey([{ key: 'notes:site:a', kind: 'notes', value: [1] }])).toEqual({ 'notes:site:a': [1] });
+  });
+});
+
+describe('withFlag', () => {
+  it('sets a flag on, and leaves it out when off, without changing the item given', () => {
+    const item = note('a');
+    expect(withFlag(item, 'collapsed', true).collapsed).toBe(true);
+    expect('collapsed' in withFlag({ ...item, collapsed: true }, 'collapsed', false)).toBe(false);
+    expect('collapsed' in item).toBe(false);
+  });
+});
+
+describe('sameItems', () => {
+  const items = (done) => [{ id: 'a', text: 'Milk', done }, { id: 'b', text: 'Eggs', done: false }];
+
+  it('compares ids and texts in order, and checks only with `done`', () => {
+    expect(sameItems(items(false), items(false), { done: true })).toBe(true);
+    expect(sameItems(items(true), items(false), { done: true })).toBe(false);
+    expect(sameItems(items(true), items(false), { done: false })).toBe(true);
+    expect(sameItems(items(false), [...items(false)].reverse(), { done: false })).toBe(false);
+    expect(sameItems(items(false), [{ id: 'a', text: 'Oat milk', done: false }, items(false)[1]], { done: false })).toBe(false);
+  });
+});
+
+describe('keptItems', () => {
+  it('trims the items and drops the empty ones', () => {
+    expect(keptItems([{ id: 'a', text: '  Milk ', done: false }, { id: 'b', text: '   ', done: false }])).toEqual([{ id: 'a', text: 'Milk', done: false }]);
+  });
+});
+
+describe('isUnchangedEdit', () => {
+  const list = todo('t', { text: 'Groceries', items: [{ id: 'a', text: 'Milk', done: true }], due: '2026-12-20' });
+  const edit = (fields = {}) => ({ text: 'Groceries', items: [{ id: 'a', text: 'Milk', done: true }], takenOut: [], due: '2026-12-20', ...fields });
+
+  it('sees an edit that changes nothing', () => {
+    expect(isUnchangedEdit(list, edit())).toBe(true);
+    // A draft without a date field, of a to-do without a date.
+    expect(isUnchangedEdit(todo('u', { text: 'Call' }), { text: 'Call', items: [] })).toBe(true);
+  });
+
+  it('sees a new text, item, date or an item taken out', () => {
+    expect(isUnchangedEdit(list, edit({ text: 'Shopping' }))).toBe(false);
+    expect(isUnchangedEdit(list, edit({ items: [] }))).toBe(false);
+    expect(isUnchangedEdit(list, edit({ due: '' }))).toBe(false);
+    expect(isUnchangedEdit(list, edit({ takenOut: [{ id: 'b', text: 'Eggs', done: false }] }))).toBe(false);
+  });
+
+  it('counts the items\' checks unless told not to (an editor\'s fields have none to change)', () => {
+    const unchecked = edit({ items: [{ id: 'a', text: 'Milk', done: false }] });
+    expect(isUnchangedEdit(list, unchecked)).toBe(false);
+    expect(isUnchangedEdit(list, unchecked, { done: false })).toBe(true);
+  });
+});
+

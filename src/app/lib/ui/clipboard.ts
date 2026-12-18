@@ -1,6 +1,5 @@
-import { notifierService } from '../services/notifier/notifier.service.js';
-import { runAction } from './actions.js';
-import { translate } from '../../core/index.js';
+import { runWithToast } from './actions.js';
+import { translate } from '../../../core/index.js';
 
 /**
  * Puts `text` on the clipboard. The panel is focused and a click gives the page transient
@@ -19,11 +18,6 @@ export function copyText(text: string): Promise<void> {
  * and why. Nothing re-renders, so the focus stays where it is (the "⋯" menu returns it to its
  * trigger). Resolves to whether it was copied.
  */
-export async function copyWithToast(text: string, copied: string): Promise<boolean> {
-  const done = await runAction(translate('error_copy'), async () => {
-    await copyText(text);
-    return true;
-  });
-  if (done) notifierService.success(copied);
-  return done ?? false;
+export function copyWithToast(text: string, copied: string): Promise<boolean> {
+  return runWithToast(translate('error_copy'), () => copyText(text), copied);
 }

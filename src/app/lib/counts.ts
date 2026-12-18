@@ -1,4 +1,5 @@
 import { joinList, plural } from '../../core/index.js';
+import { kindOf } from './scope-keys.js';
 
 // How many notes and to-dos something holds (a site, a backup, what a delete would remove).
 export interface ICounts {
@@ -21,4 +22,25 @@ export function countsText({ notes, todos }: ICounts, style: 'and' | 'list' = 'a
 
 export function countsTotal({ notes, todos }: ICounts): number {
   return notes + todos;
+}
+
+// Lists of one kind each, as a site's or every site's lists are read.
+export function countsOfLists(lists: Iterable<{ kind: ScopeContentKind; items: readonly unknown[] }>): ICounts {
+  const counts = { notes: 0, todos: 0 };
+  for (const { kind, items } of lists) counts[kind] += items.length;
+  return counts;
+}
+
+// Lists by storage key ("notes:…", "todos:…"), as the store exports or removes them.
+export function countsOfKeyed(lists: Record<string, readonly unknown[]>): ICounts {
+  return countsOfLists(Object.entries(lists).flatMap(([key, items]) => {
+    const kind = kindOf(key);
+    return kind ? [{ kind, items }] : [];
+  }));
+}
+
+// Items that each say their kind.
+export function countsOfItems(items: readonly { kind: ScopeContentKind }[]): ICounts {
+  const todos = items.filter(({ kind }) => kind === 'todos').length;
+  return { notes: items.length - todos, todos };
 }

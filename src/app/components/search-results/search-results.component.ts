@@ -1,11 +1,8 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
   nutinFor,
-  // @ts-ignore : function used in HTML template
   nutinIf,
-  // @ts-ignore : function used in HTML template
   translate,
 } from '../../../core/index.js';
 import type { ITextPart } from '../../lib/search.js';
@@ -23,11 +20,9 @@ interface ISearchResultsConfig {
   view: ISearchResultsView;
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ view }: ISearchResultsConfig) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // A text's parts, the matches in <mark>: all of it escaped by `html`.
-// @ts-ignore : function used in HTML template
 const marked = (parts: ITextPart[]): Nutin.Template =>
   html`${nutinFor(parts, (part) => (part.match ? html`<mark>${part.text}</mark>` : part.text))}`;
 
@@ -63,18 +58,15 @@ export class SearchResultsComponent extends Component<HTMLElement, ISearchResult
     this.eventListeners.push([this.element, 'auxclick', onAuxClick]);
   }
 
-  // @ts-ignore : function used in HTML template
-  private _open(index: string, event: MouseEvent): void {
+  protected _open(index: string, event: MouseEvent): void {
     this._options.onOpen(Number(index), event.ctrlKey || event.metaKey);
   }
 
-  // @ts-ignore : function used in HTML template
-  private _more(): void {
+  protected _more(): void {
     this._options.onMore?.();
   }
 
-  // @ts-ignore : function used in HTML template
-  private _wider(): void {
+  protected _wider(): void {
     this._options.onWider?.();
   }
 }

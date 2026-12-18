@@ -177,6 +177,18 @@ describe('NoteItemComponent', () => {
     expect(texts()).toEqual(['Third', 'Second', 'First']);
   });
 
+  it('moves focus to the next note once a note added on top has moved the others down', async () => {
+    // Kept items keep the index they were created with: the focus goes by where they are now.
+    const fourth = await scopeStoreService.addNote('page', KEYS.page, 'Fourth');
+    await settle();
+    expect(texts()).toEqual(['Fourth', 'Third', 'Second', 'First']);
+    item(notes[1]).querySelector('.note-item__delete').click();
+    await settle();
+    expect(texts()).toEqual(['Fourth', 'Third', 'First']);
+    expect(document.activeElement).toBe(item(notes[0]).querySelector('.note-item__edit'));
+    expect(item(fourth)).toBeTruthy();
+  });
+
   it('moves focus to the previous note, then to the composer, as the list empties', async () => {
     item(notes[0]).querySelector('.note-item__delete').click();
     await settle();
@@ -385,7 +397,8 @@ describe('NoteItemComponent - naming and time', () => {
     const label = item(note).querySelector('.item-menu__trigger').getAttribute('aria-label');
     expect(label.startsWith('More actions for: A very long first line')).toBe(true);
     expect(label.endsWith('…')).toBe(true);
-    expect(label.length).toBe('More actions for: '.length + 60);
+    // Cut at the last word that fits in 60 characters (see noteLabel).
+    expect(label).toBe(`More actions for: ${'A very long first line '.repeat(3).slice(0, 57)}…`);
     expect($$('.item-menu__trigger').map((b) => b.getAttribute('aria-label'))).toContain('More actions for: Starts after a blank line');
   });
 
@@ -738,7 +751,7 @@ describe('NoteItemComponent - folding', () => {
     toggle(lines).click();
     await settle();
     expect(toggle(lines).getAttribute('aria-expanded')).toBe('true');
-    // Its blank first line left out (see lib/markdown.ts).
+    // Its blank first line left out (see lib/markdown-parse.ts).
     expect(item(lines).querySelector('.note-item__text').textContent).toBe('First line\nSecond line');
     expect((await stored(lines)).collapsed).toBeUndefined();
   });
@@ -912,7 +925,7 @@ describe('NoteItemComponent - folding', () => {
       panel.fake.storage.local.failNextSet = new Error('Quota exceeded.');
       nameToggle(long).click();
       await settle();
-      expect(panel.toasts.at(-1).message).toBe('Couldn\'t update note “A name far too…”. Quota exceeded.');
+      expect(panel.toasts.at(-1).message).toBe('Couldn\'t update note “A name far too long…”. Quota exceeded.');
       expect(cut(long)).toBe(true);
     } finally {
       noLongNames();

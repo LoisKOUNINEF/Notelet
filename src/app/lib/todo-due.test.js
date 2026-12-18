@@ -1,4 +1,5 @@
-import { addDays, countOverdue, dueState, dueTooltip, formatDue, isDueDate, isOverdue, todayString } from '#root/dist/src/app/lib/todo-due.js';
+import { dueTooltip, formatDue } from '#root/dist/src/app/lib/todo-due.js';
+import { addDays, countOverdue, dueState, isDueDate, isOverdue, nearDay, todayString } from '#root/dist/src/app/lib/due-dates.js';
 import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
 // Local times, so the tests hold in any time zone.
@@ -26,6 +27,16 @@ describe('todo-due', () => {
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
     expect(addDays('2026-10-24', 7)).toBe('2026-10-31');
+  });
+
+  it('names yesterday, today and tomorrow on the local calendar, across months and years', () => {
+    const now = at(2026, 12, 31, 23, 59);
+    expect(nearDay('2026-12-30', now)).toBe('yesterday');
+    expect(nearDay('2026-12-31', now)).toBe('today');
+    expect(nearDay('2027-01-01', now)).toBe('tomorrow');
+    expect(nearDay('2026-12-29', now)).toBe(null);
+    expect(nearDay('2027-01-02', now)).toBe(null);
+    expect(nearDay('2026-02-28', at(2026, 3, 1, 0, 0))).toBe('yesterday');
   });
 
   it('is upcoming, then soon the day before and on the day, then overdue from the next midnight', () => {

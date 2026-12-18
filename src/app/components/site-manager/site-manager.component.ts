@@ -1,17 +1,15 @@
 import {
   html,
-  // @ts-ignore : function used in HTML template
   nutinIf,
-  // @ts-ignore : function used in HTML template
   raw,
   translate,
 } from '../../../core/index.js';
-import { runAction } from '../../lib/actions.js';
+import { runAction } from '../../lib/ui/actions.js';
 import { failureMessage } from '../../lib/errors.js';
 import { applyRequestedFocus, renderKeepingFocus } from '../../lib/focus.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';
 import { notifierService } from '../../services/notifier/notifier.service.js';
-import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
+import { scopeStoreService, type ISiteSummary } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
 import { AppComponent } from '../base/app-component.js';
 import { SiteRowComponent, type ISiteRowOptions } from '../site-row/site-row.component.js';
@@ -27,7 +25,6 @@ interface ISiteManagerView {
   orders: { value: SitesOrder; label: string; selected: boolean }[];
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ loading, empty, orders }: ISiteManagerView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Where the focus goes when this page opens.
@@ -61,7 +58,7 @@ const FOCUSABLE = [ORDER_SELECT, '.site-manager__back'];
 export class SiteManagerComponent extends AppComponent<HTMLElement, ISiteManagerView> {
   private _sites: ISiteSummary[] | null = null;
   private _order: SitesOrder = settingsService.sitesOrder;
-  private _onBack: () => void;
+  private readonly _onBack: () => void;
   private _rowOptions: ISiteRowOptions = { currentSite: activeTabService.keys?.site ?? null, lastFocus: ORDER_SELECT };
   private _loadId = 0;
 
@@ -114,8 +111,7 @@ export class SiteManagerComponent extends AppComponent<HTMLElement, ISiteManager
     this.refresh();
   }
 
-  // @ts-ignore : function used in HTML template
-  private async _setOrder(select: HTMLSelectElement): Promise<void> {
+  protected async _setOrder(select: HTMLSelectElement): Promise<void> {
     const order = ORDERS.find(({ value }) => value === select.value)?.value;
     if (!order || order === this._order) return;
     this._order = order;
@@ -123,8 +119,7 @@ export class SiteManagerComponent extends AppComponent<HTMLElement, ISiteManager
     await runAction(translate('error_save_setting'), () => settingsService.setSitesOrder(order));
   }
 
-  // @ts-ignore : function used in HTML template
-  private _back(): void {
+  protected _back(): void {
     this._onBack();
   }
 

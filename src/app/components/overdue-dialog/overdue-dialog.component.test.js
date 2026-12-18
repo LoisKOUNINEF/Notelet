@@ -1,5 +1,5 @@
 import { OverdueDialogComponent } from '#root/dist/src/app/components/overdue-dialog/overdue-dialog.component.js';
-import { addDays, todayString } from '#root/dist/src/app/lib/todo-due.js';
+import { addDays, todayString } from '#root/dist/src/app/lib/due-dates.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
 import { KEYS, settle, startPanel } from '../../testing/panel.js';

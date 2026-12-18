@@ -6,12 +6,12 @@
           ${ages.map((age) => html`<option value="${age.value}" ${age.selected ? raw('selected') : ''}>${age.label}</option>`)}
         </select>
       </a11y-select>
-      <button class="button button--danger delete-data__older-button" id="delete-data-older-button" type="button" tabindex="0" ${olderNothing ? raw('aria-disabled="true"') : ''} ${olderDisabled ? raw('disabled') : ''} data-event="click:_deleteOlder">${translateHtml('button_delete_older')}</button>
+      <button class="button button--danger delete-data__older-button" id="delete-data-older-button" type="button" tabindex="0" ${olderNothing ? raw('aria-disabled="true"') : ''} ${disabled ? raw('disabled') : ''} data-event="click:_deleteOlder">${translateHtml('button_delete_older')}</button>
     </div>
   </div>
   <div class="delete-data__group" role="group" aria-labelledby="delete-data-all-label">
     <p class="delete-data__label" id="delete-data-all-label">${translate('delete_all_label')}</p>
-    <button class="button button--danger delete-data__all-button" id="delete-data-all-button" type="button" tabindex="0" ${allNothing ? raw('aria-disabled="true"') : ''} ${allDisabled ? raw('disabled') : ''} data-event="click:_deleteEverything">${translate('button_delete_everything')}</button>
+    <button class="button button--danger delete-data__all-button" id="delete-data-all-button" type="button" tabindex="0" ${allNothing ? raw('aria-disabled="true"') : ''} ${disabled ? raw('disabled') : ''} data-event="click:_deleteEverything">${translate('button_delete_everything')}</button>
   </div>
   <div class="delete-data__overlays">
     ${nutinIf(olderNothing !== null || olderText !== '', () => html`<a11y-tooltip anchor="delete-data-older-button" placement="top">${olderNothing ?? olderText}</a11y-tooltip>`)}

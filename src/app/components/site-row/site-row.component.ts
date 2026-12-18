@@ -1,29 +1,24 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
   nutinIf,
   plural,
   translate,
 } from '../../../core/index.js';
 import { announce } from 'a11y-elements/core';
-import { runAction } from '../../lib/actions.js';
-import { downloadWithToast } from '../../lib/download.js';
-import { siteFile, siteZip } from '../../lib/file-names.js';
+import { runAction, runUndoable } from '../../lib/ui/actions.js';
+import { downloadWithToast } from '../../lib/ui/download.js';
+import { siteFile, siteZip } from '../../lib/download-files.js';
 import { homeOf } from '../../lib/scope-keys.js';
 import { editOnClick } from '../../lib/card-click.js';
-import { countsText, countsTotal, type ICounts } from '../../lib/counts.js';
-import {
-  // @ts-ignore : function used in HTML template
-  formatDateTime,
-  formatTimeAgo,
-} from '../../lib/pipes.js';
+import { countsOfKeyed, countsOfLists, countsText, countsTotal, type ICounts } from '../../lib/counts.js';
+import { editedAgo, patchTimeAgo } from '../../lib/ui/time-ago.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';
 import { chromeApiService } from '../../services/chrome-api/chrome-api.service.js';
 import { confirmService } from '../../services/confirm/confirm.service.js';
-import { notifierService } from '../../services/notifier/notifier.service.js';
-import { scopeStoreService, type IMovedSite } from '../../services/scope-store/scope-store.service.js';
+import { scopeStoreService, type IMovedSite, type ISiteSummary } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
+import { focusAfterLeaving } from '../../lib/focus.js';
 import { ItemMenuComponent, type IMenuAction } from '../item-menu/item-menu.component.js';
 
 // What the site manager passes to each row, besides the site (see createCatalogComponents).
@@ -44,19 +39,19 @@ interface ISiteRowView {
 
 type SiteMenuAction = 'open-tab' | 'move-site' | 'move-page' | 'download-file' | 'download-zip';
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ site, counts, current, url }: ISiteRowView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
  * One site in "Manage by site": its domain, how many notes and to-dos it holds (its pages'
- * included), when they were last edited, a "⋯" menu ("Open in a new tab", "Move all to this
- * site (n)", "Move all to this page (n)", "Download all as .zip (n)", "Delete all notes (n)", "Delete all to-dos (n)", each disabled
- * when there's nothing to do) and a "Delete all" for everything. Moves go to the active tab's
- * site or page, and are undoable; deletes are asked first and undoable. Another site's card opens its home page in
- * the active tab, like a page in "Pages on this site".
+ * included), when they were last edited, a "Delete all" button for everything and, last, a "⋯"
+ * menu ("Open in a new tab", "Move all to this site (n)", "Move all to this page (n)", "Download
+ * all as one file (n)", "Download all as .zip (n)", the moves disabled when there's nowhere to move).
+ * Moves go to the active tab's site or page, and are undoable; the delete is asked first and
+ * undoable. Another site's card opens its home page in the active tab, like a page in "Pages on
+ * this site".
  */
 export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
-  private _site: ISiteSummary;
+  private readonly _site: ISiteSummary;
   private readonly _lastFocus: string;
   // Another site than the active tab's, while that tab can have notes: it can be moved there.
   private readonly _canMove: boolean;
@@ -71,13 +66,12 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
       config: { site, counts: rowCounts(site), current, url: homeOf(site.site) },
     });
     this._site = site;
+    // Lets a row leaving the list hand the focus to this one (see focusAfterLeaving).
+    this.element.dataset.site = site.site;
     this._lastFocus = options.lastFocus;
     this._canMove = !current && options.currentSite !== null;
     // Only its own <time> changes as minutes pass.
-    this.listen('minute-tick', () => {
-      const time = this.element.querySelector('.site-row__meta time');
-      if (time) time.textContent = formatTimeAgo(this._site.lastEdited);
-    });
+    this.listen('minute-tick', () => patchTimeAgo(this.element, '.site-row__meta time', this._site.lastEdited));
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
@@ -120,8 +114,7 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
     }
   }
 
-  // @ts-ignore : function used in HTML template
-  private async _open(): Promise<void> {
+  protected async _open(): Promise<void> {
     await runAction(translate('error_open_site'), () => chromeApiService.openInActiveTab(this.config.url));
   }
 
@@ -140,18 +133,15 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
     const keys = activeTabService.keys;
     if (!keys || keys.site === this._site.site) return;
     const { site } = this._site;
-    const moved = await runAction(translate('error_move_site'), () => scopeStoreService.moveSite(site, scope, keys[scope]), {
-      focus: this.focusAfterLeaving(),
-    });
-    if (!moved) return;
-    const counts = movedCounts(moved);
-    if (countsTotal(counts) === 0) return;
-    notifierService.undoable(
-      plural(scope === 'site' ? 'toast_site_moved_to_site' : 'toast_site_moved_to_page', countsTotal(counts), site, countsText(counts)),
-      () => scopeStoreService.moveSiteBack(moved),
-      translate('error_move_them_back'),
-      'success',
-    );
+    await runUndoable(translate('error_move_site'), () => scopeStoreService.moveSite(site, scope, keys[scope]), (moved) => {
+      const counts = movedCounts(moved);
+      return countsTotal(counts) === 0 ? null : {
+        message: plural(scope === 'site' ? 'toast_site_moved_to_site' : 'toast_site_moved_to_page', countsTotal(counts), site, countsText(counts)),
+        undo: () => scopeStoreService.moveSiteBack(moved),
+        failure: translate('error_move_them_back'),
+        tone: 'success',
+      };
+    }, { focus: this.focusAfterLeaving() });
   }
 
   // Everything on the site, its pages' included, in the Format: one readable file (see siteFile),
@@ -161,34 +151,35 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
     const { site } = this._site;
     const lists = await runAction(translate('error_download'), () => scopeStoreService.listSiteLists(site));
     if (!lists || lists.length === 0) return;
-    const counts = { notes: 0, todos: 0 };
-    for (const list of lists) counts[list.kind] += list.items.length;
+    const counts = countsOfLists(lists);
     const file = (as === 'file' ? siteFile : siteZip)(site, lists, settingsService.format);
     await downloadWithToast(file, plural('toast_site_downloading', countsTotal(counts), site, countsText(counts), file.name));
   }
 
-  // @ts-ignore : function used in HTML template
-  private async _delete(): Promise<void> {
+  // Asked with the counts shown; the toast says what was actually deleted (another window may have
+  // added or deleted some since the list was read).
+  protected async _delete(): Promise<void> {
     const { site } = this._site;
-    const counts = countsText(this._site);
-    const total = countsTotal(this._site);
     const confirmed = await confirmService.ask({
       title: translate('confirm_delete_site_title', site),
-      message: plural('confirm_delete_site', total, counts),
+      message: plural('confirm_delete_site', countsTotal(this._site), countsText(this._site)),
       confirmLabel: translate('button_delete'),
     });
     if (!confirmed) return;
 
-    const removed = await runAction(translate('error_delete_site'), () => scopeStoreService.removeSite(site), {
-      focus: this.focusAfterLeaving(),
-    });
-    if (removed) notifierService.undoable(plural('toast_site_deleted', total, site, counts), () => scopeStoreService.restoreRemoved(removed), translate('error_restore_them'));
+    await runUndoable(translate('error_delete_site'), () => scopeStoreService.removeSite(site), (removed) => {
+      const counts = countsOfKeyed(removed);
+      return countsTotal(counts) === 0 ? null : {
+        message: plural('toast_site_deleted', countsTotal(counts), site, countsText(counts)),
+        undo: () => scopeStoreService.restoreRemoved(removed),
+        failure: translate('error_restore_them'),
+      };
+    }, { focus: this.focusAfterLeaving() });
   }
 
   // Once this row is gone, the next one takes its place (else the previous one, else the order).
   private focusAfterLeaving(): string[] {
-    const index = Number(this.element.closest<HTMLElement>('[data-index]')?.dataset.index ?? 0);
-    return [`[data-index="${index}"] .site-row__delete`, `[data-index="${index - 1}"] .site-row__delete`, this._lastFocus];
+    return focusAfterLeaving(this.element, { idAttribute: 'site', control: '.site-row__delete', fallback: [this._lastFocus] });
   }
 }
 
@@ -199,5 +190,5 @@ function movedCounts({ notes, todos }: IMovedSite): ICounts {
 // What it holds, and how many of its to-dos are overdue: "2 notes and 4 to-dos · 1 overdue".
 function rowCounts(site: ISiteSummary): string {
   const counts = countsText(site);
-  return site.overdueTodos > 0 ? `${counts} · ${plural('count_overdue', site.overdueTodos)}` : counts;
+  return site.overdueTodos > 0 ? translate('count_with_overdue', counts, plural('count_overdue', site.overdueTodos)) : counts;
 }

@@ -110,18 +110,39 @@ export function scopeLists(items: Record<string, unknown>): IStoredList[] {
 export function mergeContent(target: Record<string, unknown>, incoming: IStoredList[]): Record<string, unknown> {
   const merged: Record<string, unknown> = { ...target };
   for (const { key, kind, value } of incoming) {
-    const byId = new Map<string, IScopeItem>();
-    for (const item of [...sortItems(kind, target[key]), ...sortItems(kind, value)]) {
-      const kept = byId.get(item.id);
-      if (!kept || item.updatedAt > kept.updatedAt) byId.set(item.id, item);
-    }
-    merged[key] = sortItems(kind, [...byId.values()]);
+    merged[key] = sortItems(kind, latestById<IScopeItem>([...sortItems(kind, target[key]), ...sortItems(kind, value)]));
   }
   return merged;
 }
 
+// One item per id: the one edited last (the first given, between copies edited at the same time).
+export function latestById<T extends IScopeItem>(items: T[]): T[] {
+  const byId = new Map<string, T>();
+  for (const item of items) {
+    const kept = byId.get(item.id);
+    if (!kept || item.updatedAt > kept.updatedAt) byId.set(item.id, item);
+  }
+  return [...byId.values()];
+}
+
+// Lists by storage key, as chrome.storage holds them.
+export function byStorageKey(lists: IStoredList[]): Record<string, unknown> {
+  return Object.fromEntries(lists.map(({ key, value }) => [key, value]));
+}
+
+/**
+ * `object` with the flag `name` on (true) or left out (off): stored items only hold the flags
+ * that are on (`collapsed`, `nameCollapsed`).
+ */
+export function withFlag<T extends object, K extends keyof T>(object: T, name: K, on: boolean): T {
+  const copy = { ...object };
+  if (on) copy[name] = true as T[K];
+  else delete copy[name];
+  return copy;
+}
+
 // A to-do with items is a checklist; without any, a single to-do.
-export function isChecklist(todo: ITodo): todo is IChecklist {
+export function isChecklist<T extends Pick<ITodo, 'items'>>(todo: T): todo is T & Pick<IChecklist, 'items'> {
   return !!todo.items?.length;
 }
 
@@ -199,4 +220,33 @@ export function earlierDue(a: string | undefined, b: string | undefined): string
   if (!a) return b;
   if (!b) return a;
   return a < b ? a : b;
+}
+
+/**
+ * The same checklist items, in the same order: ids and texts, and with `done`, whether each is
+ * checked (an editor's fields leave that out: checking isn't an edit).
+ */
+export function sameItems(a: IChecklistItem[], b: IChecklistItem[], { done }: { done: boolean }): boolean {
+  return a.length === b.length && a.every((item, i) => item.id === b[i]?.id && item.text === b[i]?.text && (!done || item.done === b[i]?.done));
+}
+
+// Items as typed in an editor or the quick add, made ready to save: trimmed, the empty ones dropped.
+export function keptItems(items: IChecklistItem[]): IChecklistItem[] {
+  return items.map((item) => ({ ...item, text: item.text.trim() })).filter((item) => item.text);
+}
+
+// What a to-do edit holds (see ITodoEdit, its draft too): its text, items, the items taken out
+// and its date ('' for none).
+interface IEditedTodo {
+  text: string;
+  items: IChecklistItem[];
+  takenOut?: IChecklistItem[];
+  due?: string;
+}
+
+// Whether an edit leaves the to-do as it is: nothing to save, no draft to keep. With `done`, its
+// items' checks count too (a save compares them; an editor's fields have none to change).
+export function isUnchangedEdit(todo: ITodo, edit: IEditedTodo, { done = true }: { done?: boolean } = {}): boolean {
+  return edit.text === todo.text && sameItems(edit.items, todo.items ?? [], { done }) && (edit.takenOut ?? []).length === 0
+    && (edit.due ?? '') === (todo.due ?? '');
 }

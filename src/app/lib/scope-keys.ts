@@ -2,8 +2,9 @@
 // Two links to the same page that differ by these alone should share their notes.
 const TRACKING_PARAMS = /^(utm_.*|fbclid|gclid|dclid|msclkid|mc_eid|igshid)$/i;
 
-// A site's home page in one of its languages (`/en`, `/fr-CA`) is its home page. Only languages
-// Codes that are also everyday paths (`/my`, `/hr`, `/id`, `/it`...) only count with a region (`/it-IT`)
+// A site's home page in one of its languages (`/en`, `/fr-CA`) is its home page. Only the codes
+// below count. Codes that are also everyday paths (`/my`, `/hr`, `/id`, `/it`...) only count with
+// a region (`/it-IT`).
 const LANGUAGE_CODES = new Set((
   'ar bg bn cs da de el en es et fa fi fr he hi hu ja ka kk ko lt lv nb nl pl pt ro ru sk sl sr ' +
   'sv th tr uk ur uz vi zh'
@@ -12,32 +13,16 @@ const REGION_ONLY_CODES = new Set('am an as ca co ga gl hr id ie is it la ml ms 
 const LOCALE_SEGMENT = /^\/([a-z]{2})([-_][a-z0-9]{2,4})?$/i;
 
 /**
- * Notes keys for a URL: the page key is the URL without its hash and tracking parameters
- * The site key is its host without `www.`. Only http(s) pages can have notes
+ * Notes keys for a URL: the page key is the URL without its hash and tracking parameters.
+ * The site key is its host without `www.`. Only http(s) pages can have notes.
  */
 export function getScopeKeys(url: string | null | undefined): IScopeKeys | null {
-  if (!url) return null;
-
-  let parsed: URL;
-  try {
-    parsed = new URL(url);
-  } catch {
-    return null;
-  }
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+  const parsed = url ? urlOf(url) : null;
+  if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) return null;
 
   const site = parsed.hostname.replace(/^www\./i, '').toLowerCase();
-
-  [...parsed.searchParams.keys()]
-    .filter((param) => TRACKING_PARAMS.test(param))
-    .forEach((param) => parsed.searchParams.delete(param));
-  parsed.searchParams.sort();
-
-  // `/docs/` and `/docs` are the same page.
-  let pathname = parsed.pathname.length > 1 ? parsed.pathname.replace(/\/+$/, '') : '';
-  if (isLocaleRoot(pathname)) pathname = '';
-  const search = parsed.searchParams.toString();
-  const query = search ? `?${search}` : '';
+  const pathname = pagePath(parsed.pathname);
+  const query = cleanQuery(parsed.searchParams);
   const host = `${site}${parsed.port ? `:${parsed.port}` : ''}`;
 
   return {
@@ -47,6 +32,21 @@ export function getScopeKeys(url: string | null | undefined): IScopeKeys | null 
     pageLabel: readable(`${host}${pathname || '/'}${query}`),
     siteLabel: site,
   };
+}
+
+// A page's query string ("?a=1&b=2"): without the tracking parameters, the others sorted; '' for none.
+function cleanQuery(params: URLSearchParams): string {
+  const kept = new URLSearchParams([...params].filter(([param]) => !TRACKING_PARAMS.test(param)));
+  kept.sort();
+  const search = kept.toString();
+  return search ? `?${search}` : '';
+}
+
+// A page's path as its key holds it: no trailing "/" (`/docs/` and `/docs` are the same page), and
+// '' for the home page, in one of its languages too (see isLocaleRoot).
+function pagePath(pathname: string): string {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '';
+  return isLocaleRoot(path) ? '' : path;
 }
 
 // `/en`, `/pt-BR`, `/zh_Hans`, `/it-IT`... but not deeper paths: `/en/docs` stays its own page.
@@ -86,6 +86,25 @@ export function storageKey(kind: ScopeContentKind, scope: NoteScope, key: string
   return `${kind}:${scope}:${key}`;
 }
 
+// A storage item's parts, as storageKey() joins them.
+export interface IStorageKey {
+  kind: ScopeContentKind;
+  scope: NoteScope;
+  // The page's URL (which may hold ":") or the site's host; '' when the item names none.
+  key: string;
+}
+
+// What storageKey() joined, or null for an item that isn't a list of notes or to-dos.
+export function parseStorageKey(storageItem: string): IStorageKey | null {
+  const kind = kindOf(storageItem);
+  if (!kind) return null;
+  const rest = storageItem.slice(kind.length + 1);
+  const colon = rest.indexOf(':');
+  const scope = rest.slice(0, colon);
+  if (colon < 0 || (scope !== 'page' && scope !== 'site')) return null;
+  return { kind, scope, key: rest.slice(colon + 1) };
+}
+
 // Every item holding notes or to-dos (unlike settings).
 export function isScopeContentKey(key: string): boolean {
   return kindOf(key) !== null;
@@ -93,8 +112,22 @@ export function isScopeContentKey(key: string): boolean {
 
 // A page key's host (already without `www.`), or null for a malformed key.
 export function hostOf(pageKey: string): string | null {
+  return urlOf(pageKey)?.hostname ?? null;
+}
+
+// A page key's host with its port ("localhost:8080"), as shown; '' for a malformed key.
+export function hostLabelOf(pageKey: string): string {
+  return urlOf(pageKey)?.host ?? '';
+}
+
+// The site an item belongs to: a site's own key, or its page's host (null for a malformed key).
+export function siteOfItem(scope: NoteScope, key: string): string | null {
+  return scope === 'site' ? key : hostOf(key);
+}
+
+function urlOf(key: string): URL | null {
   try {
-    return new URL(pageKey).hostname;
+    return new URL(key);
   } catch {
     return null;
   }
@@ -107,13 +140,13 @@ export function homeOf(site: string): string {
 
 // The site a storage item belongs to.
 export function siteOf(storageItem: string): string | null {
-  const [, scope, ...rest] = storageItem.split(':');
-  const key = rest.join(':');
-  return scope === 'site' ? key : scope === 'page' ? hostOf(key) : null;
+  const parsed = parseStorageKey(storageItem);
+  return parsed && siteOfItem(parsed.scope, parsed.key);
 }
 
 export function isSitePageKey(storageItem: string, site: string): boolean {
-  return isScopeContentKey(storageItem) && storageItem.split(':')[1] === 'page' && siteOf(storageItem) === site;
+  const parsed = parseStorageKey(storageItem);
+  return parsed?.scope === 'page' && hostOf(parsed.key) === site;
 }
 
 // Which kind a storage item holds (`notes:…` or `todos:…`).

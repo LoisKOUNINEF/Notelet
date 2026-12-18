@@ -15,6 +15,13 @@ const BROWSER_PAGES = new Set(['chrome://settings/appearance', 'chrome://extensi
  * The only place in the app that touches `chrome.*` (core's translate() and plural() read
  * `chrome.i18n` themselves): a typed surface over the few extension APIs the app uses.
  */
+// chrome.storage.sync's limits: bytes in all, bytes per item (key and value), and items.
+export interface ISyncQuota {
+  total: number;
+  perItem: number;
+  items: number;
+}
+
 export class ChromeApiService extends Service<ChromeApiService> {
   constructor() {
     super();
@@ -57,7 +64,7 @@ export class ChromeApiService extends Service<ChromeApiService> {
     return () => chrome.storage.onChanged.removeListener(callback);
   }
 
-  public syncQuota(): { total: number; perItem: number; items: number } {
+  public syncQuota(): ISyncQuota {
     return {
       total: chrome.storage.sync.QUOTA_BYTES ?? SYNC_QUOTA_BYTES,
       perItem: chrome.storage.sync.QUOTA_BYTES_PER_ITEM ?? SYNC_QUOTA_BYTES_PER_ITEM,

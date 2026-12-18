@@ -1,19 +1,15 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
   nutinIf,
-  // @ts-ignore : function used in HTML template
   translate,
 } from '../../../core/index.js';
-// @ts-ignore : function used in HTML template
-import { renderMarkdown } from '../../lib/markdown.js';
+import { renderMarkdown } from '../../lib/markdown-render.js';
 
 interface IMarkdownPreviewView {
   text: string;
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ text }: IMarkdownPreviewView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**

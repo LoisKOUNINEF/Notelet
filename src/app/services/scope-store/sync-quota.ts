@@ -1,5 +1,7 @@
 import { translate } from '../../../core/index.js';
-import { uiLocale } from '../../lib/pipes.js';
+import { uiLocale } from '../../lib/i18n.js';
+import { parseStorageKey } from '../../lib/scope-keys.js';
+import type { ISyncQuota } from '../chrome-api/chrome-api.service.js';
 
 export class QuotaExceededError extends Error {
   constructor(message: string) {
@@ -8,11 +10,6 @@ export class QuotaExceededError extends Error {
   }
 }
 
-export interface ISyncQuota {
-  total: number;
-  perItem: number;
-  items: number;
-}
 
 const encoder = new TextEncoder();
 
@@ -38,12 +35,10 @@ export function checkSyncQuota(items: Record<string, unknown>, quota: ISyncQuota
 
 // One storage item over the per-item limit: which page's or site's notes or to-dos, when its key says.
 function listTooLong(key: string, size: string, max: string): string {
-  const [kind, scope, ...rest] = key.split(':');
-  const where = rest.join(':').replace(/^https?:\/\//, '');
-  if ((kind !== 'notes' && kind !== 'todos') || (scope !== 'page' && scope !== 'site') || !where) {
-    return translate('error_sync_list_too_long', size, max);
-  }
-  return translate(kind === 'notes' ? 'error_sync_notes_too_long' : 'error_sync_todos_too_long', where, size, max);
+  const parsed = parseStorageKey(key);
+  const where = parsed?.key.replace(/^https?:\/\//, '');
+  if (!parsed || !where) return translate('error_sync_list_too_long', size, max);
+  return translate(parsed.kind === 'notes' ? 'error_sync_notes_too_long' : 'error_sync_todos_too_long', where, size, max);
 }
 
 // "8.5 KB", with the panel's language's decimal separator.

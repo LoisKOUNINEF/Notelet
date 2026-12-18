@@ -10,9 +10,6 @@
 <div class="scope-panel__content" id="scope-tabpanel" role="tabpanel" aria-labelledby="scope-tab-${scope}">
   ${nutinIf(scope === 'site', () => html`<div data-component="site-pages"></div>`)}
   <div class="scope-panel__kind" id="kind-tabpanel" role="tabpanel" aria-labelledby="kind-tab-${kind}">
-    ${nutinIf(kind === 'todos', () => nutinIf(loaded, () => html`<div data-component="todo-list"></div>`))
-      .nutinElse(() => html`
-    <div data-component="note-composer"></div>
-    ${nutinIf(loaded, () => html`<div data-component="note-list"></div>`)}`)}
+    ${nutinIf(loaded, () => html`<div data-component="${kind === 'todos' ? 'todo-list' : 'note-list'}"></div>`)}
   </div>
 </div>

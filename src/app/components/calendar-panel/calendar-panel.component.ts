@@ -6,15 +6,13 @@ import {
 } from '../../../core/index.js';
 import { announce } from 'a11y-elements/core';
 import { addMonths, monthOf } from '../../lib/calendar.js';
-import { dateOf, todayString } from '../../lib/due-dates.js';
-import { failureMessage } from '../../lib/errors.js';
-import { uiLocale } from '../../lib/pipes.js';
-import { prepareEntries, search, type ISearchEntry } from '../../lib/search.js';
+import { dateOf, nearDay, todayString, type NearDay } from '../../lib/due-dates.js';
+import { uiLocale } from '../../lib/i18n.js';
+import { search, type ISearchEntry } from '../../lib/search.js';
 import { resultGroups, type ISearchResultsView } from '../../lib/search-view.js';
+import { watchEntries } from '../../lib/ui/watch-stored.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';
-import { notifierService } from '../../services/notifier/notifier.service.js';
-import { scopeStoreService } from '../../services/scope-store/scope-store.service.js';
-import { MonthGridComponent, type IDayInfo } from '../month-grid/month-grid.component.js';
+import { MonthGridComponent, calendarFormats, type IDayInfo } from '../month-grid/month-grid.component.js';
 import { SearchResultsComponent } from '../search-results/search-results.component.js';
 
 export interface ICalendarPanelOptions {
@@ -29,7 +27,6 @@ interface ICalendarPanelView {
   month: string;
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ month }: ICalendarPanelView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Where the focus goes when it opens: the picked day (today).
@@ -37,6 +34,13 @@ export const CALENDAR_DAY = '.month-grid__day[tabindex="0"]';
 
 // Every to-do of a day: the results aren't paged.
 const DAY_LIMIT = 1000;
+
+
+// The picked day's to-dos as shown, and the entries they list in order: what a result's index points to.
+interface IDayResults {
+  view: ISearchResultsView;
+  shown: ISearchEntry[];
+}
 
 /**
  * The calendar screen: a month (MonthGridComponent), each day with open to-dos due then dotted (red
@@ -49,28 +53,31 @@ export class CalendarPanelComponent extends Component<HTMLElement, ICalendarPane
   private _entries: ISearchEntry[] = [];
   // Open to-dos per due date.
   private _counts = new Map<string, number>();
-  private _day = todayString(Date.now());
+  // Today's date: what's overdue, and where the calendar opens.
+  private _today = todayString(Date.now());
   private _grid: MonthGridComponent | null = null;
   private _results: SearchResultsComponent | null = null;
   private _shown: ISearchEntry[] = [];
-  private _loadId = 0;
 
   constructor(mountTarget: HTMLElement, options: ICalendarPanelOptions) {
     super({ templateFn, mountTarget, config: { month: monthTitle(todayString(Date.now())) } });
     this._options = options;
-    this.listen('scope-content-changed', () => void this.load());
-    this.listen('storage-area-changed', () => void this.load());
     // "This page" and "This site" headings follow the active tab.
     this.listen('active-scope-changed', () => this.showDay());
     // Midnight: today moves, and its to-dos become overdue.
     this.listen('minute-tick', () => {
       const today = todayString(Date.now());
-      if (today === this._day) return;
-      this._day = today;
+      if (today === this._today) return;
+      this._today = today;
       this._grid?.refresh();
       this.showDay();
     });
-    void this.load();
+    watchEntries({
+      listen: (event, callback) => this.listen(event, callback),
+      isDestroyed: () => this.isDestroyed,
+      failure: 'error_calendar_load',
+      onLoad: (entries) => this.setEntries(entries),
+    });
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
@@ -78,7 +85,7 @@ export class CalendarPanelComponent extends Component<HTMLElement, ICalendarPane
       {
         selector: 'month-grid',
         factory: (el) => (this._grid = new MonthGridComponent(el, {
-          selected: this._day,
+          selected: this._today,
           labelledBy: 'calendar-month',
           describe: (date) => this.describe(date),
           onSelect: (date) => this.onSelect(date),
@@ -87,12 +94,17 @@ export class CalendarPanelComponent extends Component<HTMLElement, ICalendarPane
       },
       {
         selector: 'day-results',
-        factory: (el) => (this._results = new SearchResultsComponent(el, this.dayView(), {
-          onOpen: (index, background) => {
-            const entry = this._shown[index];
-            if (entry) this._options.onOpen(entry, background);
-          },
-        })),
+        // Created with the day it shows: its results are what an index points to.
+        factory: (el) => {
+          const { view, shown } = this.dayResults();
+          this._shown = shown;
+          return (this._results = new SearchResultsComponent(el, view, {
+            onOpen: (index, background) => {
+              const entry = this._shown[index];
+              if (entry) this._options.onOpen(entry, background);
+            },
+          }));
+        },
         keep: 'results',
       },
     ];
@@ -110,29 +122,17 @@ export class CalendarPanelComponent extends Component<HTMLElement, ICalendarPane
     this.eventListeners.push([this.element, 'keydown', onKeydown]);
   }
 
-  // @ts-ignore : function used in HTML template
   // Previous / next month: the same day there (or its last), the focus left on the button.
-  private _move(months: string): void {
+  protected _move(months: string): void {
     const grid = this._grid;
     if (grid) grid.select(addMonths(grid.selected, Number(months)));
   }
 
-  // @ts-ignore : function used in HTML template
-  private _today(): void {
+  protected _goToToday(): void {
     this._grid?.select(todayString(Date.now()), { focus: true });
   }
 
-  private async load(): Promise<void> {
-    const loadId = ++this._loadId;
-    let entries: ISearchEntry[];
-    try {
-      entries = prepareEntries(await scopeStoreService.listEverything());
-    } catch (error) {
-      if (loadId !== this._loadId || this.isDestroyed) return;
-      notifierService.error(failureMessage(translate('error_calendar_load'), error));
-      return;
-    }
-    if (loadId !== this._loadId || this.isDestroyed) return;
+  private setEntries(entries: ISearchEntry[]): void {
     this._entries = entries;
     this._counts = new Map();
     for (const entry of entries) {
@@ -147,9 +147,9 @@ export class CalendarPanelComponent extends Component<HTMLElement, ICalendarPane
   private describe(date: string): IDayInfo {
     const count = this._counts.get(date) ?? 0;
     if (count === 0) return { mark: null, detail: '' };
-    const overdue = date < this._day;
+    const overdue = date < this._today;
     return {
-      mark: overdue ? 'overdue' : date === this._day ? 'today' : 'later',
+      mark: overdue ? 'overdue' : date === this._today ? 'today' : 'later',
       detail: plural(overdue ? 'calendar_day_overdue' : 'calendar_day_todos', count),
     };
   }
@@ -168,13 +168,28 @@ export class CalendarPanelComponent extends Component<HTMLElement, ICalendarPane
 
   private showDay(): void {
     if (this.isDestroyed) return;
-    this._results?.show(this.dayView());
+    const { view, shown } = this.dayResults();
+    this._shown = shown;
+    this._results?.show(view);
   }
 
-  private dayView(): ISearchResultsView {
-    const date = this._grid?.selected ?? this._day;
-    const now = Date.now();
+  // How the picked day is named above its to-dos: yesterday, today and tomorrow by name ("3 to-dos
+  // due today"), any other day by its date ("Nothing due Wednesday, December 16, 2026.").
+  private dayWords(date: string, now: Timestamp): IDayWords {
+    const near = nearDay(date, now);
+    if (near) {
+      const { count, empty } = NEAR_DAY_MESSAGES[near];
+      return { count: (total) => plural(count, total), empty: translate(empty) };
+    }
     const day = dayName(date);
+    return { count: (total) => plural('calendar_day_count', total, day), empty: translate('calendar_day_empty', day) };
+  }
+
+  // The picked day's to-dos: reads the state, changes nothing.
+  private dayResults(): IDayResults {
+    const date = this._grid?.selected ?? this._today;
+    const now = Date.now();
+    const words = this.dayWords(date, now);
     const outcome = search(this._entries, '', {
       notes: false,
       todos: true,
@@ -185,21 +200,33 @@ export class CalendarPanelComponent extends Component<HTMLElement, ICalendarPane
       now,
     });
     if (!outcome.total) {
-      this._shown = [];
-      return { state: 'message', message: translate('calendar_day_empty', day), wider: null, count: '', groups: [], more: false };
+      return { view: { state: 'message', message: words.empty, wider: null, count: '', groups: [], more: false }, shown: [] };
     }
     const { shown, groups } = resultGroups(outcome, [], now);
-    this._shown = shown;
-    return { state: 'results', message: '', wider: null, count: plural('calendar_day_count', outcome.total, day), groups, more: false };
+    return { view: { state: 'results', message: '', wider: null, count: words.count(outcome.total), groups, more: false }, shown };
   }
 }
 
 // "December 2026", in the panel's language.
 function monthTitle(date: string): string {
-  return new Intl.DateTimeFormat(uiLocale(), { month: 'long', year: 'numeric' }).format(dateOf(`${monthOf(date)}-01`));
+  return calendarFormats(uiLocale()).month.format(dateOf(`${monthOf(date)}-01`));
+}
+
+// The hint's messages for the days named rather than dated.
+const NEAR_DAY_MESSAGES: Record<NearDay, { count: Nutin.PluralBase; empty: Nutin.MessageKey }> = {
+  yesterday: { count: 'calendar_yesterday_count', empty: 'calendar_yesterday_empty' },
+  today: { count: 'calendar_today_count', empty: 'calendar_today_empty' },
+  tomorrow: { count: 'calendar_tomorrow_count', empty: 'calendar_tomorrow_empty' },
+};
+
+interface IDayWords {
+  // "3 to-dos due today", for that many.
+  count: (total: number) => string;
+  // "Nothing due today."
+  empty: string;
 }
 
 // "Wednesday, December 16, 2026".
 function dayName(date: string): string {
-  return new Intl.DateTimeFormat(uiLocale(), { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(dateOf(date));
+  return calendarFormats(uiLocale()).day.format(dateOf(date));
 }

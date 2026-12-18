@@ -3,7 +3,7 @@ import { NoteListComponent } from '#root/dist/src/app/components/note-list/note-
 import { hasRequestedFocus } from '#root/dist/src/app/lib/focus.js';
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
-import { localDate } from '#root/dist/src/app/lib/file-names.js';
+import { dateString } from '#root/dist/src/app/lib/due-dates.js';
 import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
 import { readZip } from '../../testing/unzip.js';
@@ -79,9 +79,26 @@ describe('NoteListComponent - reordering', () => {
     list.destroy();
     mount([notes[0]]);
     await settle();
-    expect($('.note-item__handle')).toBeFalsy();
+    // Its handle is hidden by the list's class (see the stylesheet), the item left as it is.
+    expect($('.note-list__items').classList.contains('note-list__items--reorderable')).toBe(false);
     expect($('[data-reorder-item]')).toBeFalsy();
     expect($('.a11y-reorder__instructions')).toBeFalsy();
+  });
+
+  it('keeps an edit in progress, its focus and caret, when the list goes down to one note', async () => {
+    list.destroy();
+    mount(notes.slice(0, 2));
+    await settle();
+    $(`[data-note-id="${notes[0].id}"] .note-item__edit`).click();
+    const input = $(`[data-note-id="${notes[0].id}"] .note-editor__input`);
+    input.value = 'C, edited';
+    input.setSelectionRange(1, 1);
+    // The other note deleted elsewhere.
+    list.update([notes[0]]);
+    await settle();
+    expect(document.activeElement).toBe(input);
+    expect(input.selectionStart).toBe(1);
+    expect($('.note-list__items').classList.contains('note-list__items--reorderable')).toBe(false);
   });
 
   it('keeps a note being edited in the order, without its handle', async () => {
@@ -327,7 +344,7 @@ describe('NoteListComponent - selecting', () => {
     expect($('.selection-bar__delete').disabled).toBe(true);
     expect($('.selection-bar__more').disabled).toBe(true);
     // Always Delete, "⋯" and Cancel: the other actions are in the menu, in the items' menu order.
-    expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['⋯', 'Delete', 'Cancel']);
+    expect($$('.selection-bar__actions button').map((b) => b.textContent)).toEqual(['Cancel', 'Delete', '⋯']);
     expect($('.selection-bar__more').getAttribute('aria-label')).toBe('More actions for the selected notes');
     expect(document.getElementById('selection-menu').getAttribute('anchor')).toBe($('.selection-bar__more').id);
     // Notes can't be done.
@@ -409,8 +426,8 @@ describe('NoteListComponent - selecting', () => {
       action('download').click();
       await settle();
 
-      expect(await downloads.files()).toEqual([{ name: `notelet-notes-${localDate(new Date())}.md`, type: 'text/markdown;charset=utf-8', text: 'C\n\n---\n\nA\n' }]);
-      expect(panel.toasts.at(-1)).toEqual({ message: `Downloading 2 notes as “notelet-notes-${localDate(new Date())}.md”.`, type: 'success' });
+      expect(await downloads.files()).toEqual([{ name: `notelet-notes-${dateString(new Date())}.md`, type: 'text/markdown;charset=utf-8', text: 'C\n\n---\n\nA\n' }]);
+      expect(panel.toasts.at(-1)).toEqual({ message: `Downloading 2 notes as “notelet-notes-${dateString(new Date())}.md”.`, type: 'success' });
       expect(count()).toBe('2 notes selected');
       expect(await storedTexts()).toEqual(['C', 'B', 'A']);
     } finally {
@@ -427,7 +444,7 @@ describe('NoteListComponent - selecting', () => {
       action('download-zip').click();
       await settle();
 
-      const name = `notelet-notes-${localDate(new Date())}.zip`;
+      const name = `notelet-notes-${dateString(new Date())}.zip`;
       expect((await downloads.files()).map(({ name, type }) => ({ name, type }))).toEqual([{ name, type: 'application/zip' }]);
       expect(readZip((await downloads.bytes())[0]).map(({ name, text }) => ({ name, text }))).toEqual([{ name: 'C.md', text: 'C\n' }, { name: 'A.md', text: 'A\n' }]);
       expect(panel.toasts.at(-1)).toEqual({ message: `Downloading 2 notes as “${name}”.`, type: 'success' });

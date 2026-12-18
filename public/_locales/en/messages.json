@@ -835,9 +835,15 @@
     "message": "Full name",
     "description": "Accessible name of the arrow that unfolds a note's long name."
   },
-  "edited": {
-    "message": "Edited",
-    "description": "Before a relative time (\"Edited 5 minutes ago\"), on a note or a site in \"Manage by site\": when it was last changed. A space and the time follow."
+  "edited_ago": {
+    "message": "Edited $TIME$",
+    "description": "On a note or a site in \"Manage by site\": when it was last changed. $TIME$ is a relative time, such as \"5 minutes ago\" or \"yesterday\".",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "5 minutes ago"
+      }
+    }
   },
   "error_field_blank": {
     "message": "Please fill out this field.",
@@ -1700,6 +1706,30 @@
       "count": {
         "content": "$1",
         "example": "3"
+      }
+    }
+  },
+  "count_after_label": {
+    "message": ", $COUNTS$",
+    "description": "Read by screen readers right after a tab's name: what it holds (\"This page, 2 notes, 1 to-do\", \"To-dos, 3 open, 1 overdue\"). $COUNTS$ is that list, already joined. Keep the separator your language puts between a name and what follows it.",
+    "placeholders": {
+      "counts": {
+        "content": "$1",
+        "example": "2 notes, 1 to-do"
+      }
+    }
+  },
+  "count_with_overdue": {
+    "message": "$COUNTS$ · $OVERDUE$",
+    "description": "Under a site in \"Manage by site\", or a page in \"Pages on this site\": what it holds, then how many of its to-dos are overdue (\"2 notes and 4 to-dos · 1 overdue\"). Change the separator or the order if your language needs it.",
+    "placeholders": {
+      "counts": {
+        "content": "$1",
+        "example": "2 notes and 4 to-dos"
+      },
+      "overdue": {
+        "content": "$2",
+        "example": "1 overdue"
       }
     }
   },
@@ -4247,7 +4277,7 @@
   },
   "calendar_day_count_one": {
     "message": "$COUNT$ to-do due $DATE$",
-    "description": "Above the to-dos of the day picked in the calendar. DATE is the full date.",
+    "description": "Above the to-dos of the day picked in the calendar, any day but yesterday, today and tomorrow (see calendar_today_count). DATE is the full date.",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -4261,7 +4291,7 @@
   },
   "calendar_day_count_other": {
     "message": "$COUNT$ to-dos due $DATE$",
-    "description": "Above the to-dos of the day picked in the calendar. DATE is the full date.",
+    "description": "Above the to-dos of the day picked in the calendar, any day but yesterday, today and tomorrow (see calendar_today_count). DATE is the full date.",
     "placeholders": {
       "count": {
         "content": "$1",
@@ -4275,13 +4305,85 @@
   },
   "calendar_day_empty": {
     "message": "Nothing due $DATE$.",
-    "description": "Under the calendar, when no open to-do is due on the day picked. DATE is the full date.",
+    "description": "Under the calendar, when no open to-do is due on the day picked, any day but yesterday, today and tomorrow (see calendar_today_empty). DATE is the full date.",
     "placeholders": {
       "date": {
         "content": "$1",
         "example": "Wednesday, December 16, 2026"
       }
     }
+  },
+  "calendar_yesterday_count_one": {
+    "message": "$COUNT$ to-do due yesterday",
+    "description": "Above the to-dos of the day picked in the calendar, when that day is yesterday (else calendar_day_count).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "calendar_yesterday_count_other": {
+    "message": "$COUNT$ to-dos due yesterday",
+    "description": "Above the to-dos of the day picked in the calendar, when that day is yesterday (else calendar_day_count).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "calendar_yesterday_empty": {
+    "message": "Nothing due yesterday.",
+    "description": "Under the calendar, when no open to-do is due on the day picked and that day is yesterday (else calendar_day_empty)."
+  },
+  "calendar_today_count_one": {
+    "message": "$COUNT$ to-do due today",
+    "description": "Above the to-dos of the day picked in the calendar, when that day is today (else calendar_day_count).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "calendar_today_count_other": {
+    "message": "$COUNT$ to-dos due today",
+    "description": "Above the to-dos of the day picked in the calendar, when that day is today (else calendar_day_count).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "calendar_today_empty": {
+    "message": "Nothing due today.",
+    "description": "Under the calendar, when no open to-do is due on the day picked and that day is today (else calendar_day_empty)."
+  },
+  "calendar_tomorrow_count_one": {
+    "message": "$COUNT$ to-do due tomorrow",
+    "description": "Above the to-dos of the day picked in the calendar, when that day is tomorrow (else calendar_day_count).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "calendar_tomorrow_count_other": {
+    "message": "$COUNT$ to-dos due tomorrow",
+    "description": "Above the to-dos of the day picked in the calendar, when that day is tomorrow (else calendar_day_count).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "calendar_tomorrow_empty": {
+    "message": "Nothing due tomorrow.",
+    "description": "Under the calendar, when no open to-do is due on the day picked and that day is tomorrow (else calendar_day_empty)."
   },
   "error_calendar_load": {
     "message": "Couldn't read the due dates.",
@@ -4311,7 +4413,7 @@
   },
   "toast_two_sentences": {
     "message": "$FIRST$ $SECOND$",
-    "description": "Places two whole sentences in one message (a toast): what was done, then a note about it (\"3 to-dos are now due Friday, December 20. 1 done to-do kept its date.\"). Change the space or the order if your language needs it.",
+    "description": "Places two whole sentences in one message (a toast, or a question asked before deleting): what was done, then a note about it (\"3 to-dos are now due Friday, December 20. 1 done to-do kept its date.\"). Change the space or the order if your language needs it.",
     "placeholders": {
       "first": {
         "content": "$1",

@@ -1,7 +1,7 @@
 import { scopeStoreService, QuotaExceededError } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
 import { chromeApiService } from '#root/dist/src/app/services/chrome-api/chrome-api.service.js';
-import { todayString } from '#root/dist/src/app/lib/todo-due.js';
+import { todayString } from '#root/dist/src/app/lib/due-dates.js';
 import { useEventBus } from '#root/dist/src/core/index.js';
 import { MockEventBus } from '#root/tools/testin-nutin/mocks/mock-event-bus.js';
 import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
@@ -1293,6 +1293,26 @@ describe('ScopeStoreService - moving several items', () => {
 
     expect(await texts('todos', 'page')).toEqual(['C, edited', 'A', 'B']);
     expect(await texts('todos', 'site')).toEqual(['On the site']);
+  });
+
+  it('moves items from several lists at once, each to its tab\'s other scope, in one write, and back', async () => {
+    const other = 'https://example.com/other';
+    const onPage = await scopeStoreService.addTodo('page', keys.page, 'Page');
+    const onSite = await scopeStoreService.addTodo('site', keys.site, 'Site');
+    const onOther = await scopeStoreService.addTodo('page', other, 'Other page');
+    const set = spyOn(fake.storage.local, 'set');
+
+    const moved = await scopeStoreService.moveMany('todos', [onPage, onSite, onOther], keys);
+    expect(set.callCount).toBe(1);
+    set.restore();
+    expect(moved.map((t) => [t.text, t.scope, t.key])).toEqual([['Page', 'site', keys.site], ['Site', 'page', keys.page], ['Other page', 'site', keys.site]]);
+    expect(await texts('todos', 'page')).toEqual(['Site']);
+    expect((await texts('todos', 'site')).sort()).toEqual(['Other page', 'Page']);
+
+    await scopeStoreService.moveManyBack('todos', moved, [onPage, onSite, onOther]);
+    expect(await texts('todos', 'page')).toEqual(['Page']);
+    expect(await texts('todos', 'site')).toEqual(['Site']);
+    expect((await scopeStoreService.listSitePages('example.com')).find((p) => p.key === other).todos).toBe(1);
   });
 
   it('moves back only the ones still there', async () => {

@@ -1,7 +1,8 @@
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
-import { addDays, formatDue, todayString } from '#root/dist/src/app/lib/todo-due.js';
+import { formatDue } from '#root/dist/src/app/lib/todo-due.js';
+import { addDays, todayString } from '#root/dist/src/app/lib/due-dates.js';
 import { KEYS, keydown, settle, spoken, startPanel } from '../../testing/panel.js';
 
 // The search screen, opened from the sidebar's header as the user does.
@@ -87,6 +88,21 @@ describe('SearchPanelComponent', () => {
     type('milk');
     advanceTimersByTime(500);
     expect(await spoken()).toBe('1 result');
+  });
+
+  it('announces the results already shown, without searching again', async () => {
+    await mount();
+    await scopeStoreService.addNote('page', KEYS.page, 'Milk');
+    await open();
+    type('milk');
+    const shown = $$('.search-results__result');
+    // A search reads the time once (what's overdue, how long ago): none runs for the announcement.
+    const now = spyOn(Date, 'now');
+    advanceTimersByTime(500);
+    expect(now.callCount).toBe(0);
+    now.restore();
+    expect(await spoken()).toBe('1 result');
+    expect($$('.search-results__result')).toEqual(shown);
   });
 
   it('says so when nothing matches, and searches wider on request, one reach at a time', async () => {

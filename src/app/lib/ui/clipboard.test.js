@@ -1,7 +1,7 @@
-import { copyText, copyWithToast } from '#root/dist/src/app/lib/clipboard.js';
+import { copyText, copyWithToast } from '#root/dist/src/app/lib/ui/clipboard.js';
 import { notifierService } from '#root/dist/src/app/services/notifier/notifier.service.js';
-import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
-import { installFakeClipboard, uninstallFakeClipboard } from '../testing/fake-clipboard.js';
+import { installFakeChrome, uninstallFakeChrome } from '../../testing/fake-chrome.js';
+import { installFakeClipboard, uninstallFakeClipboard } from '../../testing/fake-clipboard.js';
 
 describe('clipboard', () => {
   let clipboard;

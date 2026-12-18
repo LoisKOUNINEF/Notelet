@@ -2,17 +2,14 @@ import {
   Component,
   getChildComponents,
   html,
-  // @ts-ignore : function used in HTML template
   nutinFor,
-  // @ts-ignore : function used in HTML template
   nutinIf,
   plural,
-  // @ts-ignore : function used in HTML template
   raw,
   translate,
 } from '../../../core/index.js';
 import { delegateActions, removeOverlays } from '../../lib/overlays.js';
-import { todayString } from '../../lib/todo-due.js';
+import { todayString } from '../../lib/due-dates.js';
 import { DuePickerComponent } from '../due-picker/due-picker.component.js';
 
 export interface ISelectionBarConfig {
@@ -39,11 +36,13 @@ export interface ISelectionBarConfig {
   onCancel: () => void;
 }
 
-// What the list last said about the selection (see update).
-interface ISelectionState {
+// What the list says about the selection (see update): how many, and which actions can't apply
+// to them (Move: done to-dos picked; Mark as done and Set due date: none of them open).
+export interface ISelectionState {
   count: number;
   moveBlocked: boolean;
   doneBlocked: boolean;
+  dueBlocked: boolean;
 }
 
 type SelectionAction = 'copy' | 'download' | 'download-zip' | 'mark-done' | 'set-due' | 'move';
@@ -60,14 +59,14 @@ interface ISelectionBarView {
 // The menu's id: its overlay moves to <body>, out of the bar's element.
 const MENU_ID = 'selection-menu';
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ count, moreLabel, moveBlockedHint, actions, picking }: ISelectionBarView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
  * What a list's footer shows while items are being selected: how many, and what to do with them.
- * Always the same three buttons, in the order of a site's in "Manage by site": a "⋯" menu with
- * the other actions (Copy to clipboard, Download as one file, Download as separate files (.zip), Mark as done for to-dos,
- * Move to the tab's other scope, in the items' menu order), Delete, and Cancel. The list keeps it while selecting and hands it each new count through update(),
+ * Always the same three buttons: Cancel, Delete, and a "⋯" menu with the other actions (Copy to
+ * clipboard, Download as one file, Download as separate files (.zip), Mark as done for to-dos,
+ * Move to the tab's other scope, in the items' menu order): Delete before last and "⋯" last, as
+ * on every row. The list keeps it while selecting and hands it each new count through update(),
  * which patches it in place: the focus stays on the checkbox that was just toggled.
  * The menu is an a11y-elements overlay, which moves itself to <body>: the bar removes it before
  * each render and when destroyed, and delegates its clicks (see lib/overlays.ts).
@@ -75,7 +74,7 @@ const templateFn = ({ count, moreLabel, moveBlockedHint, actions, picking }: ISe
 export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarView> {
   private readonly _bar: ISelectionBarConfig;
   // The last state given (see update): a render (the picker opening or closing) shows it again.
-  private _state: ISelectionState = { count: 0, moveBlocked: false, doneBlocked: false };
+  private _state: ISelectionState = { count: 0, moveBlocked: false, doneBlocked: false, dueBlocked: false };
 
   constructor(mountTarget: HTMLElement, bar: ISelectionBarConfig) {
     super({
@@ -129,12 +128,13 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
   }
 
   // The list calls it on every change and once it's rendered: a re-created bar shows the state too.
-  // doneBlocked: none of the selected ones is still open. A blocked action stays in the menu,
-  // read out but inert (aria-disabled, skipped by the arrow keys), as in the items' menus.
-  public update(count: number, moveBlocked: boolean, doneBlocked = false): void {
+  // A blocked action stays in the menu, read out but inert (aria-disabled, skipped by the arrow
+  // keys), as in the items' menus.
+  public update(state: ISelectionState): void {
+    const { count, moveBlocked, doneBlocked, dueBlocked } = state;
     // A change of selection closes the picker: what it would date has changed.
     const changed = count !== this._state.count;
-    this._state = { count, moveBlocked, doneBlocked };
+    this._state = state;
     if (this.config.picking && changed) {
       this.stopPicking();
       return;
@@ -144,8 +144,7 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
     this.element.querySelector('.selection-bar__delete')?.toggleAttribute('disabled', count === 0);
     this.element.querySelector('.selection-bar__more')?.toggleAttribute('disabled', count === 0);
     this.blockAction('mark-done', doneBlocked);
-    // Done to-dos keep their date: as for "Mark as done", some must be open.
-    this.blockAction('set-due', doneBlocked);
+    this.blockAction('set-due', dueBlocked);
     this.blockAction('move', moveBlocked);
     const hint = this.element.querySelector<HTMLElement>('.selection-bar__hint');
     if (hint) hint.hidden = !moveBlocked;
@@ -164,8 +163,7 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
 
   protected override onAfterRender(): void {
     super.onAfterRender();
-    const { count, moveBlocked, doneBlocked } = this._state;
-    this.update(count, moveBlocked, doneBlocked);
+    this.update(this._state);
     const menu = delegateActions(MENU_ID, (action) => {
       const item = document.getElementById(MENU_ID)?.querySelector(`[data-action="${action}"]`);
       if (item?.getAttribute('aria-disabled') !== 'true') this.onAction(action as SelectionAction);
@@ -195,13 +193,11 @@ export class SelectionBarComponent extends Component<HTMLElement, ISelectionBarV
     getChildComponents(this, DuePickerComponent)[0]?.open();
   }
 
-  // @ts-ignore : function used in HTML template
-  private _delete(): void {
+  protected _delete(): void {
     this._bar.onDelete();
   }
 
-  // @ts-ignore : function used in HTML template
-  private _cancel(): void {
+  protected _cancel(): void {
     this._bar.onCancel();
   }
 }
