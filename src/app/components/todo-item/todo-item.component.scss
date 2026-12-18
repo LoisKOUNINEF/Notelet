@@ -113,9 +113,17 @@ $first-line: 1.75rem;
   flex-basis: 100%;
 }
 
+// Its due date's icon and its actions: they stay together, on the first line's right or, once
+// the text wraps, on a row of their own under it.
+.todo-item__end {
+  display: flex;
+  align-items: flex-start;
+  margin-left: auto;
+  gap: var(--space-2);
+}
+
 .todo-item__actions {
   display: flex;
-  margin-left: auto;
   gap: var(--space-1);
 }
 
@@ -125,8 +133,9 @@ $first-line: 1.75rem;
   display: contents;
 }
 
-// Its text wraps: the actions take a row of their own under it, on the right (like a note's).
-.todo-item--wrapped > .todo-item__actions {
+// Its text wraps: the actions and the due date's icon take a row of their own under it, on the
+// right (like a note's).
+.todo-item--wrapped > .todo-item__end {
   flex-basis: 100%;
   justify-content: flex-end;
 }
