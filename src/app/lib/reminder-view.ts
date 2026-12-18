@@ -34,6 +34,8 @@ export function snoozeEnd(snooze: Snooze, now: Timestamp): Timestamp {
 export interface IReminderLineView {
   // Its index among all the lines (data-line, the menu's id).
   index: number;
+  // Its label's id, from the line's identity: what refers to it stays right when lines above leave.
+  labelId: string;
   label: string;
   // Its whole URL or site, in its tooltip: the label may be cut.
   title: string;
@@ -82,6 +84,17 @@ export function listView(lists: IReminderList[], now: Timestamp): IReminderListV
   };
 }
 
+// A line's identity across updates (its kind, scope and key): a postponed line can come back as
+// due today, a new line.
+export function lineId(list: IReminderList): string {
+  return `${list.when}|${list.scope}|${list.key}`;
+}
+
+// The id of a line's label, from its identity.
+export function labelIdOf(list: IReminderList): string {
+  return `overdue-label-${encodeURIComponent(lineId(list))}`;
+}
+
 // "example.com/docs/setup", or "example.com (whole site)"; "2 to-dos · since 12/03/2026", or
 // "2 to-dos" when due today.
 export function lineView(list: IReminderList, index: number, now: Timestamp): IReminderLineView {
@@ -92,6 +105,7 @@ export function lineView(list: IReminderList, index: number, now: Timestamp): IR
   const dueToday = list.when === 'today';
   return {
     index,
+    labelId: labelIdOf(list),
     label,
     title: list.key,
     meta: dueToday ? plural('reminder_line_today', list.todos.length) : plural('overdue_line_meta', list.todos.length, formatDue(list.since)),

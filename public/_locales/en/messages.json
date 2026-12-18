@@ -789,7 +789,7 @@
   },
   "button_mark_all_done": {
     "message": "Mark all as done",
-    "description": "Menu item of a checklist: checks all its items."
+    "description": "Menu item: checks all the items of a checklist; in the overdue reminder, every to-do of a line (its \"⋯\" menu) or of every line (the \"⋯\" menu next to its title)."
   },
   "button_mark_undone": {
     "message": "Mark as undone",
@@ -3770,10 +3770,6 @@
   "overdue_postpone_all": {
     "message": "Postpone all to…",
     "description": "Menu item of the overdue reminder's \"⋯\" menu next to its title: shows a date field to give every listed to-do a new due date."
-  },
-  "overdue_mark_all_done": {
-    "message": "Mark all as done",
-    "description": "Menu item of the overdue reminder's \"⋯\" menu next to its title: checks every listed to-do (checklists: all their items), with Undo."
   },
   "overdue_acknowledge": {
     "message": "Acknowledge",

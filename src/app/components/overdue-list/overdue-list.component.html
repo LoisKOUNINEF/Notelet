@@ -9,7 +9,7 @@ ${nutinIf(section.heading !== null, () => html`<h3 class="overdue-list__heading"
   ${nutinFor(section.lines, (line) => html`
   <li class="overdue-list__line" data-line="${line.index}">
     <span class="overdue-list__text">
-      <span class="overdue-list__label" id="overdue-line-${line.index}-label" title="${line.title}">${line.label}</span>
+      <span class="overdue-list__label" id="${line.labelId}" title="${line.title}">${line.label}</span>
       <span class="overdue-list__meta">${line.meta}</span>
     </span>
     <span data-component="line-menu" data-line="${line.index}"></span>

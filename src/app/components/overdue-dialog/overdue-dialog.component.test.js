@@ -175,6 +175,21 @@ describe('OverdueDialogComponent', () => {
     expect(texts('.overdue-list__label')).toEqual(['example.com (whole site)', 'example.com/docs']);
   });
 
+  it('Postpone to… keeps the date typed and the focus when a line above leaves', async () => {
+    await seed();
+    lineAction(1, 'postpone');
+    const input = $('.overdue-list__postpone .due-picker__input');
+    input.value = addDays(today(), 4);
+    input.focus();
+    await scopeStoreService.update('todos', onSite, { done: true });
+    await settle();
+    expect(texts('.overdue-list__label')).toEqual(['example.com/docs']);
+    expect($('[data-line="0"] .overdue-list__postpone .due-picker__input')).toBe(input);
+    expect(input.value).toBe(addDays(today(), 4));
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute('aria-describedby')).toBe($('[data-line="0"] .overdue-list__label').id);
+  });
+
   it('Postpone to… stays on its own line when another line leaves', async () => {
     await seed();
     lineAction(1, 'postpone');
@@ -249,6 +264,17 @@ describe('OverdueDialogComponent', () => {
     expect(document.activeElement).toBe($('#overdue-all-more'));
   });
 
+  it('keeps the focus on the menu for all lines when the lists change', async () => {
+    await seed();
+    await scopeStoreService.addTodo('page', 'https://example.com/other', 'Call back', [], daysAgo(2));
+    await settle();
+    $('#overdue-all-more').focus();
+    await scopeStoreService.update('todos', onSite, { done: true });
+    await settle();
+    expect(texts('.overdue-list__label').length).toBe(2);
+    expect(document.activeElement).toBe($('#overdue-all-more'));
+  });
+
   it('Postpone all to… closes when fewer than 2 lines are left', async () => {
     await seed();
     allAction('postpone');
@@ -270,12 +296,11 @@ describe('OverdueDialogComponent', () => {
     await settle();
     expect(isOpen()).toBe(false);
     const focused = document.activeElement;
-    const render = spyOn(dialog._list, 'render');
     finish([]);
     await settle();
     pending.restore();
-    expect(render.callCount).toBe(0);
-    render.restore();
+    // Not drawn again: the field is still there as it was (a render would have closed it).
+    expect($('.overdue-list__postpone-all')).toBeTruthy();
     expect(document.activeElement).toBe(focused);
   });
 

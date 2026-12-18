@@ -255,8 +255,10 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     items: IScopeItemKinds[K][],
     change: (current: IScopeItemKinds[K]) => ScopeItemChanges<K>
   ): Promise<IScopeItemKinds[K][]> {
-    const now = Date.now();
-    return this.rewriteMany(kind, items, (current) => applyEdit(kind, current, change(current), now));
+    // Read once the write's turn has come (not when called): an edit queued behind another one of
+    // the same item must not get an earlier time than it.
+    let now: Timestamp | undefined;
+    return this.rewriteMany(kind, items, (current) => applyEdit(kind, current, change(current), (now ??= Date.now())));
   }
 
   // Folds or unfolds a note or a to-do.
@@ -302,20 +304,26 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
     return this.restoreMany(kind, [item]);
   }
 
-  // Removes several items of one list (one scope key) in a single write.
-  public removeMany<K extends ScopeContentKind>(kind: K, items: IScopeItemKinds[K][]): Promise<void> {
-    const [first] = items;
-    if (!first) return Promise.resolve();
+  /**
+   * Removes several items, wherever they are (one list or several), in a single write. Resolves to
+   * those removed, as they were stored (those gone meanwhile left out).
+   */
+  public async removeMany<K extends ScopeContentKind>(kind: K, items: IScopeItemKinds[K][]): Promise<IScopeItemKinds[K][]> {
     const ids = new Set(items.map((item) => item.id));
-    return this.enqueue(() => this.write(kind, first.scope, first.key, (list) => list.filter((i) => !ids.has(i.id))));
+    const removed: IScopeItemKinds[K][] = [];
+    await this.writeEach(kind, items, (list) => {
+      const gone = list.filter((item) => ids.has(item.id));
+      if (gone.length === 0) return null;
+      removed.push(...gone);
+      return list.filter((item) => !ids.has(item.id));
+    });
+    return removed;
   }
 
-  // Undoes removeMany(), in a single write.
+  // Undoes removeMany(): each item back in its own list, in a single write.
   public restoreMany<K extends ScopeContentKind>(kind: K, items: IScopeItemKinds[K][]): Promise<void> {
-    const [first] = items;
-    if (!first) return Promise.resolve();
     const ids = new Set(items.map((item) => item.id));
-    return this.enqueue(() => this.write(kind, first.scope, first.key, (list) => [...list.filter((i) => !ids.has(i.id)), ...items]));
+    return this.writeEach(kind, items, (list, own) => [...list.filter((item) => !ids.has(item.id)), ...own]);
   }
 
   // Empties one list in a single write. Resolves to what was in it.
@@ -700,30 +708,51 @@ export class ScopeStoreService extends Service<ScopeStoreService> {
    * Rewrites these items as currently stored, wherever they are (one list or several), in one
    * read and one write. Items gone meanwhile stay gone. Resolves to the rewritten items, list by list.
    */
-  private rewriteMany<K extends ScopeContentKind>(
+  private async rewriteMany<K extends ScopeContentKind>(
     kind: K,
     items: IScopeItemKinds[K][],
     rewrite: (current: IScopeItemKinds[K]) => IScopeItemKinds[K]
   ): Promise<IScopeItemKinds[K][]> {
-    if (items.length === 0) return Promise.resolve([]);
-    const keys = [...new Set(items.map((item) => storageKey(kind, item.scope, item.key)))];
     const ids = new Set(items.map((item) => item.id));
+    const rewritten: IScopeItemKinds[K][] = [];
+    await this.writeEach(kind, items, (list) => {
+      if (!list.some((item) => ids.has(item.id))) return null;
+      return list.map((current) => {
+        if (!ids.has(current.id)) return current;
+        const next = rewrite(current);
+        rewritten.push(next);
+        return next;
+      });
+    });
+    return rewritten;
+  }
+
+  /**
+   * Changes the lists holding these items (each item's own, from its scope and key), in one read
+   * and one write. `change` gets a list as stored and the items given for it, and returns the list
+   * to write, or null to leave it as it is.
+   */
+  private writeEach<K extends ScopeContentKind>(
+    kind: K,
+    items: IScopeItemKinds[K][],
+    change: (list: IScopeItemKinds[K][], own: IScopeItemKinds[K][]) => IScopeItemKinds[K][] | null
+  ): Promise<void> {
+    if (items.length === 0) return Promise.resolve();
+    const byList = new Map<string, IScopeItemKinds[K][]>();
+    for (const item of items) {
+      const key = storageKey(kind, item.scope, item.key);
+      const own = byList.get(key);
+      if (own) own.push(item);
+      else byList.set(key, [item]);
+    }
     return this.enqueue(async () => {
-      const stored = await chromeApiService.storageGet(this.area, keys);
-      const rewritten: IScopeItemKinds[K][] = [];
+      const stored = await chromeApiService.storageGet(this.area, [...byList.keys()]);
       const lists: Record<string, IScopeItemKinds[K][]> = {};
-      for (const key of keys) {
-        const list = sortItems(kind, stored[key]);
-        if (!list.some((item) => ids.has(item.id))) continue;
-        lists[key] = list.map((current) => {
-          if (!ids.has(current.id)) return current;
-          const next = rewrite(current);
-          rewritten.push(next);
-          return next;
-        });
+      for (const [key, own] of byList) {
+        const next = change(sortItems(kind, stored[key]), own);
+        if (next) lists[key] = sortItems(kind, next);
       }
       if (Object.keys(lists).length > 0) await this.writeLists(lists);
-      return rewritten;
     });
   }
 

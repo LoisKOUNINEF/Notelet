@@ -6,20 +6,21 @@ import {
   nutinFor,
   // @ts-ignore : function used in HTML template
   nutinIf,
-  plural,
   // @ts-ignore : function used in HTML template
   raw,
   translate,
 } from '../../../core/index.js';
-import { runAction } from '../../lib/actions.js';
-import { lineView, listView, snoozeEnd, SNOOZES, type IReminderListView, type Snooze } from '../../lib/reminder-view.js';
-import { homeOf } from '../../lib/scope-keys.js';
-import { addDays, formatDue, todayString } from '../../lib/todo-due.js';
-import { chromeApiService } from '../../services/chrome-api/chrome-api.service.js';
-import { notifierService } from '../../services/notifier/notifier.service.js';
-import { markingDone, unmarkingDone } from '../../services/scope-store/scope-items.js';
-import { scopeStoreService, type IReminderList } from '../../services/scope-store/scope-store.service.js';
-import { settingsService } from '../../services/settings/settings.service.js';
+import {
+  acknowledgeTodos,
+  deleteReminders,
+  markRemindersDone,
+  openReminderList,
+  postponeReminders,
+  snoozeReminders,
+} from '../../lib/reminder-actions.js';
+import { labelIdOf, lineId, lineView, listView, SNOOZES, type IReminderListView, type Snooze } from '../../lib/reminder-view.js';
+import { addDays, todayString } from '../../lib/todo-due.js';
+import type { IReminderList } from '../../services/scope-store/scope-store.service.js';
 import { DuePickerComponent } from '../due-picker/due-picker.component.js';
 import { ItemMenuComponent, type IMenuAction } from '../item-menu/item-menu.component.js';
 
@@ -34,6 +35,16 @@ type AllAction = 'postpone' | 'mark-done';
 type FocusTarget = number | 'all';
 // The open "Postpone to…" field: a line's (by identity), or the one for all lines.
 type OpenField = { line: string } | 'all' | null;
+
+// Where the focus was before a render, to put it back after (see refresh).
+interface IFocusSnapshot {
+  // The focused element, when it was inside.
+  active: HTMLElement | null;
+  // Its class, for a control outside the lines (found again by it).
+  control: string | null;
+  // The line it was in.
+  line: number | null;
+}
 
 interface IOverdueListView extends IReminderListView {
   // The line whose "Postpone to…" date field is open.
@@ -122,22 +133,39 @@ export class OverdueListComponent extends Component<HTMLElement, IOverdueListVie
   }
 
   /**
-   * Draws the lists held, the open field with them while it's still listed, then puts the focus
-   * back: on the control outside the lines that had it, else where an action asked, else on the
-   * line it was on.
+   * Draws the lists held, the open field with them while it's still listed, and keeps the focus
+   * where it was (see restoreFocusFrom).
    */
   private refresh(changes: Partial<IOverdueListView> = {}): void {
-    const active = document.activeElement;
-    const inside = active instanceof HTMLElement && this.element.contains(active);
-    const line = inside ? Number(active.closest<HTMLElement>('[data-line]')?.dataset.line ?? NaN) : NaN;
-    const control = inside && !active.closest('[data-line]') ? controlOf(active) : null;
-    const focus = this._focusAfter ?? (Number.isNaN(line) ? null : line);
-    this._focusAfter = null;
+    const focus = this.focusSnapshot();
     this._field = this.stillListed(this._field);
     this.config = { ...this.config, ...listView(this._lists, Date.now()), ...this.fieldView(), ...changes };
     this.render();
-    if (control) this.element.querySelector<HTMLElement>(control)?.focus();
-    else if (focus !== null) this.restoreFocus(focus);
+    this.restoreFocusFrom(focus);
+  }
+
+  private focusSnapshot(): IFocusSnapshot {
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !this.element.contains(active)) return { active: null, control: null, line: null };
+    const line = active.closest<HTMLElement>('[data-line]');
+    return { active, control: line ? null : controlOf(active), line: line ? Number(line.dataset.line) : null };
+  }
+
+  /**
+   * After a render: an element still there (in a kept child, such as a date field being typed in)
+   * keeps the focus; else a control outside the lines gets it back; else it goes where an action
+   * asked (_focusAfter), or to the line it was in.
+   */
+  private restoreFocusFrom({ active, control, line }: IFocusSnapshot): void {
+    const target = this._focusAfter ?? line;
+    this._focusAfter = null;
+    if (active && this.element.contains(active)) {
+      if (document.activeElement !== active) active.focus();
+    } else if (control) {
+      this.element.querySelector<HTMLElement>(control)?.focus();
+    } else if (target !== null) {
+      this.restoreFocus(target);
+    }
   }
 
   // The field, if its line is still listed (the one for all lines: while there are 2 or more).
@@ -163,9 +191,10 @@ export class OverdueListComponent extends Component<HTMLElement, IOverdueListVie
         factory: (el) => new ItemMenuComponent<AllAction>(el, {
           id: ALL_ID,
           name: translate('overdue_all_name'),
+          triggerClass: 'overdue-list__all-more',
           actions: [
             { value: 'postpone', label: translate('overdue_postpone_all') },
-            { value: 'mark-done', label: translate('overdue_mark_all_done') },
+            { value: 'mark-done', label: translate('button_mark_all_done') },
           ],
           onAction: (action) => void this.onAllAction(action),
         }),
@@ -186,7 +215,8 @@ export class OverdueListComponent extends Component<HTMLElement, IOverdueListVie
     ];
   }
 
-  // "Postpone to…": kept while its line stays where it is, so a change elsewhere keeps the date typed.
+  // "Postpone to…": kept while its line is listed, even when lines above it leave, so a change
+  // elsewhere keeps the date typed and the focus.
   private postponeChild(list: IReminderList, index: number): Nutin.ComponentConfig {
     const { min, minMessage } = lineView(list, index, Date.now());
     return {
@@ -196,11 +226,11 @@ export class OverdueListComponent extends Component<HTMLElement, IOverdueListVie
         min,
         minMessage,
         setLabel: translate('overdue_postpone_submit'),
-        describedBy: `overdue-line-${index}-label`,
+        describedBy: labelIdOf(list),
         onSet: (due) => void this.postpone(due),
         onCancel: () => this.cancelPostpone(),
       }),
-      keep: `postpone-${index}-${list.key}-${list.when}`,
+      keep: `postpone-${lineId(list)}`,
     };
   }
 
@@ -226,7 +256,7 @@ export class OverdueListComponent extends Component<HTMLElement, IOverdueListVie
   private async onAllAction(action: AllAction): Promise<void> {
     switch (action) {
       case 'postpone': this.showPostponeAll(); break;
-      case 'mark-done': await this.markDone(this.allTodos(), 'all'); break;
+      case 'mark-done': await this.withFocus('all', () => markRemindersDone(this.allTodos())); break;
     }
   }
 
@@ -238,23 +268,11 @@ export class OverdueListComponent extends Component<HTMLElement, IOverdueListVie
     const list = this._lists[index];
     if (!list) return;
     switch (action) {
-      case 'open': await this.open(list); break;
+      case 'open': if (await openReminderList(list, Date.now())) this._onClose(); break;
       case 'postpone': this.showPostpone(index); break;
-      case 'mark-done': await this.markDone(list.todos, index); break;
-      case 'delete': await this.delete(index, list); break;
+      case 'mark-done': await this.withFocus(index, () => markRemindersDone(list.todos)); break;
+      case 'delete': await this.withFocus(index, () => deleteReminders(list.todos)); break;
     }
-  }
-
-  // Its page (a site: its home page) in the tab next to the panel; its to-dos leave the reminder
-  // (those due today until they're overdue).
-  private async open(list: IReminderList): Promise<void> {
-    const site = list.scope === 'site';
-    const opened = await runAction(translate(site ? 'error_open_site' : 'error_open_page'), async () => {
-      await chromeApiService.openInActiveTab(site ? homeOf(list.key) : list.key);
-      await scopeStoreService.acknowledgeReminders(list.todos, Date.now());
-      return true;
-    });
-    if (opened) this._onClose();
   }
 
   private showPostpone(index: number): void {
@@ -271,7 +289,8 @@ export class OverdueListComponent extends Component<HTMLElement, IOverdueListVie
   private showField(field: Exclude<OpenField, null>): void {
     this._field = field;
     this.refresh();
-    getChildComponents(this, DuePickerComponent)[0]?.open();
+    const placeholder = field === 'all' ? '.overdue-list__postpone-all' : '.overdue-list__postpone';
+    getChildComponents(this, DuePickerComponent).find((picker) => picker.getElement().matches(placeholder))?.open();
   }
 
   // Cancel or Escape: the focus goes back to the menu the field was opened from.
@@ -297,71 +316,36 @@ export class OverdueListComponent extends Component<HTMLElement, IOverdueListVie
   }
 
   /**
-   * These to-dos get that date (one write), then a toast with Undo. They leave the reminder, so
-   * the open field closes at once (the update with the new lists comes after, unless the dialog
-   * has closed meanwhile) and the focus goes to `focus`. A failed save leaves the field open, the
-   * date still in it.
+   * These to-dos get that date (see postponeReminders). They leave the reminder, so the open field
+   * closes at once (the update with the new lists comes after, unless the dialog has closed
+   * meanwhile) and the focus goes to `focus`. A failed save leaves the field open, the date still
+   * in it.
    */
   private async postponeTodos(todos: IReminderList['todos'], due: string, focus: FocusTarget): Promise<void> {
     const field = this._field;
+    if (!(await this.withFocus(focus, () => postponeReminders(todos, due)))) return;
+    // The update with the new lists came first: it has closed the field and used the focus target.
+    if (field === null || this._field !== field) return;
+    this._field = null;
+    // Set again on purpose: an unrelated update may have used it up during the save.
     this._focusAfter = focus;
-    const done = await runAction(translate('error_overdue_update'), () => scopeStoreService.setDueMany(todos, due));
-    if (!done) {
-      this._focusAfter = null;
-      return;
-    }
-    if (field !== null && this._field === field) {
-      this._field = null;
-      this._focusAfter = focus;
-      if (this._shown) this.refresh();
-    }
-    notifierService.undoable(
-      plural('toast_overdue_postponed', todos.length, formatDue(due)),
-      () => scopeStoreService.restoreDue(todos),
-      translate('error_overdue_update'),
-      'success',
-    );
+    if (this._shown) this.refresh();
   }
 
-  // These to-dos checked (a checklist: all its items), in one write: a line's, or every line's.
-  // Undo puts each back as it was.
-  private async markDone(todos: IReminderList['todos'], focus: FocusTarget): Promise<void> {
-    this._focusAfter = focus;
-    const updated = await runAction(translate('error_overdue_update'), () => scopeStoreService.updateManyWith('todos', todos, markingDone));
-    if (!updated) {
-      this._focusAfter = null;
-      return;
-    }
-    notifierService.undoable(
-      plural('toast_overdue_done', todos.length),
-      () => scopeStoreService.updateManyWith('todos', updated, unmarkingDone(todos)),
-      translate('error_overdue_update'),
-      'success',
-    );
-  }
-
-  private async delete(index: number, list: IReminderList): Promise<void> {
-    this._focusAfter = index;
-    const deleted = await runAction(translate('error_overdue_delete'), async () => {
-      await scopeStoreService.removeMany('todos', list.todos);
-      return true;
-    });
-    if (!deleted) {
-      this._focusAfter = null;
-      return;
-    }
-    notifierService.undoable(plural('toast_overdue_deleted', list.todos.length), () => scopeStoreService.restoreMany('todos', list.todos), translate('error_restore_them'));
+  // Runs an action on some lines; once it's saved, the focus goes to `target` when the lists are
+  // next drawn. Resolves to whether it was saved.
+  private async withFocus(target: FocusTarget, action: () => Promise<boolean>): Promise<boolean> {
+    this._focusAfter = target;
+    const done = await action();
+    if (!done) this._focusAfter = null;
+    return done;
   }
 
   // @ts-ignore : function used in HTML template
   // Every to-do listed leaves the reminder (those due today until they're overdue): the dialog
   // closes once that's saved.
   private async _acknowledge(): Promise<void> {
-    const done = await runAction(translate('error_overdue_update'), async () => {
-      await scopeStoreService.acknowledgeReminders(this._lists.flatMap((list) => list.todos), Date.now());
-      return true;
-    });
-    if (done) this._onClose();
+    if (await acknowledgeTodos(this.allTodos(), Date.now())) this._onClose();
   }
 
   // @ts-ignore : function used in HTML template
@@ -373,7 +357,7 @@ export class OverdueListComponent extends Component<HTMLElement, IOverdueListVie
   // @ts-ignore : function used in HTML template
   // Saved, then the dialog closes (settings-changed: the snooze hasn't passed).
   private async _snooze(): Promise<void> {
-    await runAction(translate('error_reminders'), () => settingsService.setSnoozedUntil(snoozeEnd(this.config.snooze, Date.now())));
+    await snoozeReminders(this.config.snooze, Date.now());
   }
 
   // @ts-ignore : function used in HTML template
@@ -391,15 +375,8 @@ export class OverdueListComponent extends Component<HTMLElement, IOverdueListVie
   }
 }
 
-// A line's identity across updates: a postponed line can come back as due today.
-function lineId(list: IReminderList): string {
-  return `${list.when}|${list.scope}|${list.key}`;
-}
-
-// A control outside the lines, found again after a render by its class (the menu for all lines:
-// by its id).
+// A control outside the lines (the menu for all lines included), found again after a render by its class.
 function controlOf(element: HTMLElement): string | null {
-  if (element.id === `${ALL_ID}-more`) return `#${element.id}`;
   const own = [...element.classList].find((name) => name.startsWith('overdue-list__'));
   return own ? `.${own}` : null;
 }

@@ -732,6 +732,46 @@ describe('ScopeStoreService - to-dos', () => {
     expect([stored.page.todos[0].done, stored.site.todos[0].done]).toEqual([true, true]);
   });
 
+  it('removes and restores to-dos of several lists in one write each, every one back in its own list', async () => {
+    const onPage = await scopeStoreService.addTodo('page', keys.page, 'On the page');
+    const kept = await scopeStoreService.addTodo('page', keys.page, 'Kept');
+    const onSite = await scopeStoreService.addTodo('site', keys.site, 'On the site');
+    const set = spyOn(fake.storage.local, 'set');
+    const remove = spyOn(fake.storage.local, 'remove');
+
+    await scopeStoreService.removeMany('todos', [onPage, onSite]);
+    expect(set.callCount + remove.callCount).toBe(2);
+    let stored = await scopeStoreService.load(keys);
+    expect([stored.page.todos.map((t) => t.text), stored.site.todos]).toEqual([['Kept'], []]);
+
+    await scopeStoreService.restoreMany('todos', [onPage, onSite]);
+    expect(set.callCount).toBe(2);
+    set.restore();
+    remove.restore();
+    stored = await scopeStoreService.load(keys);
+    expect(stored.page.todos.map((t) => t.id).sort()).toEqual([onPage.id, kept.id].sort());
+    expect(stored.site.todos.map((t) => t.id)).toEqual([onSite.id]);
+  });
+
+  it('stamps an edit with the time its write runs, not the time it was asked for', async () => {
+    const todo = await scopeStoreService.addTodo('page', keys.page, 'One');
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    const read = fake.storage.local.get.bind(fake.storage.local);
+    const get = spyOn(fake.storage.local, 'get').andCallFake(async (...args) => {
+      await gate;
+      return read(...args);
+    });
+    const now = spyOn(Date, 'now').andReturn(1000);
+    const pending = scopeStoreService.updateManyWith('todos', [todo], () => ({ text: 'Two' }));
+    now.andReturn(2000);
+    release();
+    const [updated] = await pending;
+    now.restore();
+    get.restore();
+    expect(updated.updatedAt).toBe(2000);
+  });
+
   it('does nothing for an empty list of to-dos', async () => {
     const set = spyOn(fake.storage.local, 'set');
     await scopeStoreService.updateManyWith('todos', [], () => ({ done: true }));

@@ -22,16 +22,19 @@ export interface IItemMenuConfig<A extends string> {
   name: string;
   actions: IMenuAction<A>[];
   onAction: (action: A) => void;
+  // Added to the "⋯" button's classes, for a parent to find it again after a render.
+  triggerClass?: string;
 }
 
 interface IItemMenuView {
   id: string;
   name: string;
   actions: IMenuAction<string>[];
+  triggerClass: string;
 }
 
 // @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ id, name, actions }: IItemMenuView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ id, name, actions, triggerClass }: IItemMenuView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
  * A note's or a to-do's "⋯" button and the menu it opens. The menu is an a11y-elements overlay,
@@ -43,8 +46,8 @@ export class ItemMenuComponent<A extends string> extends Component<HTMLElement, 
   private readonly _actions: A[];
   private readonly _onAction: (action: A) => void;
 
-  constructor(mountTarget: HTMLElement, { id, name, actions, onAction }: IItemMenuConfig<A>) {
-    super({ templateFn, mountTarget, tagName: 'span', props: { className: 'item-menu' }, config: { id, name, actions } });
+  constructor(mountTarget: HTMLElement, { id, name, actions, onAction, triggerClass = '' }: IItemMenuConfig<A>) {
+    super({ templateFn, mountTarget, tagName: 'span', props: { className: 'item-menu' }, config: { id, name, actions, triggerClass } });
     this._id = id;
     // A disabled item does nothing when picked.
     this._actions = actions.filter((action) => !action.disabled).map((action) => action.value);

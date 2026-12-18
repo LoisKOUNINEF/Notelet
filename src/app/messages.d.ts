@@ -334,7 +334,6 @@ declare namespace Nutin {
     "overdue_acknowledge": [];
     "overdue_all_name": [];
     "overdue_line_site": [site: string | number];
-    "overdue_mark_all_done": [];
     "overdue_open_page": [];
     "overdue_open_site": [];
     "overdue_opt_out": [];
