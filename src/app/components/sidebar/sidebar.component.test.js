@@ -15,6 +15,15 @@ describe('SidebarComponent', () => {
   const texts = (selector) => $$(selector).map((el) => el.textContent.trim());
   const tab = (scope) => $(`#scope-tab-${scope}`);
   const kindTab = (kind) => $(`#kind-tab-${kind}`);
+  // Another page of the active tab's site, its stored items, and going there from "This site".
+  const OTHER = 'https://example.com/other';
+  const otherPageItems = async (kind) => (await scopeStoreService.load({ ...KEYS, page: OTHER })).page[kind].map((item) => item.text);
+  const toOtherPage = async () => {
+    tab('site').click();
+    await settle();
+    panel.fake.navigate(OTHER);
+    await settle();
+  };
 
   beforeEach(async () => {
     panel = await startPanel();
@@ -449,6 +458,47 @@ describe('SidebarComponent', () => {
     tab('page').click();
     await settle();
     expect(texts('.note-item__text')).toEqual(['Other page']);
+  });
+
+  // The site's lists are kept across its pages (see above): what they move goes to the new page.
+  it('moves a site note to the page navigated to since, not the previous one', async () => {
+    const note = await scopeStoreService.addNote('site', KEYS.site, 'Site-wide');
+    await mount();
+    await toOtherPage();
+
+    document.getElementById(`note-${note.id}-menu`).querySelector('[data-action="move"]').click();
+    await settle();
+
+    expect(await otherPageItems('notes')).toEqual(['Site-wide']);
+    expect((await scopeStoreService.load(KEYS)).page.notes).toEqual([]);
+  });
+
+  it('moves a site to-do to the page navigated to since, not the previous one', async () => {
+    const todo = await scopeStoreService.addTodo('site', KEYS.site, 'Site-wide');
+    await mount();
+    kindTab('todos').click();
+    await settle();
+    await toOtherPage();
+
+    document.getElementById(`todo-${todo.id}-menu`).querySelector('[data-action="move"]').click();
+    await settle();
+
+    expect(await otherPageItems('todos')).toEqual(['Site-wide']);
+    expect((await scopeStoreService.load(KEYS)).page.todos).toEqual([]);
+  });
+
+  it('moves the selected site notes to the page navigated to since, not the previous one', async () => {
+    const note = await scopeStoreService.addNote('site', KEYS.site, 'Site-wide');
+    await mount();
+    await toOtherPage();
+
+    $('.note-list__select').click();
+    $(`[data-note-id="${note.id}"] .note-item__select-box`).click();
+    document.getElementById('selection-menu').querySelector('[data-action="move"]').click();
+    await settle();
+
+    expect(await otherPageItems('notes')).toEqual(['Site-wide']);
+    expect((await scopeStoreService.load(KEYS)).page.notes).toEqual([]);
   });
 
   it('reloads the site\'s lists when navigating to another site', async () => {

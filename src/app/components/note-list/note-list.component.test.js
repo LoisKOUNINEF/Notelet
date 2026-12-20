@@ -32,7 +32,7 @@ describe('NoteListComponent - reordering', () => {
   const stored = async () => (await scopeStoreService.load(KEYS)).page.notes.map((n) => n.text);
   const mount = (items = notes) => {
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
-    list = new NoteListComponent(placeholder, { scope: 'page', keys: KEYS, notes: items });
+    list = new NoteListComponent(placeholder, { scope: 'page', keys: () => KEYS, notes: items });
     list.render();
   };
   // Each note is 80px tall.
@@ -211,7 +211,7 @@ describe('NoteListComponent - delete all', () => {
 
   const mount = (notes) => {
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
-    list = new NoteListComponent(placeholder, { scope: 'site', keys: KEYS, notes });
+    list = new NoteListComponent(placeholder, { scope: 'site', keys: () => KEYS, notes });
     list.render();
   };
   const stored = async () => (await scopeStoreService.load(KEYS)).site.notes.map((n) => n.text);
@@ -288,7 +288,7 @@ describe('NoteListComponent - selecting', () => {
 
   const mount = (items) => {
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
-    list = new NoteListComponent(placeholder, { scope: 'page', keys: KEYS, notes: items });
+    list = new NoteListComponent(placeholder, { scope: 'page', keys: () => KEYS, notes: items });
     list.render();
   };
   const stored = async (scope = 'page') => (await scopeStoreService.load(KEYS))[scope].notes;

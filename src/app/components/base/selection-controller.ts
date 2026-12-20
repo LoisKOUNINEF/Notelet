@@ -49,8 +49,8 @@ export interface ISelectionActions<T> {
 export interface ISelectionHost<T> {
   kind: ScopeContentKind;
   scope: NoteScope;
-  // Where Move sends the selection.
-  keys: IScopeKeys;
+  // Where Move sends the selection: the active tab's keys as of the move.
+  keys: () => IScopeKeys;
   // Where the focus goes once the list has no items left: its composer's input.
   composerInput: string;
   // Why "Move" is unavailable, shown while `movable` says so.
@@ -208,7 +208,7 @@ export class SelectionController<T extends IScopeItem> {
   private async moveSelected(): Promise<void> {
     const { kind, keys, scope } = this._host;
     const messages = LIST_MESSAGES[kind];
-    await this.onSelection(MORE_BUTTON, (picked, options) => runUndoable(translate(messages.moveFailed), () => scopeStoreService.moveMany(kind, picked, keys), (moved) => (moved.length > 0 ? {
+    await this.onSelection(MORE_BUTTON, (picked, options) => runUndoable(translate(messages.moveFailed), () => scopeStoreService.moveMany(kind, picked, keys()), (moved) => (moved.length > 0 ? {
       message: plural(scope === 'page' ? messages.movedToSite : messages.movedToPage, moved.length),
       undo: () => scopeStoreService.moveManyBack(kind, moved, picked),
       failure: translate(messages.moveBackFailed),

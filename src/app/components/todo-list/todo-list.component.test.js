@@ -22,7 +22,7 @@ describe('TodoListComponent', () => {
 
   const mount = (todos) => {
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
-    list = new TodoListComponent(placeholder, { scope: 'page', keys: KEYS, todos });
+    list = new TodoListComponent(placeholder, { scope: 'page', keys: () => KEYS, todos });
     list.render();
   };
   const labels = () => $$('.todo-item__text').map((el) => el.textContent);
@@ -205,7 +205,7 @@ describe('TodoListComponent - delete all', () => {
 
   const mount = (todos) => {
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
-    list = new TodoListComponent(placeholder, { scope: 'page', keys: KEYS, todos });
+    list = new TodoListComponent(placeholder, { scope: 'page', keys: () => KEYS, todos });
     list.render();
   };
   const toggle = () => $('.todo-list__done-toggle');
@@ -296,7 +296,7 @@ describe('TodoListComponent - reordering', () => {
   const items = () => $$('[data-catalog="open-todos"] > li');
   const mount = (items = todos) => {
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
-    list = new TodoListComponent(placeholder, { scope: 'page', keys: KEYS, todos: items });
+    list = new TodoListComponent(placeholder, { scope: 'page', keys: () => KEYS, todos: items });
     list.render();
   };
   // Each open to-do is 40px tall.
@@ -709,7 +709,7 @@ describe('TodoListComponent - selecting', () => {
 
   const mount = (items) => {
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
-    list = new TodoListComponent(placeholder, { scope: 'page', keys: KEYS, todos: items });
+    list = new TodoListComponent(placeholder, { scope: 'page', keys: () => KEYS, todos: items });
     list.render();
   };
   const stored = async (scope = 'page') => (await scopeStoreService.load(KEYS))[scope].todos;

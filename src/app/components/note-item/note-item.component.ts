@@ -58,8 +58,9 @@ interface INoteItemView {
 // What the note list passes to each item, besides the note (see createCatalogComponents).
 // Its grab handle shows while the list has two notes or more (see NoteListComponent).
 export interface INoteItemOptions {
-  // Where "Move to this site/page" sends it.
-  keys: IScopeKeys;
+  // Where "Move to this site/page" sends it: the active tab's keys as of the move (a kept site
+  // list stays across the site's pages).
+  keys: () => IScopeKeys;
   // The list is selecting items; whether this one is, and how to tell the list it changed.
   selecting: boolean;
   isSelected: (id: string) => boolean;
@@ -297,7 +298,7 @@ export class NoteItemComponent extends Component<HTMLElement, INoteItemView> {
 
   private async move(): Promise<void> {
     const note = this._note;
-    await runUndoable(noteMessage('error_move', note), () => scopeStoreService.move('notes', note, this._options.keys), (moved) => ({
+    await runUndoable(noteMessage('error_move', note), () => scopeStoreService.move('notes', note, this._options.keys()), (moved) => ({
       message: noteMessage(note.scope === 'page' ? 'toast_moved_to_site' : 'toast_moved_to_page', note),
       undo: () => scopeStoreService.moveBack('notes', moved, note),
       failure: noteMessage('error_move_back', note),

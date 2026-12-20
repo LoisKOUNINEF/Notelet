@@ -55,6 +55,8 @@ export class ScopePanelComponent extends Component<HTMLElement, IScopePanelView>
   private _noteList: NoteListComponent | null = null;
   private _todoList: TodoListComponent | null = null;
   private _sitePages: SitePagesComponent | null = null;
+  // The lists read the active tab's keys through it: kept across a site's pages, they'd hold on to the first one's.
+  private readonly _keys = (): IScopeKeys => this._state.keys;
   // The overdue to-dos the To-dos tab counts (see overdueIn).
   private _overdue: number;
 
@@ -141,12 +143,12 @@ export class ScopePanelComponent extends Component<HTMLElement, IScopePanelView>
       // Kept while on the same scope and key: drafts and the lists' DOM survive other renders.
       {
         selector: 'todo-list',
-        factory: (el) => (this._todoList = new TodoListComponent(el, { scope, keys, todos: content[scope].todos })),
+        factory: (el) => (this._todoList = new TodoListComponent(el, { scope, keys: this._keys, todos: content[scope].todos })),
         keep: scopeKey,
       },
       {
         selector: 'note-list',
-        factory: (el) => (this._noteList = new NoteListComponent(el, { scope, keys, notes: content[scope].notes })),
+        factory: (el) => (this._noteList = new NoteListComponent(el, { scope, keys: this._keys, notes: content[scope].notes })),
         keep: scopeKey,
       },
     ];

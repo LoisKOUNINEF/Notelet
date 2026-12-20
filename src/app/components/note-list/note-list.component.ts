@@ -15,7 +15,8 @@ import { NoteItemComponent, type INoteItemOptions } from '../note-item/note-item
 
 export interface INoteListConfig {
   scope: NoteScope;
-  keys: IScopeKeys;
+  // The active tab's keys, read when they're needed: a kept site list stays across the site's pages.
+  keys: () => IScopeKeys;
   notes: INote[];
 }
 
@@ -42,7 +43,7 @@ const TEXTS: Record<NoteScope, { label: Nutin.MessageKey; empty: Nutin.MessageKe
 export class NoteListComponent extends ReorderableList<INote, INoteListView> {
   private readonly _scope: NoteScope;
   private readonly _key: string;
-  private readonly _keys: IScopeKeys;
+  private readonly _keys: () => IScopeKeys;
   private readonly _itemOptions = new ItemOptionsCache<INoteItemOptions>();
   private readonly _selection: SelectionController<INote>;
   private _composer: NoteComposerComponent | null = null;
@@ -51,13 +52,14 @@ export class NoteListComponent extends ReorderableList<INote, INoteListView> {
     super({ templateFn, mountTarget, config: NoteListComponent.viewOf(scope, notes, null, false) }, notes, {
       kind: 'notes',
       scope,
-      key: keys[scope],
+      key: keys()[scope],
       listSelector: '[data-catalog="notes"]',
       handleSelector: '.note-item__handle',
       idAttribute: 'note-id',
     });
     this._scope = scope;
-    this._key = keys[scope];
+    // The same while the list is kept (the scope panel keeps it on the same scope and key).
+    this._key = keys()[scope];
     this._keys = keys;
     this._selection = new SelectionController<INote>({
       kind: 'notes',

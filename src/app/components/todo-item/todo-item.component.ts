@@ -45,8 +45,9 @@ export interface ITodoItemOptions {
   // An open one has a grab handle, which the list shows while there are two or more (see
   // ReorderableList); the list's <a11y-reorder> runs the gestures.
   group: 'open' | 'done';
-  // Where "Move to this site/page" sends it.
-  keys: IScopeKeys;
+  // Where "Move to this site/page" sends it: the active tab's keys as of the move (a kept site
+  // list stays across the site's pages).
+  keys: () => IScopeKeys;
   // The open checklists, to move a single to-do into ("Move into a checklist…", see refreshMenu).
   checklists: () => IChecklist[];
   // The list is selecting items; whether this one is, and how to tell the list it changed.
@@ -438,7 +439,7 @@ export class TodoItemComponent extends Component<HTMLElement, ITodoItemView> {
   }
 
   private async move(): Promise<void> {
-    await moveTodo(this._todo, this._options.keys, { focus: this.focusAfterLeaving() });
+    await moveTodo(this._todo, this._options.keys(), { focus: this.focusAfterLeaving() });
   }
 
   // One of this to-do's controls, found again once the list has re-rendered it.

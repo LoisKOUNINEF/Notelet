@@ -24,7 +24,8 @@ import { DONE_TOGGLE, todoCatalog } from './todo-list.selectors.js';
 
 export interface ITodoListConfig {
   scope: NoteScope;
-  keys: IScopeKeys;
+  // The active tab's keys, read when they're needed: a kept site list stays across the site's pages.
+  keys: () => IScopeKeys;
   todos: ITodo[];
 }
 
@@ -52,7 +53,7 @@ const templateFn = ({ open, done, reorderable, expanded, selecting, label, doneL
 export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
   private readonly _scope: NoteScope;
   private readonly _key: string;
-  private readonly _keys: IScopeKeys;
+  private readonly _keys: () => IScopeKeys;
   private readonly _itemOptions = new ItemOptionsCache<ITodoItemOptions>();
   // Its quick add, kept across renders: disabled while selecting.
   private _composer: TodoComposerComponent | null = null;
@@ -64,13 +65,14 @@ export class TodoListComponent extends ReorderableList<ITodo, ITodoListView> {
     super({ templateFn, mountTarget, config: TodoListComponent.viewOf(scope, todos, null, false) }, todos, {
       kind: 'todos',
       scope,
-      key: keys[scope],
+      key: keys()[scope],
       listSelector: todoCatalog('open'),
       handleSelector: '.todo-item__handle',
       idAttribute: 'todo-id',
     });
     this._scope = scope;
-    this._key = keys[scope];
+    // The same while the list is kept (the scope panel keeps it on the same scope and key).
+    this._key = keys()[scope];
     this._keys = keys;
     this._selection = new SelectionController<ITodo>({
       kind: 'todos',
