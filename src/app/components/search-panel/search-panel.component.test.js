@@ -310,7 +310,7 @@ describe('SearchPanelComponent', () => {
       expect(document.activeElement).toBe($(`[data-todo-id="${todo.id}"] .todo-item__undone`));
     });
 
-    it('elsewhere: opens its page in this tab, then shows it once the panel follows', async () => {
+    it('elsewhere: opens its page in a new tab beside this one, then shows it once the panel follows', async () => {
       await mount();
       const note = await scopeStoreService.addNote('page', 'https://example.com/blog', 'Milk on the blog');
       await open();
@@ -320,7 +320,7 @@ describe('SearchPanelComponent', () => {
       $('.search-results__result').click();
       await settle();
       await settle();
-      expect(panel.fake.tabs.updated.map((update) => update.url)).toEqual(['https://example.com/blog']);
+      expect(panel.fake.tabs.created.map((created) => created.url)).toEqual(['https://example.com/blog']);
       expect($('.scope-panel__location-text').textContent).toBe('example.com/blog');
       expect(document.activeElement).toBe($(`[data-note-id="${note.id}"] .note-item__edit`));
     });
@@ -334,7 +334,7 @@ describe('SearchPanelComponent', () => {
       type('milk');
       $('.search-results__result').click();
       await settle();
-      expect(panel.fake.tabs.updated.map((update) => update.url)).toEqual(['https://other.org/']);
+      expect(panel.fake.tabs.created.map((created) => created.url)).toEqual(['https://other.org/']);
     });
 
     it('drops a reveal that never lands, after a while', async () => {

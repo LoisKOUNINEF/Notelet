@@ -331,11 +331,11 @@ describe('OverdueDialogComponent', () => {
     expect([...restored.page.todos, ...restored.site.todos].filter((t) => t.done)).toEqual([]);
   });
 
-  it('Open page opens it in the tab, takes its line out of the reminder, and closes', async () => {
+  it('Open page opens it in a new tab, takes its line out of the reminder, and closes', async () => {
     await seed();
     lineAction(0, 'open');
     await settle();
-    expect(panel.fake.tabs.updated).toEqual([{ tabId: 1, url: 'https://example.com/' }]);
+    expect(panel.fake.tabs.created).toEqual([{ url: 'https://example.com/', index: 1, openerTabId: 1 }]);
     expect(isOpen()).toBe(false);
     const content = await stored();
     expect(content.site.todos[0].reminder).toBe(false);

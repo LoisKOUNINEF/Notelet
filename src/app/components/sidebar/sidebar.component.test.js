@@ -299,7 +299,7 @@ describe('SidebarComponent', () => {
     $('[data-url="https://example.com/blog"]').click();
     await settle();
 
-    expect(panel.fake.tabs.updated).toEqual([{ tabId: 1, url: 'https://example.com/blog' }]);
+    expect(panel.fake.tabs.created).toEqual([{ url: 'https://example.com/blog', index: 1, openerTabId: 1 }]);
     expect(tab('site').getAttribute('aria-selected')).toBe('true');
     // Still open, now with the other page as the current one.
     expect($('.site-pages__toggle').getAttribute('aria-expanded')).toBe('true');
@@ -576,7 +576,7 @@ describe('SidebarComponent', () => {
     await settle();
     $('.search-results__result').click();
     await settle();
-    expect(panel.fake.tabs.updated).toEqual([{ tabId: 1, url: 'https://example.com/blog' }]);
+    expect(panel.fake.tabs.created).toEqual([{ url: 'https://example.com/blog', index: 1, openerTabId: 1 }]);
     expect($('.calendar-panel')).toBeFalsy();
     // Once the tab is on that page, the to-do is shown, as for a search result.
     expect(kindTab('todos').getAttribute('aria-selected')).toBe('true');

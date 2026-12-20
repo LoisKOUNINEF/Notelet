@@ -169,7 +169,7 @@ export class SitePageRowComponent extends Component<HTMLElement, ISitePageRowVie
   }
 
   protected async _open(url: string): Promise<void> {
-    await runAction(translate('error_open_page'), () => chromeApiService.openInActiveTab(url));
+    await runAction(translate('error_open_page'), () => chromeApiService.openBesideActiveTab(url));
   }
 
   private async moveAll(): Promise<void> {

@@ -23,6 +23,7 @@
 ### Changes
 
 - The "⋯" button always comes last and Delete just before it, in site rows and Select mode too.
+- Pages and sites opened from Notelet (site and page lists, search and calendar results, the reminder) open in a new tab next to the current one, so the page you were on stays one tab away. A new tab page or blank page is used instead of opening another tab.
 
 ### Fixes
 

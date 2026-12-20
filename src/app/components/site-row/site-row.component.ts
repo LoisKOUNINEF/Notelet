@@ -115,7 +115,7 @@ export class SiteRowComponent extends Component<HTMLElement, ISiteRowView> {
   }
 
   protected async _open(): Promise<void> {
-    await runAction(translate('error_open_site'), () => chromeApiService.openInActiveTab(this.config.url));
+    await runAction(translate('error_open_site'), () => chromeApiService.openBesideActiveTab(this.config.url));
   }
 
   // Behind the current tab: nothing else shows it opened, so screen readers are told.

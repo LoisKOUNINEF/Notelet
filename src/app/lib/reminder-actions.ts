@@ -54,12 +54,12 @@ export async function acknowledgeTodos(todos: ITodo[], now: Timestamp): Promise<
   return done ?? false;
 }
 
-// A line's page (a site: its home page) in the tab next to the panel; its to-dos leave the
+// A line's page (a site: its home page) in a new tab beside the active one; its to-dos leave the
 // reminder (those due today until they're overdue).
 export async function openReminderList(list: IReminderList, now: Timestamp): Promise<boolean> {
   const site = list.scope === 'site';
   const opened = await runAction(translate(site ? 'error_open_site' : 'error_open_page'), async () => {
-    await chromeApiService.openInActiveTab(site ? homeOf(list.key) : list.key);
+    await chromeApiService.openBesideActiveTab(site ? homeOf(list.key) : list.key);
     await scopeStoreService.acknowledgeReminders(list.todos, now);
     return true;
   });

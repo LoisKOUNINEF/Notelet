@@ -98,7 +98,7 @@ describe('reminder actions', () => {
   it('openReminderList opens the page (a site: its home page) and acknowledges only its to-dos', async () => {
     const site = { when: 'overdue', scope: 'site', key: KEYS.site, todos: [onSite], since: onSite.due };
     expect(await openReminderList(site, Date.now())).toBe(true);
-    expect(panel.fake.tabs.updated).toEqual([{ tabId: 1, url: 'https://example.com/' }]);
+    expect(panel.fake.tabs.created).toEqual([{ url: 'https://example.com/', index: 1, openerTabId: 1 }]);
     expect((await find(onSite)).reminder).toBe(false);
     expect((await find(onPage)).reminder).toBe(true);
   });

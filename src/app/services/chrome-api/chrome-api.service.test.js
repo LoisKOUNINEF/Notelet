@@ -66,21 +66,26 @@ describe('ChromeApiService', () => {
     expect(fake.tabs.created).toEqual([{ url: 'chrome://settings/appearance' }]);
   });
 
-  it('navigates the active tab', async () => {
-    await chromeApiService.openInActiveTab('https://example.com/other');
-    expect(fake.tabs.updated).toEqual([{ tabId: 1, url: 'https://example.com/other' }]);
+  it('opens a page in a new tab right after the active one, which keeps its page', async () => {
+    await chromeApiService.openBesideActiveTab('https://example.com/other');
+    expect(fake.tabs.created).toEqual([{ url: 'https://example.com/other', index: 1, openerTabId: 1 }]);
+    expect(fake.tabs.updated).toEqual([]);
   });
 
-  it('refuses to navigate when no tab is found', async () => {
-    const query = spyOn(fake.tabs, 'query').andCallFake(async () => []);
-    let error;
-    try {
-      await chromeApiService.openInActiveTab('https://example.com/other');
-    } catch (e) {
-      error = e;
+  it('opens a page in place of an empty active tab', async () => {
+    for (const url of ['chrome://newtab/', 'chrome://new-tab-page/', 'about:newtab', 'about:home', 'about:blank', '']) {
+      fake = installFakeChrome({ url });
+      await chromeApiService.openBesideActiveTab('https://example.com/other');
+      expect(fake.tabs.updated).toEqual([{ tabId: 1, url: 'https://example.com/other' }]);
+      expect(fake.tabs.created).toEqual([]);
     }
+  });
+
+  it('opens a page in a new tab when no tab is found', async () => {
+    const query = spyOn(fake.tabs, 'query').andCallFake(async () => []);
+    await chromeApiService.openBesideActiveTab('https://example.com/other');
     query.restore();
-    expect(error.message).toBe('No active tab.');
+    expect(fake.tabs.created).toEqual([{ url: 'https://example.com/other' }]);
     expect(fake.tabs.updated).toEqual([]);
   });
 
@@ -96,7 +101,7 @@ describe('ChromeApiService', () => {
       await chromeApiService.openTab(url).catch((e) => { error = e; });
       expect(error.message).toBe(`Can't open ${url}.`);
       error = null;
-      await chromeApiService.openInActiveTab(url).catch((e) => { error = e; });
+      await chromeApiService.openBesideActiveTab(url).catch((e) => { error = e; });
       expect(error.message).toBe(`Can't open ${url}.`);
       error = null;
       await chromeApiService.openInBackgroundTab(url).catch((e) => { error = e; });

@@ -3202,7 +3202,7 @@
     "description": "Settings → Help entry about the search screen."
   },
   "help_search_text": {
-    "message": "The magnifier at the top, or the / key, opens the search. Every word typed must be found, in any order; case and accents don't matter. It looks in this page's and site's notes and to-dos at first: \"Search in\" reaches the whole site or all sites, and the checkboxes leave out notes or to-dos. A result on this page opens its tab and shows the item; one elsewhere opens its page in the current tab (Ctrl or ⌘ + click: in a new tab).",
+    "message": "The magnifier at the top, or the / key, opens the search. Every word typed must be found, in any order; case and accents don't matter. It looks in this page's and site's notes and to-dos at first: \"Search in\" reaches the whole site or all sites, and the checkboxes leave out notes or to-dos. A result on this page opens its tab and shows the item; one elsewhere opens its page in a new tab next to this one (Ctrl or ⌘ + click: in a new tab behind it).",
     "description": "Settings → Help, \"Searching\"."
   },
   "help_checklists": {
@@ -3246,7 +3246,7 @@
     "description": "Title of a Help fold-out."
   },
   "help_find_pages": {
-    "message": "On the \"This site\" tab, \"Pages on this site\" lists the site's pages that have notes or to-dos. Pick one to open it in the current tab. The page you're on is marked \"(current)\"; a path too long for one line is cut with \"…\", and its arrow shows all of it.",
+    "message": "On the \"This site\" tab, \"Pages on this site\" lists the site's pages that have notes or to-dos. Pick one to open it in a new tab next to the current one. The page you're on is marked \"(current)\"; a path too long for one line is cut with \"…\", and its arrow shows all of it.",
     "description": "Help paragraph. The quoted names are scope_tab_site, site_pages_toggle and label_current."
   },
   "help_find_sites": {
@@ -3775,11 +3775,11 @@
   },
   "overdue_open_page": {
     "message": "Open page",
-    "description": "Menu item of a line of the overdue reminder: opens that page in the current tab and closes the reminder."
+    "description": "Menu item of a line of the overdue reminder: opens that page in a new tab next to the current one and closes the reminder."
   },
   "overdue_open_site": {
     "message": "Open site",
-    "description": "Menu item of a site's line in the overdue reminder: opens the site in the current tab and closes the reminder."
+    "description": "Menu item of a site's line in the overdue reminder: opens the site in a new tab next to the current one and closes the reminder."
   },
   "overdue_postpone": {
     "message": "Postpone to…",

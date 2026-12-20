@@ -34,7 +34,7 @@ const REVEAL_WAIT = 15_000;
 
 /**
  * Opens a search or calendar result. On this page or site, its tab is shown and the item focused.
- * Elsewhere, its page opens in this tab and the item is shown once the panel follows (see
+ * Elsewhere, its page opens in a new tab beside this one and the item is shown once the panel follows (see
  * revealPending); in the background (Ctrl/⌘+click), a new tab behind this one, the search staying
  * open.
  */
@@ -66,7 +66,7 @@ export class ResultRevealer {
     this._pending = { scope: item.scope, key: item.key, kind, item, until: Date.now() + REVEAL_WAIT };
     this._options.leave();
     const opened = await runAction(translate('error_open_page'), async () => {
-      await chromeApiService.openInActiveTab(url);
+      await chromeApiService.openBesideActiveTab(url);
       return true;
     });
     if (!opened) this._pending = null;

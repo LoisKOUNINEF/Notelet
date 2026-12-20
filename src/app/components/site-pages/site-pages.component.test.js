@@ -146,19 +146,19 @@ describe('SitePagesComponent', () => {
     }
   });
 
-  it('opens a page in the active tab', async () => {
+  it('opens a page in a new tab beside the active one', async () => {
     mount({ pages });
     $('[data-url="https://example.com/blog"]').click();
     await settle();
-    expect(panel.fake.tabs.updated).toEqual([{ tabId: 1, url: 'https://example.com/blog' }]);
+    expect(panel.fake.tabs.created).toEqual([{ url: 'https://example.com/blog', index: 1, openerTabId: 1 }]);
   });
 
   it('reports a page that couldn\'t be opened', async () => {
     mount({ pages });
-    const update = spyOn(panel.fake.tabs, 'update').andCallFake(async () => { throw new Error('Tab closed.'); });
+    const create = spyOn(panel.fake.tabs, 'create').andCallFake(async () => { throw new Error('Tab closed.'); });
     $('[data-url="https://example.com/blog"]').click();
     await settle();
-    update.restore();
+    create.restore();
     expect(panel.toasts.at(-1).message).toBe('Couldn\'t open the page. Tab closed.');
   });
 
