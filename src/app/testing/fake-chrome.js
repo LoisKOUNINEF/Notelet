@@ -106,7 +106,7 @@ function createStorageArea(name, onChanged, quota = {}) {
 
 export function createFakeChrome({ url = 'https://example.com/', browser = BROWSER, locale = DEFAULT_LOCALE, messages = {} } = {}) {
   const onChanged = createEvent();
-  const activeTab = { id: 1, windowId: 1, active: true, url };
+  const activeTab = { id: 1, index: 0, windowId: 1, active: true, url };
 
   const fake = {
     i18n: createI18n(locale, messages),
@@ -127,9 +127,15 @@ export function createFakeChrome({ url = 'https://example.com/', browser = BROWS
       async query() {
         return [{ ...activeTab }];
       },
+      // Records the call; a tab opened in front becomes the active one, as in Chrome.
       async create(props) {
         fake.tabs.created.push(props);
-        return { id: 2, ...props };
+        const tab = { id: activeTab.id + 1, index: props.index ?? activeTab.index + 1, windowId: 1, ...props };
+        if (props.active !== false) {
+          Object.assign(activeTab, { id: tab.id, index: tab.index });
+          fake.activateTab(props.url);
+        }
+        return tab;
       },
       // Records the call, then navigates like Chrome would.
       async update(tabId, props) {
@@ -141,11 +147,11 @@ export function createFakeChrome({ url = 'https://example.com/', browser = BROWS
     // Test helpers: what Chrome does when the user acts.
     activateTab(newUrl) {
       activeTab.url = newUrl;
-      fake.tabs.onActivated.dispatch({ tabId: 1, windowId: 1 });
+      fake.tabs.onActivated.dispatch({ tabId: activeTab.id, windowId: 1 });
     },
     navigate(newUrl) {
       activeTab.url = newUrl;
-      fake.tabs.onUpdated.dispatch(1, { url: newUrl }, { ...activeTab });
+      fake.tabs.onUpdated.dispatch(activeTab.id, { url: newUrl }, { ...activeTab });
     },
   };
   return fake;

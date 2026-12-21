@@ -10,11 +10,20 @@ const SYNC_MAX_ITEMS = 512;
 
 // What the panel may open: web pages (stored page keys), and the browser settings it links to.
 const BROWSER_PAGES = new Set(['chrome://settings/appearance', 'chrome://extensions/shortcuts']);
+// Tabs with nothing to come back to (Chrome's and Firefox's new tab pages, a blank page).
+const EMPTY_TAB_URLS = new Set(['chrome://newtab/', 'chrome://new-tab-page/', 'about:newtab', 'about:home', 'about:blank', '']);
 
 /**
  * The only place in the app that touches `chrome.*` (core's translate() and plural() read
  * `chrome.i18n` themselves): a typed surface over the few extension APIs the app uses.
  */
+// chrome.storage.sync's limits: bytes in all, bytes per item (key and value), and items.
+export interface ISyncQuota {
+  total: number;
+  perItem: number;
+  items: number;
+}
+
 export class ChromeApiService extends Service<ChromeApiService> {
   constructor() {
     super();
@@ -57,7 +66,7 @@ export class ChromeApiService extends Service<ChromeApiService> {
     return () => chrome.storage.onChanged.removeListener(callback);
   }
 
-  public syncQuota(): { total: number; perItem: number; items: number } {
+  public syncQuota(): ISyncQuota {
     return {
       total: chrome.storage.sync.QUOTA_BYTES ?? SYNC_QUOTA_BYTES,
       perItem: chrome.storage.sync.QUOTA_BYTES_PER_ITEM ?? SYNC_QUOTA_BYTES_PER_ITEM,
@@ -96,12 +105,19 @@ export class ChromeApiService extends Service<ChromeApiService> {
     await chrome.tabs.create({ url, active: false });
   }
 
-  // Navigates the tab shown next to the panel.
-  public async openInActiveTab(url: string): Promise<void> {
+  // Opens a web page in a new tab right after the active one, which keeps the page it shows:
+  // browsers skip on Back a page left without a click or key press in it, so navigating the active
+  // tab would lose it. An empty active tab (new tab page, blank page) is navigated instead.
+  public async openBesideActiveTab(url: string): Promise<void> {
     if (!isWebPage(url)) throw new Error(`Can't open ${url}.`);
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (tab?.id === undefined) throw new Error('No active tab.');
-    await chrome.tabs.update(tab.id, { url });
+    if (tab?.id === undefined) {
+      await chrome.tabs.create({ url });
+    } else if (tab.url !== undefined && EMPTY_TAB_URLS.has(tab.url)) {
+      await chrome.tabs.update(tab.id, { url });
+    } else {
+      await chrome.tabs.create({ url, index: tab.index + 1, openerTabId: tab.id });
+    }
   }
 }
 

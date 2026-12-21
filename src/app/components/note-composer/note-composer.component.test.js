@@ -30,6 +30,11 @@ describe('NoteComposerComponent', () => {
     expect(refusesBlank(input())).toBe(true);
   });
 
+  it('flags its empty field only on a submit attempt, not when left', () => {
+    mount('page');
+    expect($('a11y-textarea').getAttribute('show-errors-on')).toBe('submit');
+  });
+
   it('adds the trimmed note to its scope', async () => {
     mount('site');
     typeInto(input(), '\n  Site-wide  \n');

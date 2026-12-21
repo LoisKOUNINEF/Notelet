@@ -1,4 +1,5 @@
 import { removeOverlaysWithin } from 'a11y-elements/core';
+import type { ListenerEntry } from './dom.js';
 
 /**
  * a11y-elements' overlays (the "⋯" menus, the confirmation popup) move themselves to <body> once connected.
@@ -22,7 +23,7 @@ export function delegateActions(
   id: string,
   onAction: (action: string) => void,
   root?: ParentNode,
-): [EventTarget, string, EventListener] | null {
+): ListenerEntry | null {
   const overlay = root?.querySelector(`#${CSS.escape(id)}`) ?? document.getElementById(id);
   if (!overlay) return null;
   const onClick: EventListener = (event) => {

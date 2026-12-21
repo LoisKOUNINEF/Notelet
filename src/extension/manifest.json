@@ -25,7 +25,7 @@
     "service_worker": "background.js",
     "type": "module"
   },
-  "permissions": ["sidePanel", "storage", "tabs"],
+  "permissions": ["alarms", "sidePanel", "storage", "tabs"],
   "commands": {
     "_execute_action": {
       "suggested_key": {

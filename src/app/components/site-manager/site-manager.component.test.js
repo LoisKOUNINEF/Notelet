@@ -138,6 +138,19 @@ describe('SiteManagerComponent', () => {
     expect(sites()).toEqual(['example.com (current)', 'alpha.net', 'beta.org']);
   });
 
+  it('says what was actually deleted, when another window added some after the list was read', async () => {
+    await mount();
+    detach();
+    // A note added elsewhere while the question is open: the row doesn't count it yet.
+    detach = confirmService.attach({ ask: async () => {
+      await scopeStoreService.addNote('page', 'https://example.com/other', 'Added elsewhere');
+      return true;
+    } });
+    row('example.com').querySelector('.site-row__delete').click();
+    await settle();
+    expect(panel.toasts.at(-1).message).toBe('example.com: 2 notes and 1 to-do deleted.');
+  });
+
   it('moves everything on another site to this site, its pages\' included, without asking, and can undo it', async () => {
     await scopeStoreService.addNote('site', 'beta.org', 'Beta site');
     await mount();
@@ -182,19 +195,19 @@ describe('SiteManagerComponent', () => {
     expect(keys().length).toBe(4);
   });
 
-  it('opens another site\'s home page in the active tab from its card, "(current)" following', async () => {
+  it('opens another site\'s home page in a new tab beside the active one from its card, "(current)" following', async () => {
     await mount();
     expect(row('example.com').querySelector('.site-row__open')).toBeFalsy();
 
     row('beta.org').querySelector('.site-row__open').click();
     await settle();
-    expect(panel.fake.tabs.updated).toEqual([{ tabId: 1, url: 'https://beta.org/' }]);
+    expect(panel.fake.tabs.created).toEqual([{ url: 'https://beta.org/', index: 1, openerTabId: 1 }]);
     expect(sites()).toEqual(['example.com', 'alpha.net', 'beta.org (current)']);
 
     // Anywhere else on the card but its actions, too.
     row('alpha.net').click();
     await settle();
-    expect(panel.fake.tabs.updated.at(-1)).toEqual({ tabId: 1, url: 'https://alpha.net/' });
+    expect(panel.fake.tabs.created.at(-1)).toEqual({ url: 'https://alpha.net/', index: 2, openerTabId: 2 });
   });
 
   it('opens another site in a new tab behind the current one, not the current site', async () => {

@@ -1,7 +1,7 @@
 ${nutinIf(editing, () => html`<div data-component="todo-editor"></div>`).nutinElse(() => html`
 ${nutinIf(selecting, () => html`
 <a11y-checkbox class="todo-item__select">
-  <input class="todo-item__select-box" type="checkbox" tabindex="0" aria-label="${translate('item_select_label', todo.text)}" data-select ${selected ? raw('checked') : ''} data-event="change:_select:@checked">
+  <input class="todo-item__select-box" type="checkbox" tabindex="0" aria-label="${translate('item_select_label', todo.text)}" data-select ${nutinIf(selected, raw('checked'))} data-event="change:_select:@checked">
 </a11y-checkbox>`)}
 ${nutinIf(reorderable && !selecting, () => html`
 <button class="todo-item__handle" tabindex="0" data-reorder-handle>
@@ -13,17 +13,25 @@ ${nutinIf(items.length > 0, () => html`
 </button>
 <span class="todo-item__title${collapsed ? ' todo-item__title--folded' : ''}" id="todo-${todo.id}-text"><span class="todo-item__name">${todo.text}</span><span class="todo-item__progress">${' · '}${plural('checklist_progress', doneCount, items.length)}</span></span>`).nutinElse(() => html`
 ${nutinIf(!selecting, () => html`<a11y-checkbox class="todo-item__check">
-  <input class="todo-item__checkbox" type="checkbox" tabindex="0" aria-labelledby="todo-${todo.id}-text" ${todo.done ? raw('checked') : ''} data-event="change:_toggle:@checked">
+  <input class="todo-item__checkbox" type="checkbox" tabindex="0" aria-labelledby="todo-${todo.id}-text" ${nutinIf(!!todo.done, raw('checked'))} data-event="change:_toggle:@checked">
 </a11y-checkbox>`)}
 <button class="todo-item__toggle" type="button" tabindex="0" aria-expanded="${collapsed ? 'false' : 'true'}" aria-controls="todo-${todo.id}-text" aria-label="${translate('item_details_label', todo.text)}" data-event="click:_toggleCollapsed" hidden>
   <span class="todo-item__chevron" aria-hidden="true"></span>
 </button>
 <span class="todo-item__text${collapsed ? ' todo-item__text--folded' : ''}" id="todo-${todo.id}-text">${todo.text}</span>`)}
+${nutinIf(due !== null || !selecting, () => html`<div class="todo-item__end">
+${dueBadge(todo.id, due)}
 ${nutinIf(!selecting, () => html`<div class="todo-item__actions">
   ${nutinIf(!todo.done, () => html`<button class="button button--small todo-item__edit" type="button" tabindex="0" aria-describedby="todo-${todo.id}-text" data-event="click:_edit">${translate('button_edit')}</button>`)}
   ${nutinIf(todo.done, () => html`<button class="button button--small todo-item__undone" type="button" tabindex="0" aria-describedby="todo-${todo.id}-text" data-event="click:_markUndone">${translate(items.length > 0 ? 'button_mark_all_undone' : 'button_mark_undone')}</button>`)}
   <button class="button button--small button--danger todo-item__delete" type="button" tabindex="0" aria-describedby="todo-${todo.id}-text" data-event="click:_delete">${translate('button_delete')}</button>
   <span data-component="item-menu"></span>
 </div>`)}
+</div>`)}
+${nutinIf(picking && !todo.done && !selecting, () => html`<div class="todo-item__due-picker" data-component="due-picker"></div>`)}
 ${nutinIf(items.length > 0 && !collapsed, () => html`<ul class="todo-item__checklist" id="todo-${todo.id}-items" data-catalog="checklist" aria-label="${todo.text}"></ul>`)}
 ${nutinIf(!todo.done && !selecting && items.length > 0 && !collapsed, () => html`<div class="todo-item__add-item" data-component="checklist-add"></div>`)}`)}
+
+${nutinIf(due !== null && !editing, () => html`<div class="todo-item__overlays">
+  <a11y-tooltip class="todo-item__due-tooltip" id="todo-${todo.id}-due-tooltip" anchor="todo-${todo.id}-due" placement="top-end">${due?.label}</a11y-tooltip>
+</div>`)}

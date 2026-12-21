@@ -7,7 +7,7 @@
 
 .settings-panel__title {
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: var(--font-title);
   font-weight: 700;
 }
 
@@ -40,16 +40,16 @@
   gap: var(--space-1);
 }
 
-// Like a11y-select's label ("Delete all older than"): the same rule, through its tokens.
+// Like a11y-select's label ("Delete all older than"): the theme values its tokens are set from.
 .settings-panel__label {
-  color: var(--a11y-select-color-text-muted);
-  font-size: var(--a11y-select-label-font-size);
-  font-weight: var(--a11y-select-label-font-weight, 600);
+  color: var(--color-text-muted);
+  font-size: var(--font-small);
+  font-weight: var(--font-label-weight);
 }
 
 .settings-panel__color-text-font-regular {
-  color: var(--a11y-select-color-text);
-  font-size: 1rem;
+  color: var(--color-text);
+  font-size: var(--font-normal);
 }
 
 .settings-panel__section {
@@ -61,7 +61,7 @@
 
 .settings-panel__subtitle {
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: var(--font-normal);
   font-weight: 700;
 }
 
@@ -148,4 +148,10 @@
   .button {
     margin-bottom: var(--space-2);
   }
+}
+
+// A section's part rendered by its own component: its root adds no box, so its content is laid
+// out by the section body as if written there.
+.settings-panel__part {
+  display: contents;
 }

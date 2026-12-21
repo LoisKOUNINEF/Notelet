@@ -7,6 +7,11 @@
   width: 100%;
 }
 
+// "Set due date…": the date picker, in a row of its own above the count and the buttons.
+.selection-bar__due-picker {
+  order: -1;
+}
+
 .selection-bar__count {
   font-size: var(--font-small);
   font-weight: 600;

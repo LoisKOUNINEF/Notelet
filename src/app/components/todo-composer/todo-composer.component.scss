@@ -27,11 +27,7 @@
   gap: var(--space-3);
 }
 
-.todo-composer__checklist {
-  margin-right: auto;
-}
-
 .todo-composer__hint {
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--font-tiny);
 }

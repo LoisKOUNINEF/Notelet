@@ -1,4 +1,5 @@
 import { DownloadDataComponent } from '#root/dist/src/app/components/download-data/download-data.component.js';
+import { StoredItemsSource } from '#root/dist/src/app/lib/ui/stored-items.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
 import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
@@ -8,11 +9,16 @@ import { KEYS, settle, startPanel } from '../../testing/panel.js';
 describe('DownloadDataComponent', () => {
   let panel;
   let component;
+  // What Settings reads once for its sections.
+  let stored;
   let downloads;
 
   const mount = async () => {
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
-    component = new DownloadDataComponent(placeholder);
+    stored?.stop();
+    stored = new StoredItemsSource();
+    stored.start();
+    component = new DownloadDataComponent(placeholder, stored);
     component.render();
     await settle();
   };
@@ -27,6 +33,7 @@ describe('DownloadDataComponent', () => {
 
   afterEach(async () => {
     component.destroy();
+    stored?.stop();
     uninstallFakeDownloads();
     await panel.stop();
   });
@@ -107,10 +114,10 @@ describe('DownloadDataComponent', () => {
 
   it('is disabled while the notes move between storage areas, and leaves no tooltip behind', async () => {
     await mount();
-    component.update({ busy: true });
+    stored.setBlocked(true);
     expect(fileButton().disabled).toBe(true);
     expect(zipButton().disabled).toBe(true);
-    component.update({ busy: false });
+    stored.setBlocked(false);
     expect(fileButton().disabled).toBe(false);
     expect(document.querySelectorAll('a11y-tooltip').length).toBe(2);
     component.destroy();

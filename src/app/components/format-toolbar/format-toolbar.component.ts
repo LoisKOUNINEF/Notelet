@@ -1,7 +1,6 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
   nutinFor,
   translate,
 } from '../../../core/index.js';
@@ -19,6 +18,8 @@ export interface IFormatToolbarConfig {
   field: () => HTMLTextAreaElement | null;
   // The Markdown cheat sheet its "?" button shows and hides (toggleCheatSheet).
   helpId: string;
+  // When Preview starts or ends: the field's owner hides the field meanwhile, or shows it again.
+  onPreviewChange: (on: boolean) => void;
 }
 
 interface IFormatButton {
@@ -38,7 +39,6 @@ interface IFormatToolbarView {
   icons: Record<'heading' | 'preview' | 'help', Nutin.Template>;
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ id, fieldId, helpId, buttons, headings, headingTooltip, icons }: IFormatToolbarView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // Drawn for Notelet, in the Settings icon's style: 24×24, stroked with the text's colour.
@@ -80,8 +80,8 @@ const ACTIONS = new Set<string>([...BUTTONS, ...HEADINGS].map((entry) => entry.a
  *   undoable like typing, and leaves the focus in the field. A mouse press doesn't take the focus
  *   or the selection from the field.
  * - Preview shows the text as it will show once added or saved, in place of the field, until
- *   pressed again: the field is only hidden, its text, undo history and selection kept. The format
- *   buttons are disabled meanwhile.
+ *   pressed again: the field's owner only hides it (onPreviewChange), its text, undo history and
+ *   selection kept. The format buttons are disabled meanwhile.
  * - One Tab stop, arrow keys between the buttons (<a11y-toolbar>). Disabled with its form's
  *   fieldset (the composer, while selecting).
  * The tooltips and the menu are overlays on <body> (see lib/overlays.ts).
@@ -89,10 +89,11 @@ const ACTIONS = new Set<string>([...BUTTONS, ...HEADINGS].map((entry) => entry.a
 export class FormatToolbarComponent extends Component<HTMLElement, IFormatToolbarView> {
   private readonly _id: string;
   private readonly _field: () => HTMLTextAreaElement | null;
+  private readonly _onPreviewChange: (on: boolean) => void;
   private _preview: MarkdownPreviewComponent | null = null;
   private _previewing = false;
 
-  constructor(mountTarget: HTMLElement, { id, fieldId, field, helpId }: IFormatToolbarConfig) {
+  constructor(mountTarget: HTMLElement, { id, fieldId, field, helpId, onPreviewChange }: IFormatToolbarConfig) {
     const prefix = `${id}-format`;
     const text = translate('format_example_text');
     const item = translate('format_example_item');
@@ -117,6 +118,7 @@ export class FormatToolbarComponent extends Component<HTMLElement, IFormatToolba
     });
     this._id = prefix;
     this._field = field;
+    this._onPreviewChange = onPreviewChange;
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
@@ -129,13 +131,14 @@ export class FormatToolbarComponent extends Component<HTMLElement, IFormatToolba
   }
 
   protected override onBeforeRender(): void {
+    // A render makes a new Preview button and preview: the field comes back first.
+    this.endPreview();
     removeOverlays(this.element, '.format-toolbar__overlays');
     super.onBeforeRender();
   }
 
   protected override onAfterRender(): void {
     super.onAfterRender();
-    this._previewing = false;
     // A press on a button keeps the focus, and so the selection, in the field.
     const keepFocus: EventListener = (event) => {
       if ((event.target as Element).closest('.format-toolbar__format')) event.preventDefault();
@@ -161,8 +164,7 @@ export class FormatToolbarComponent extends Component<HTMLElement, IFormatToolba
 
   // Applied to the field's selection, which it keeps while unfocused; the focus goes back to it
   // (a menu item's too: the menu then closes without taking it back).
-  // @ts-ignore : function used in HTML template
-  private _format(action: string): void {
+  protected _format(action: string): void {
     const field = this._field();
     // :disabled, not .disabled: the composer disables its fieldset, not the field itself.
     if (!field || field.matches(':disabled') || this._previewing || !ACTIONS.has(action)) return;
@@ -170,13 +172,11 @@ export class FormatToolbarComponent extends Component<HTMLElement, IFormatToolba
     applyFormat(field, action as FormatAction);
   }
 
-  // @ts-ignore : function used in HTML template
-  private _togglePreview(): void {
+  protected _togglePreview(): void {
     this._setPreview(!this._previewing);
   }
 
-  // @ts-ignore : function used in HTML template
-  private _toggleHelp(): void {
+  protected _toggleHelp(): void {
     const toggle = this.element.querySelector<HTMLElement>('.format-toolbar__help');
     if (toggle) toggleCheatSheet(toggle);
   }
@@ -188,7 +188,7 @@ export class FormatToolbarComponent extends Component<HTMLElement, IFormatToolba
     this._previewing = on;
     if (on) this._preview?.show(tidyEmphasis(field.value), field.offsetHeight);
     else this._preview?.hide();
-    field.hidden = on;
+    this._onPreviewChange(on);
     this.element.querySelector('.format-toolbar__preview')?.setAttribute('aria-pressed', String(on));
     for (const button of this.element.querySelectorAll<HTMLButtonElement>('.format-toolbar__format')) button.disabled = on;
   }

@@ -75,3 +75,8 @@
 .todo-list__open > li {
   border-radius: var(--radius-small);
 }
+
+// A single item has nothing to be moved past: its handle hides (the item itself stays as it is).
+.todo-list__open:not(.todo-list__open--reorderable) .todo-item__handle {
+  display: none;
+}

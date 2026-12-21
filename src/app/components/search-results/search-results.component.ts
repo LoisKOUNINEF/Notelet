@@ -1,52 +1,28 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
   nutinFor,
-  // @ts-ignore : function used in HTML template
   nutinIf,
-  // @ts-ignore : function used in HTML template
   translate,
 } from '../../../core/index.js';
 import type { ITextPart } from '../../lib/search.js';
-
-// One result as shown: its parts, the matches marked.
-export interface ISearchResultView {
-  // Its place in the panel's flat list of shown results (see SearchPanelComponent).
-  index: number;
-  title: ITextPart[];
-  meta: string;
-  excerpt: ITextPart[] | null;
-}
-
-export interface ISearchResultsView {
-  // 'message': a prompt or "No matches." (with "Search wider"); empty with no kind picked (the
-  // field's label asks for one).
-  state: 'message' | 'results';
-  message: string;
-  // The "Search wider" button's label, or null when there's nothing wider.
-  wider: string | null;
-  count: string;
-  groups: { heading: string; results: ISearchResultView[] }[];
-  more: boolean;
-}
+import type { ISearchResultsView } from '../../lib/search-view.js';
 
 export interface ISearchResultsOptions {
   // `background`: Ctrl/⌘+click or a middle click, for a new tab behind this one.
   onOpen: (index: number, background: boolean) => void;
-  onMore: () => void;
-  onWider: () => void;
+  // "Show more" and "Search wider": only shown when the view offers them (`more`, `wider`).
+  onMore?: () => void;
+  onWider?: () => void;
 }
 
 interface ISearchResultsConfig {
   view: ISearchResultsView;
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ view }: ISearchResultsConfig) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // A text's parts, the matches in <mark>: all of it escaped by `html`.
-// @ts-ignore : function used in HTML template
 const marked = (parts: ITextPart[]): Nutin.Template =>
   html`${nutinFor(parts, (part) => (part.match ? html`<mark>${part.text}</mark>` : part.text))}`;
 
@@ -82,18 +58,15 @@ export class SearchResultsComponent extends Component<HTMLElement, ISearchResult
     this.eventListeners.push([this.element, 'auxclick', onAuxClick]);
   }
 
-  // @ts-ignore : function used in HTML template
-  private _open(index: string, event: MouseEvent): void {
+  protected _open(index: string, event: MouseEvent): void {
     this._options.onOpen(Number(index), event.ctrlKey || event.metaKey);
   }
 
-  // @ts-ignore : function used in HTML template
-  private _more(): void {
-    this._options.onMore();
+  protected _more(): void {
+    this._options.onMore?.();
   }
 
-  // @ts-ignore : function used in HTML template
-  private _wider(): void {
-    this._options.onWider();
+  protected _wider(): void {
+    this._options.onWider?.();
   }
 }

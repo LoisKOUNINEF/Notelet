@@ -1,3 +1,4 @@
+@use "text";
 @use "reorder";
 @use "disclosure";
 
@@ -35,11 +36,12 @@ $first-line: 1.75rem;
   &:hover,
   &:focus-within {
     background: var(--color-surface-muted);
-    box-shadow: inset 3px 0 0 var(--color-primary);
+    @include text.edge-mark(var(--color-primary));
   }
 }
 
 // <a11y-checkbox> itself is `display: contents`: its <label> is the row's item.
+// No --a11y-checkbox-min-height yet: an override until there is (tools/a11y-plans/MISSING_TOKENS.md).
 :is(.todo-item__check, .todo-item__select) > .a11y-checkbox {
   min-height: $first-line;
 }
@@ -47,18 +49,14 @@ $first-line: 1.75rem;
 // The checkbox's <label> holds only the box: a click on text opens the editor.
 // No basis of its own: it wraps beside the actions rather than pushing them, or itself, down a row.
 .todo-item__text {
-  flex: 1 1 0;
-  font-size: var(--content-font-size);
+  @include text.first-line-text($first-line);
   min-width: 0;
-  padding-block: calc(($first-line - 1lh) / 2);
   overflow-wrap: anywhere;
 }
 
 // Folded: its first line, cut with an ellipsis.
 .todo-item__text--folded {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include text.one-line;
 }
 
 .todo-item--done .todo-item__text {
@@ -68,10 +66,8 @@ $first-line: 1.75rem;
 
 // A checklist's name, with how much of it is done.
 .todo-item__title {
-  flex: 1 1 0;
-  font-size: var(--content-font-size);
+  @include text.first-line-text($first-line);
   min-width: 0;
-  padding-block: calc(($first-line - 1lh) / 2);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -89,9 +85,7 @@ $first-line: 1.75rem;
 
   .todo-item__name {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @include text.one-line;
   }
 
   .todo-item__progress {
@@ -119,14 +113,29 @@ $first-line: 1.75rem;
   flex-basis: 100%;
 }
 
+// Its due date's icon and its actions: they stay together, on the first line's right or, once
+// the text wraps, on a row of their own under it.
+.todo-item__end {
+  display: flex;
+  align-items: flex-start;
+  margin-left: auto;
+  gap: var(--space-2);
+}
+
 .todo-item__actions {
   display: flex;
-  margin-left: auto;
   gap: var(--space-1);
 }
 
-// Its text wraps: the actions take a row of their own under it, on the right (like a note's).
-.todo-item--wrapped > .todo-item__actions {
+// Holds the due date's tooltip until it moves to <body> (see lib/overlays.ts): no flex item of its
+// own, whose gap would push the actions off the right edge.
+.todo-item__overlays {
+  display: contents;
+}
+
+// Its text wraps: the actions and the due date's icon take a row of their own under it, on the
+// right (like a note's).
+.todo-item--wrapped > .todo-item__end {
   flex-basis: 100%;
   justify-content: flex-end;
 }
@@ -148,4 +157,53 @@ $first-line: 1.75rem;
 
 .todo-item__chevron {
   @include disclosure.chevron;
+}
+
+// Overdue: a mark on its left edge as well as the icon's colour and its "Overdue" pill. Not while
+// the list is selecting (its checkbox shows: the left edge then marks the selected ones), nor while
+// it's being edited or its date picked.
+.todo-item--overdue:not(:has(.todo-item__select, .todo-editor, .due-picker)) {
+  @include text.edge-mark(var(--color-danger));
+}
+
+// Due today: the same mark in the warning colour (tomorrow's only colour their icon).
+.todo-item--due-today:not(:has(.todo-item__select, .todo-editor, .due-picker)) {
+  @include text.edge-mark(var(--color-warning));
+}
+
+// Its due date: a calendar icon coloured by how close the date is (its tooltip says which day).
+.todo-item__due {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: $first-line;
+  border-radius: var(--radius-small);
+  color: var(--color-text-muted);
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 1px;
+  }
+}
+
+.todo-item__due-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.todo-item__due--soon {
+  color: var(--color-warning);
+}
+
+.todo-item__due--overdue {
+  color: var(--color-danger);
+}
+
+.todo-item__overdue {
+  padding: 0 var(--space-1);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-small);
+  line-height: 1.4;
 }

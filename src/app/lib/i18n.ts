@@ -5,6 +5,25 @@ import { applyDocumentLocale as applyCoreDocumentLocale, translate } from '../..
 // translateHtml(), plural() and joinList(). What's left here is Notelet's own part: a11y-elements'
 // strings.
 
+// The panel's language (<html lang>): its dates, times and numbers read in the same language as
+// its text, whatever the browser's.
+export function uiLocale(): string {
+  return document.documentElement.lang || 'en';
+}
+
+/**
+ * One `create(locale)` per locale, built the first time it's asked for: Intl formatters and
+ * segmenters are costly to build, cheap to reuse.
+ */
+export function perLocale<T>(create: (locale: string) => T): (locale: string) => T {
+  const cache = new Map<string, T>();
+  return (locale) => {
+    let found = cache.get(locale);
+    if (found === undefined) cache.set(locale, (found = create(locale)));
+    return found;
+  };
+}
+
 // a11y-elements' own strings the panel shows: the dialog's ×, the toasts' close button, reordering.
 const A11Y_STRINGS: Partial<Record<keyof A11yStrings, Nutin.MessageKey>> = {
   closeDialog: 'a11y_close_dialog',

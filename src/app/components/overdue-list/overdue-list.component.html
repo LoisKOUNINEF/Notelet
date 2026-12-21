@@ -1,0 +1,32 @@
+<div class="overdue-list__header">
+  <h2 class="overdue-list__title" id="overdue-list-title">${title}</h2>
+  ${nutinIf(allMenu, () => html`<span class="overdue-list__all-menu" data-component="all-menu"></span>`)}
+</div>
+${nutinIf(postponingAll, () => html`<div class="overdue-list__postpone-all" data-component="postpone-all"></div>`)}
+${nutinFor(sections, (section) => html`
+${nutinIf(section.heading !== null, () => html`<h3 class="overdue-list__heading" id="overdue-list-${section.when}">${section.heading}</h3>`)}
+<ul class="overdue-list__lines" aria-labelledby="${section.labelledBy}">
+  ${nutinFor(section.lines, (line) => html`
+  <li class="overdue-list__line" data-line="${line.index}">
+    <span class="overdue-list__text">
+      <span class="overdue-list__label" id="${line.labelId}" title="${line.title}">${line.label}</span>
+      <span class="overdue-list__meta">${line.meta}</span>
+    </span>
+    <span data-component="line-menu" data-line="${line.index}"></span>
+    ${nutinIf(postponing === line.index, () => html`<div class="overdue-list__postpone" data-component="postpone"></div>`)}
+  </li>`)}
+</ul>`)}
+<div class="overdue-list__footer">
+  <button class="button button--primary overdue-list__acknowledge" type="button" tabindex="0" data-event="click:_acknowledge">${translate('overdue_acknowledge')}</button>
+  <div class="overdue-list__snooze">
+    <a11y-select class="overdue-list__snooze-field" label="${translate('overdue_snooze_label')}">
+      <select class="overdue-list__snooze-select" name="snooze" tabindex="0" data-event="change:_pickSnooze:@value">
+        ${nutinFor(snoozes, (option) => html`<option value="${option.value}" ${option.value === snooze ? raw('selected') : ''}>${option.label}</option>`)}
+      </select>
+    </a11y-select>
+    <button class="button overdue-list__snooze-button" type="button" tabindex="0" data-event="click:_snooze">${translate('overdue_snooze_button')}</button>
+  </div>
+</div>
+<a11y-checkbox class="overdue-list__opt-out" label="${translate('overdue_opt_out')}">
+  <input class="overdue-list__opt-out-box" type="checkbox" tabindex="0" ${optOut ? raw('checked') : ''} data-event="change:_setOptOut:@checked">
+</a11y-checkbox>

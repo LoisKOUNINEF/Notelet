@@ -1,4 +1,6 @@
-import { applyRequestedFocus, byData, clearRequestedFocus, hasRequestedFocus, renderKeepingFocus, requestFocus } from '#root/dist/src/app/lib/focus.js';
+import { applyRequestedFocus, clearRequestedFocus, hasRequestedFocus, renderKeepingFocus, requestFocus } from '#root/dist/src/app/lib/focus.js';
+import { byData } from '#root/dist/src/app/lib/selectors.js';
+import { flashItem } from '#root/dist/src/app/lib/search-view.js';
 
 describe('requestFocus / applyRequestedFocus', () => {
   let app;
@@ -102,3 +104,24 @@ describe('renderKeepingFocus', () => {
     expect(root.contains(document.activeElement)).toBe(false);
   });
 });
+
+describe('flashItem', () => {
+  afterEach(() => {
+    useRealTimers();
+    document.body.innerHTML = '';
+  });
+
+  it('highlights for 2 s, a new flash restarting the time', () => {
+    useFakeTimers();
+    document.body.innerHTML = '<div class="card"></div>';
+    const card = $('.card');
+    flashItem('.card');
+    advanceTimersByTime(1500);
+    flashItem('.card');
+    advanceTimersByTime(1000);
+    expect(card.classList.contains('item-revealed')).toBe(true);
+    advanceTimersByTime(1000);
+    expect(card.classList.contains('item-revealed')).toBe(false);
+  });
+});
+

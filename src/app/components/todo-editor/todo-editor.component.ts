@@ -1,14 +1,17 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
   nutinIf,
+  raw,
   translate,
 } from '../../../core/index.js';
-import { announce } from 'a11y-elements/core';
-import { formKeys, lineField, outsideClick, requireElement, requireText } from '../../lib/dom.js';
-import { keepDraftsOf, setEditDraft } from '../../lib/drafts.js';
+import { lineField, requireText } from '../../lib/form-fields.js';
+import { requireElement } from '../../lib/dom.js';
+import { EditSession } from '../../lib/ui/edit-session.js';
+import { DueField, dueMin } from '../../lib/due-field.js';
 import { submitShortcut } from '../../lib/platform.js';
+import type { ITodoEdit } from '../../services/scope-store/scope-store.service.js';
+import { isUnchangedEdit, keptItems } from '../../services/scope-store/scope-items.js';
 import { ChecklistFieldsComponent } from '../checklist-fields/checklist-fields.component.js';
 
 // What an edit in progress holds, kept as a draft if the editor goes away unsaved.
@@ -17,6 +20,8 @@ export interface ITodoEditDraft {
   items: IChecklistItem[];
   // Items taken out of the checklist: single to-dos once saved.
   takenOut?: IChecklistItem[];
+  // Its due date ('' for none); absent in drafts kept before due dates.
+  due?: string;
 }
 
 export interface ITodoEditorConfig {
@@ -26,7 +31,7 @@ export interface ITodoEditorConfig {
   // Items left empty are dropped; with none left, it's a single to-do again.
   // The ones taken out become single to-dos. `outside`: from a click outside the editor (see
   // outsideClick), which keeps the focus where it went.
-  onSave: (text: string, items: IChecklistItem[], takenOut: IChecklistItem[], options: { outside: boolean }) => void;
+  onSave: (edit: ITodoEdit, options: { outside: boolean }) => void;
   onCancel: () => void;
 }
 
@@ -36,43 +41,44 @@ interface ITodoEditorView {
   // Has items: the name is a checklist's.
   hasItems: boolean;
   takenOut: IChecklistItem[];
+  due: string;
+  // The earliest date the field takes (see dueMin).
+  dueMin: string;
 }
 
-// @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ text, restored, hasItems, takenOut }: ITodoEditorView) => html`__TEMPLATE_PLACEHOLDER__`;
+const templateFn = ({ text, restored, hasItems, takenOut, due, dueMin }: ITodoEditorView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 /**
- * A to-do in edit mode, single or checklist: its name, and one field per item
- * Adding an item to a single to-do makes it a checklist on save
+ * A to-do in edit mode, single or checklist: its name, and one field per item.
+ * Adding an item to a single to-do makes it a checklist on save.
  * Removing them all makes a checklist single.
  */
 export class TodoEditorComponent extends Component<HTMLElement, ITodoEditorView> {
   private _text: string;
   private _fields: IChecklistItem[];
   private _takenOut: IChecklistItem[];
-  private _onSave: ITodoEditorConfig['onSave'];
-  private _onCancel: ITodoEditorConfig['onCancel'];
+  private _due: string;
+  private readonly _onSave: ITodoEditorConfig['onSave'];
+  private readonly _onCancel: ITodoEditorConfig['onCancel'];
   private readonly _todo: ITodo;
-  private readonly _restored: boolean;
-  private _announced = false;
-  // Saved or cancelled: nothing to keep when the editor goes away.
-  private _closed = false;
-  // Also kept when the panel closes (see keepDraftsOf).
-  private readonly _stopKeeping = keepDraftsOf(() => this.saveDraft());
+  private readonly _session: EditSession;
+  private readonly _dueField = new DueField(this.element, 'todo-editor');
   private _checklist: ChecklistFieldsComponent | null = null;
 
   constructor(mountTarget: HTMLElement, { todo, draft, onSave, onCancel }: ITodoEditorConfig) {
     const text = draft?.text ?? todo.text;
     const fields = draft?.items ?? todo.items ?? [];
     const takenOut = draft?.takenOut ?? [];
+    const due = draft?.due ?? todo.due ?? '';
     super({
       templateFn,
       mountTarget,
       props: { className: 'todo-editor' },
-      config: { text, restored: !!draft, hasItems: fields.length > 0, takenOut },
+      config: { text, restored: !!draft, hasItems: fields.length > 0, takenOut, due, dueMin: dueMin(todo.due) },
     });
+    this._due = due;
     this._todo = todo;
-    this._restored = !!draft;
+    this._session = new EditSession({ kind: 'todo', id: todo.id, restored: !!draft, draft: () => this.draft() });
     this._text = text;
     this._fields = fields;
     this._takenOut = takenOut;
@@ -82,13 +88,12 @@ export class TodoEditorComponent extends Component<HTMLElement, ITodoEditorView>
 
   // The to-do item closes the editor itself (save, cancel): no draft to keep.
   public close(): void {
-    this._closed = true;
-    setEditDraft('todo', this._todo.id, null);
+    this._session.close();
   }
 
   // A save that failed: the edit is still open, and kept if the editor goes away.
   public reopen(): void {
-    this._closed = false;
+    this._session.reopen();
   }
 
   // Focuses the name, caret at the end.
@@ -99,34 +104,28 @@ export class TodoEditorComponent extends Component<HTMLElement, ITodoEditorView>
   }
 
   protected override onBeforeDestroy(): void {
-    this._stopKeeping();
-    this.saveDraft();
+    this._session.end();
     super.onBeforeDestroy();
   }
 
-  // The edit as a draft, unless closed (saved or cancelled), unchanged, or not rendered yet.
-  private saveDraft(): void {
-    if (this._closed || !this.element.querySelector('.todo-editor__input')) return;
+  // What's typed, as a draft (see EditSession): null while unchanged, undefined before it's rendered.
+  private draft(): ITodoEditDraft | null | undefined {
+    if (!this.element.querySelector('.todo-editor__input')) return undefined;
     this.collect();
-    const unchanged = this._text === this._todo.text && sameFields(this._fields, this._todo.items ?? []) && this._takenOut.length === 0;
-    setEditDraft('todo', this._todo.id, unchanged ? null : { text: this._text, items: this._fields, takenOut: this._takenOut });
+    const edit = { text: this._text, items: this._fields, takenOut: this._takenOut, due: this._due };
+    // The fields hold no checks to compare.
+    if (isUnchangedEdit(this._todo, edit, { done: false })) return null;
+    return { text: this._text, items: this._fields, takenOut: this._takenOut, ...(this._due ? { due: this._due } : {}) };
   }
 
   protected override onAfterRender(): void {
     super.onAfterRender();
     requireText(this.input);
-    // Enter in the name saves, as in a one-line field. Ctrl/Cmd+Enter saves and Escape cancels
-    // from anywhere in the editor, buttons included.
+    // Enter in the name saves, as in a one-line field. A click outside saves (closes it if unchanged).
     this.eventListeners.push(
       ...lineField(this.input),
-      ...formKeys(requireElement<HTMLFormElement>(this.element, 'form'), { onEscape: () => this._cancel() }),
-      // A click elsewhere in the panel saves too (closes it if unchanged).
-      ...outsideClick(this.element, () => this.submit(true)),
+      ...this._session.listen(this.element, { onEscape: () => this._cancel(), onOutside: () => this.submit(true) }),
     );
-    if (this._restored && !this._announced) {
-      this._announced = true;
-      announce(translate('editor_restored'));
-    }
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
@@ -162,14 +161,12 @@ export class TodoEditorComponent extends Component<HTMLElement, ITodoEditorView>
     return this._checklist;
   }
 
-  // @ts-ignore : function used in HTML template
-  private _addField(): void {
+  protected _addField(): void {
     this.checklist.add();
   }
 
-  // @ts-ignore : function used in HTML template
   // "Put back": a taken-out item returns to the end of the fields.
-  private _putBack(id: string): void {
+  protected _putBack(id: string): void {
     const item = this._takenOut.find((taken) => taken.id === id);
     if (!item) return;
     this._takenOut = this._takenOut.filter((taken) => taken.id !== id);
@@ -177,22 +174,29 @@ export class TodoEditorComponent extends Component<HTMLElement, ITodoEditorView>
     this.checklist.add(item);
   }
 
-  // @ts-ignore : function used in HTML template
-  private _save(): void {
+  protected _revealDue(): void {
+    this._dueField.reveal(this._todo.due);
+  }
+
+  protected _removeDue(): void {
+    this._dueField.remove();
+  }
+
+  protected _save(): void {
     this.submit(false);
   }
 
   // A blank name is left as it is: the form says why on submit, and an outside click does nothing.
   private submit(outside: boolean): void {
-    if (this._closed) return;
+    if (this._session.closed) return;
     this.collect();
     const text = this._text.trim();
-    if (!text) return;
-    const kept = (items: IChecklistItem[]) => items.map((f) => ({ ...f, text: f.text.trim() })).filter((f) => f.text);
-    this._onSave(text, kept(this._fields), kept(this._takenOut), { outside });
+    // Like a blank name: a past date typed in is refused, the field saying why on submit.
+    if (!text || !this._dueField.valid) return;
+    this._onSave({ text, items: keptItems(this._fields), takenOut: keptItems(this._takenOut), due: this._due }, { outside });
   }
 
-  private _cancel(): void {
+  protected _cancel(): void {
     this._onCancel();
   }
 
@@ -200,17 +204,13 @@ export class TodoEditorComponent extends Component<HTMLElement, ITodoEditorView>
   private collect(): void {
     this._text = this.input.value;
     this._fields = this.checklist.values();
+    this._due = this._dueField.value;
   }
 
-  // Re-renders, with what's been typed in the name.
-  // Items' fields are kept
+  // Re-renders, with what's been typed in the name. The items' fields are kept.
   private refresh(): void {
     this.collect();
-    this.config = { ...this.config, text: this._text, hasItems: this._fields.length > 0, takenOut: this._takenOut };
+    this.config = { ...this.config, text: this._text, hasItems: this._fields.length > 0, takenOut: this._takenOut, due: this._due, dueMin: dueMin(this._todo.due) };
     this.render();
   }
-}
-
-function sameFields(a: IChecklistItem[], b: IChecklistItem[]): boolean {
-  return a.length === b.length && a.every((item, i) => item.id === b[i]?.id && item.text === b[i]?.text);
 }

@@ -52,7 +52,7 @@ describe('SitePageRowComponent', () => {
 
     const moved = await content();
     expect(moved.site.notes.map((n) => n.text).sort()).toEqual(['Blog note 1', 'Blog note 2', 'Site note']);
-    expect((await scopeStoreService.listSitePages(KEYS.site)).find((p) => p.key === BLOG)).toEqual({ key: BLOG, label: '/blog', notes: 0, todos: 1, openTodos: 1 });
+    expect((await scopeStoreService.listSitePages(KEYS.site)).find((p) => p.key === BLOG)).toEqual({ key: BLOG, label: '/blog', notes: 0, todos: 1, openTodos: 1, overdueTodos: 0 });
     expect(labels()).toEqual(['/docs']);
     // The next row takes the moved one's place, and the focus.
     expect(document.activeElement).toBe(row(KEYS.page).querySelector('.site-page-row__delete'));
@@ -90,6 +90,11 @@ describe('SitePageRowComponent', () => {
     await settle();
     expect(labels()).toEqual(['/blog']);
     expect(document.activeElement).toBe(row(BLOG).querySelector('.site-page-row__delete'));
+  });
+
+  it('puts Delete before last and "⋯" last, as on every row', async () => {
+    await open();
+    expect([...row(KEYS.page).querySelectorAll('.site-page-row__actions button')].map((b) => b.textContent)).toEqual(['Delete', '⋯']);
   });
 
   it('opens another page in a new tab behind the current one, the panel staying on its page', async () => {

@@ -1,5 +1,4 @@
 import { Component, html, translate } from '../../../core/index.js';
-// @ts-ignore : function used in HTML template
 
 const templateFn = () => html`__TEMPLATE_PLACEHOLDER__`;
 

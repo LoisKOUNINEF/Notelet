@@ -1,4 +1,5 @@
-import { isPlainEnter, type ListenerEntry } from './dom.js';
+import { isPlainEnter } from './form-keys.js';
+import { type ListenerEntry } from './dom.js';
 import { continueList, setHeading, spaceAfterEmphasis, toggleInline, toggleList, type HeadingLevel, type IEditState } from './markdown-edit.js';
 import { isMac, modifierShortcut } from './platform.js';
 import { applyEdit } from './textarea-edit.js';
@@ -34,7 +35,7 @@ export function formatShortcut(action: FormatAction): string {
 
 // Applies a formatting action to the field's text and selection, undoable like typing (see applyEdit).
 export function applyFormat(field: HTMLTextAreaElement, action: FormatAction): void {
-  applyEdit(field, EDITS[action]({ value: field.value, start: field.selectionStart, end: field.selectionEnd }));
+  applyEdit(field, EDITS[action](editState(field)));
 }
 
 /**
@@ -50,7 +51,7 @@ export function formatKeys(field: HTMLTextAreaElement): ListenerEntry[] {
     const { code, shiftKey, altKey, ctrlKey, metaKey, isComposing } = keyboard;
     if (event.defaultPrevented || isComposing || field.matches(':disabled') || field.readOnly) return;
     if (isPlainEnter(keyboard)) {
-      const next = continueList({ value: field.value, start: field.selectionStart, end: field.selectionEnd });
+      const next = continueList(editState(field));
       if (!next) return;
       event.preventDefault();
       applyEdit(field, next);
@@ -68,7 +69,7 @@ export function formatKeys(field: HTMLTextAreaElement): ListenerEntry[] {
   const onBeforeInput = (event: Event): void => {
     const { inputType, data, isComposing } = event as InputEvent;
     if (event.defaultPrevented || isComposing || inputType !== 'insertText' || !data) return;
-    const next = spaceAfterEmphasis({ value: field.value, start: field.selectionStart, end: field.selectionEnd }, data);
+    const next = spaceAfterEmphasis(editState(field), data);
     if (!next) return;
     event.preventDefault();
     applyEdit(field, next);
@@ -76,4 +77,9 @@ export function formatKeys(field: HTMLTextAreaElement): ListenerEntry[] {
   field.addEventListener('keydown', onKeydown);
   field.addEventListener('beforeinput', onBeforeInput);
   return [[field, 'keydown', onKeydown], [field, 'beforeinput', onBeforeInput]];
+}
+
+// The field's text and selection, as the Markdown edits take them.
+function editState(field: HTMLTextAreaElement): IEditState {
+  return { value: field.value, start: field.selectionStart, end: field.selectionEnd };
 }

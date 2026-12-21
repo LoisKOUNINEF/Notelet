@@ -1,5 +1,47 @@
 # Changelog
 
+## 1.3.0
+
+### Features
+
+- Due dates for to-dos and checklists.
+  - "Add due date" shows a date field; "Remove" takes the date away. "Set due date…" or "Change due date…" in the "⋯" menu opens the date right under the to-do, the browser's calendar shown, with "Set", "Remove date" and Undo.
+  - In Select mode, "Set due date…" in the "⋯" menu gives every selected open to-do a date, with Undo; done ones keep theirs.
+  - A calendar icon after the to-do shows the date when hovered or focused: gray for later, yellow for today or tomorrow (today also with a yellow mark on the left edge), red with an "Overdue" label and a mark on the left edge once the date has passed. It turns overdue at midnight.
+  - The To-dos tab reads out how many are overdue ("To-dos, 3 open, 1 overdue"), and "Pages on this site" and "Manage by site" show it ("4 to-dos · 1 overdue").
+  - Reopening an overdue to-do asks whether to give it a new due date.
+  - Moving a dated to-do into a checklist gives the checklist that date when it has none or a later one, said in the toast. Undo puts the old date back. Items taken out of a checklist keep its date.
+  - Calendar: a calendar button next to Search shows the month, days with open to-dos due marked (red once past, yellow for today). Picking a day lists its to-dos by page and site.
+  - Search: "Due" lists open to-dos that are overdue, due soon (today or tomorrow), or have a date, earliest first, even with nothing typed.
+  - When Notelet opens with overdue to-dos, a reminder lists them by page and site, most overdue first. "Acknowledge" stops listing them until their date changes, "Remind me later" waits 1 to 4 hours or until tomorrow at 9:00, and each line's "⋯" menu opens its page, postpones its to-dos to a new date, marks them all as done or deletes them (with Undo). Settings → Reminders (or "Don't show this again") turns it off.
+  - The reminder also lists the to-dos due today, under their own heading when there are overdue ones too ("Include to-dos due today" in Settings → Reminders, on by default). Acknowledged, they aren't listed again until they're overdue.
+  - Notelet's toolbar button shows how many to-dos the reminder lists (overdue, plus due today when included), red when one is overdue, yellow otherwise; its tooltip says which. It goes away while Settings → Reminders is off.
+  - Notelet now asks for the "alarms" permission, which shows no warning, for that midnight update.
+  - Explained in Settings → Help ("Due dates").
+  - Copy and download leave the date out.
+
+### Changes
+
+- The "⋯" button always comes last and Delete just before it, in site rows and Select mode too.
+- Pages and sites opened from Notelet open in a new tab next to the current one, so the page you were on stays one tab away.
+
+### Fixes
+
+- A new note or to-do field left empty is no longer outlined in red, after typing or after adding one; "Add" on an empty field still flags it, until the field is left or edited.
+- When writing a to-do, "Checklist" sits on the right with the other buttons instead of alone on the left.
+- Short labels in messages no longer cut an emoji in half, and keep a word ending right at the limit.
+- Text being typed is saved again on the next save when saving it failed, instead of being lost on reopening.
+- Revealing the same search result twice in a row keeps its highlight for the full two seconds.
+- The formatting buttons work again on lines after a "```" typed inside a list item.
+- "Move to this page" on the "This site" tab moves to the current page, no longer to the page the tab showed first, after going to another page of the same site with the panel open.
+- Tables in copied and .txt notes stay lined up when cells hold emoji or Chinese, Japanese or Korean text.
+- A list mixing `-`, `*` and `+` bullets downloads as one list in .md files, not several.
+- After deleting or moving a to-do or a note, the focus goes to the next one instead of skipping one.
+- The "Done" group opened or closed in another window during a drag follows once the drag ends.
+- A note or to-do being edited keeps its focus when the list goes down to one item, or back up.
+- Deleting everything on a site now reports what was actually deleted, including items added in another window.
+- Settings keep open help questions and the focus when another window changes where notes are kept.
+
 ## 1.2.0
 
 ### Features

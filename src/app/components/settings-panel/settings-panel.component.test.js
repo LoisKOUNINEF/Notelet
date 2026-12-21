@@ -52,7 +52,7 @@ describe('SettingsPanelComponent', () => {
 
   it('folds every section behind its name, all but "Support Notelet"', () => {
     const titles = $$('.settings-panel__subtitle-text').map((title) => title.textContent);
-    expect(titles.length).toBe(8);
+    expect(titles.length).toBe(9);
     titles.filter((title) => title !== 'Support Notelet').forEach((title) => {
       const button = toggle(title);
       expect(button.closest('h3')).toBeTruthy();
@@ -177,6 +177,27 @@ describe('SettingsPanelComponent', () => {
   it('follows a change made in another window', async () => {
     await panel.fake.storage.local.set({ 'settings:storageArea': 'sync' });
     expect(radio('sync').checked).toBe(true);
+  });
+
+  it('keeps an open help question and the focus when another window switches storage', async () => {
+    toggle('Help').click();
+    const question = section('Help').querySelector('details');
+    question.open = true;
+    toggle('Help').focus();
+    await panel.fake.storage.local.set({ 'settings:storageArea': 'sync' });
+    await settle();
+    expect(radio('sync').checked).toBe(true);
+    expect(section('Help').querySelector('details')).toBe(question);
+    expect(question.open).toBe(true);
+    expect(document.activeElement).toBe(toggle('Help'));
+  });
+
+  it('reads the storage area once per change for the sections that count notes', async () => {
+    const listEverything = spyOn(scopeStoreService, 'listEverything');
+    await scopeStoreService.addNote('page', KEYS.page, 'A');
+    await settle();
+    expect(listEverything.callCount).toBe(1);
+    listEverything.restore();
   });
 
   it('folds the panel side and the keyboard shortcut under "Panel options", like the help questions', () => {
@@ -421,6 +442,27 @@ describe('SettingsPanelComponent', () => {
     expect(panel.fake.storage.local.data.get('settings:theme')).toBe('dark');
     expect(document.activeElement).toBe(themeRadio('dark'));
     expect(panel.toasts).toEqual([]);
+  });
+
+  it('reminders: two switches, "due today" off while the reminder is, both following other windows', async () => {
+    const reminders = $('.settings-panel__reminders');
+    const today = $('.settings-panel__reminders-today');
+    expect([reminders.checked, today.checked, today.disabled]).toEqual([true, true, false]);
+
+    today.checked = false;
+    today.dispatchEvent(new window.Event('change', { bubbles: true }));
+    await settle();
+    expect(settingsService.remindTodayEnabled).toBe(false);
+
+    reminders.checked = false;
+    reminders.dispatchEvent(new window.Event('change', { bubbles: true }));
+    await settle();
+    expect(settingsService.remindersEnabled).toBe(false);
+    expect($('.settings-panel__reminders-today').disabled).toBe(true);
+
+    await panel.fake.storage.local.set({ 'settings:remindersEnabled': true, 'settings:remindTodayEnabled': true });
+    await settle();
+    expect([$('.settings-panel__reminders').checked, $('.settings-panel__reminders-today').checked, $('.settings-panel__reminders-today').disabled]).toEqual([true, true, false]);
   });
 
   it('appearance: follows a theme picked in another window', async () => {

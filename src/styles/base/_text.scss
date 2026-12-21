@@ -1,0 +1,21 @@
+// Shared text shapes. No CSS here: each component's file that @uses this emits only what it includes.
+
+// Folded to one line, cut with an ellipsis.
+@mixin one-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// A row's text beside controls `$first-line` tall (a to-do's, a checklist item's): its first line
+// centered on theirs, the rest wrapping below.
+@mixin first-line-text($first-line) {
+  flex: 1 1 0;
+  font-size: var(--content-font-size);
+  padding-block: calc(($first-line - 1lh) / 2);
+}
+
+// A mark along a row's start edge: selected, overdue, due today.
+@mixin edge-mark($color) {
+  box-shadow: inset 3px 0 0 $color;
+}

@@ -1,0 +1,16 @@
+<table class="month-grid__table" role="grid" aria-labelledby="${labelledBy}">
+  <thead>
+    <tr>
+      ${nutinFor(weekdays, (weekday) => html`<th class="month-grid__weekday" scope="col" abbr="${weekday.long}">${weekday.short}</th>`)}
+    </tr>
+  </thead>
+  <tbody>
+    ${nutinFor(weeks, (week) => html`<tr>
+      ${nutinFor(week, (day) => nutinIf(day !== null, () => html`<td class="${day?.className}" data-date="${day?.date}" tabindex="${day?.selected ? '0' : '-1'}" aria-selected="${day?.selected ? 'true' : 'false'}" aria-current="${day?.today ? 'date' : 'false'}" data-event="click:_pick:@dataset:date">
+        <span class="month-grid__number" aria-hidden="true">${day?.number}</span>
+        <span class="month-grid__dot" aria-hidden="true"></span>
+        <span class="a11y-visually-hidden">${day?.label}</span>
+      </td>`).nutinElse(html`<td class="month-grid__blank"></td>`))}
+    </tr>`)}
+  </tbody>
+</table>

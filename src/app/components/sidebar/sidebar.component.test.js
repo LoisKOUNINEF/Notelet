@@ -1,4 +1,4 @@
-import { initDrafts, saveAllDrafts } from '#root/dist/src/app/lib/drafts.js';
+import { draftsService } from '#root/dist/src/app/services/drafts/drafts.service.js';
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { busListenerCounts, deferred, KEYS, keydown, settle, startPanel, typeInto } from '../../testing/panel.js';
@@ -15,6 +15,15 @@ describe('SidebarComponent', () => {
   const texts = (selector) => $$(selector).map((el) => el.textContent.trim());
   const tab = (scope) => $(`#scope-tab-${scope}`);
   const kindTab = (kind) => $(`#kind-tab-${kind}`);
+  // Another page of the active tab's site, its stored items, and going there from "This site".
+  const OTHER = 'https://example.com/other';
+  const otherPageItems = async (kind) => (await scopeStoreService.load({ ...KEYS, page: OTHER })).page[kind].map((item) => item.text);
+  const toOtherPage = async () => {
+    tab('site').click();
+    await settle();
+    panel.fake.navigate(OTHER);
+    await settle();
+  };
 
   beforeEach(async () => {
     panel = await startPanel();
@@ -95,6 +104,13 @@ describe('SidebarComponent', () => {
     tab('site').click();
     expect(kindTab('todos').querySelector('.a11y-visually-hidden').textContent).toBe(', 1 open');
     expect(kindTab('notes').querySelector('.a11y-visually-hidden').textContent).toBe(', none');
+  });
+
+  it('says how many open to-dos are overdue on the To-dos tab', async () => {
+    await scopeStoreService.addTodo('page', KEYS.page, 'Late', [], '2000-01-01');
+    await scopeStoreService.addTodo('page', KEYS.page, 'Later', [], '2999-01-01');
+    await mount();
+    expect(kindTab('todos').querySelector('.a11y-visually-hidden').textContent).toBe(', 2 open, 1 overdue');
   });
 
   it('moves between the kind tabs with the arrow keys, keeping focus on the selected one', async () => {
@@ -283,18 +299,33 @@ describe('SidebarComponent', () => {
     $('[data-url="https://example.com/blog"]').click();
     await settle();
 
-    expect(panel.fake.tabs.updated).toEqual([{ tabId: 1, url: 'https://example.com/blog' }]);
+    expect(panel.fake.tabs.created).toEqual([{ url: 'https://example.com/blog', index: 1, openerTabId: 1 }]);
     expect(tab('site').getAttribute('aria-selected')).toBe('true');
     // Still open, now with the other page as the current one.
     expect($('.site-pages__toggle').getAttribute('aria-expanded')).toBe('true');
     expect($('.site-page-row__page--current .site-page-row__label').textContent).toBe('/blog');
   });
 
+  it('shows the overdue reminder when it opens, focused, over the lists', async () => {
+    const late = new Date();
+    late.setDate(late.getDate() - 2);
+    const due = `${late.getFullYear()}-${String(late.getMonth() + 1).padStart(2, '0')}-${String(late.getDate()).padStart(2, '0')}`;
+    await scopeStoreService.addTodo('page', KEYS.page, 'Late', [], due);
+    await mount();
+    expect($('#overdue-dialog').open).toBe(true);
+    expect($('.overdue-list__title').textContent).toBe('You have 1 overdue to-do');
+    expect(document.activeElement).toBe($('.overdue-list__acknowledge'));
+    expect(kindTab('todos').textContent).toContain('1');
+  });
+
   it('only lists the site\'s pages (a read of all storage) on the site tab', async () => {
     await scopeStoreService.addNote('page', 'https://example.com/blog', 'Another page');
     const get = spyOn(panel.fake.storage.local, 'get');
-    const wholeReads = () => get.calls.filter(([keys]) => keys === null).length;
     await mount();
+    // The overdue reminder's one read when the panel opens (see OverdueDialogComponent).
+    const atMount = get.calls.filter(([keys]) => keys === null).length;
+    expect(atMount).toBe(1);
+    const wholeReads = () => get.calls.filter(([keys]) => keys === null).length - atMount;
     await scopeStoreService.addNote('page', KEYS.page, 'Changes on the page tab');
     await settle();
     expect(wholeReads()).toBe(0);
@@ -429,6 +460,47 @@ describe('SidebarComponent', () => {
     expect(texts('.note-item__text')).toEqual(['Other page']);
   });
 
+  // The site's lists are kept across its pages (see above): what they move goes to the new page.
+  it('moves a site note to the page navigated to since, not the previous one', async () => {
+    const note = await scopeStoreService.addNote('site', KEYS.site, 'Site-wide');
+    await mount();
+    await toOtherPage();
+
+    document.getElementById(`note-${note.id}-menu`).querySelector('[data-action="move"]').click();
+    await settle();
+
+    expect(await otherPageItems('notes')).toEqual(['Site-wide']);
+    expect((await scopeStoreService.load(KEYS)).page.notes).toEqual([]);
+  });
+
+  it('moves a site to-do to the page navigated to since, not the previous one', async () => {
+    const todo = await scopeStoreService.addTodo('site', KEYS.site, 'Site-wide');
+    await mount();
+    kindTab('todos').click();
+    await settle();
+    await toOtherPage();
+
+    document.getElementById(`todo-${todo.id}-menu`).querySelector('[data-action="move"]').click();
+    await settle();
+
+    expect(await otherPageItems('todos')).toEqual(['Site-wide']);
+    expect((await scopeStoreService.load(KEYS)).page.todos).toEqual([]);
+  });
+
+  it('moves the selected site notes to the page navigated to since, not the previous one', async () => {
+    const note = await scopeStoreService.addNote('site', KEYS.site, 'Site-wide');
+    await mount();
+    await toOtherPage();
+
+    $('.note-list__select').click();
+    $(`[data-note-id="${note.id}"] .note-item__select-box`).click();
+    document.getElementById('selection-menu').querySelector('[data-action="move"]').click();
+    await settle();
+
+    expect(await otherPageItems('notes')).toEqual(['Site-wide']);
+    expect((await scopeStoreService.load(KEYS)).page.notes).toEqual([]);
+  });
+
   it('reloads the site\'s lists when navigating to another site', async () => {
     await scopeStoreService.addNote('site', KEYS.site, 'Site-wide');
     await scopeStoreService.addNote('site', 'example.org', 'Other site');
@@ -473,6 +545,42 @@ describe('SidebarComponent', () => {
     expect(tooltips().map((tooltip) => tooltip.textContent)).toEqual(['Settings']);
     expect($('[role="tablist"]')).toBeTruthy();
     expect(document.activeElement).toBe(toggle());
+  });
+
+  it('opens and closes the calendar, focus on today, and opens a to-do of another page from it', async () => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    await scopeStoreService.addTodo('page', 'https://example.com/blog', 'Elsewhere', [], today);
+    await mount();
+    // The reminder lists it: out of the way first.
+    $('.overdue-list__acknowledge')?.click();
+    await settle();
+    const toggle = () => $('.sidebar__calendar-toggle');
+    expect(toggle().getAttribute('aria-label')).toBe('Calendar');
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+
+    toggle().click();
+    await settle();
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    expect(toggle().getAttribute('aria-label')).toBe('Back to notes');
+    expect($('#sidebar-calendar .calendar-panel')).toBeTruthy();
+    expect($('[role="tablist"]')).toBeFalsy();
+    expect(document.activeElement).toBe($(`.month-grid__day[data-date="${today}"]`));
+    expect(texts('.search-results__title')).toEqual(['Elsewhere']);
+
+    toggle().click();
+    expect($('.calendar-panel')).toBeFalsy();
+    expect(document.activeElement).toBe(toggle());
+
+    toggle().click();
+    await settle();
+    $('.search-results__result').click();
+    await settle();
+    expect(panel.fake.tabs.created).toEqual([{ url: 'https://example.com/blog', index: 1, openerTabId: 1 }]);
+    expect($('.calendar-panel')).toBeFalsy();
+    // Once the tab is on that page, the to-do is shown, as for a search result.
+    expect(kindTab('todos').getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement.closest('.todo-item').textContent).toContain('Elsewhere');
   });
 
   it('opens "Manage by site" from the settings, and goes back, moving focus with it', async () => {
@@ -599,14 +707,14 @@ describe('SidebarComponent', () => {
 
   it('keeps a note edit and a to-do being written when the panel closes, for the next panel', async () => {
     const note = await scopeStoreService.addNote('page', KEYS.page, 'Original');
-    await initDrafts();
+    await draftsService.init();
     await mount();
     $(`[data-note-id="${note.id}"] .note-item__edit`).click();
     $('.note-editor__input').value = 'Half-edited';
     typeInto($('.note-composer__input'), 'A new one');
 
     // Closing the panel destroys nothing: the editors hand their drafts over as it hides.
-    await saveAllDrafts();
+    await draftsService.saveAll();
     expect(JSON.parse(panel.fake.storage.session.data.get(`draft:edit:note:${note.id}`)).text).toBe('Half-edited');
     expect(panel.fake.storage.session.data.get(`draft:note:page:${KEYS.page}`)).toBe('A new one');
   });

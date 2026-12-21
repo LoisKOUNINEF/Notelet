@@ -1,31 +1,37 @@
 import { html, nutinFor, translate } from '../../core/index.js';
-import { renderInline, renderMarkdown } from './markdown.js';
+import { renderInline, renderMarkdown } from './markdown-render.js';
 
-// One row of the cheat sheet: what to type, and how it shows (rendered by the notes' own renderer,
-// so the two can't disagree). A heading shows as styled text: a real one would join the panel's
-// headings.
-function rows(): { syntax: string; result: Nutin.Template }[] {
-  const examples: [string, boolean][] = [
-    [`**${translate('markdown_example_bold')}**`, false],
-    [`*${translate('markdown_example_italic')}*`, false],
-    [`\`${translate('markdown_example_code')}\``, false],
-    [`[${translate('markdown_example_link')}](https://example.com)`, false],
-    [`# ${translate('markdown_example_heading')}`, true],
-    [`- ${translate('markdown_example_bullet')}`, false],
-    [`1. ${translate('markdown_example_numbered')}`, false],
-    [`> ${translate('markdown_example_quote')}`, false],
-    ['---', false],
-    [`\\*${translate('markdown_example_escaped')}\\*`, false],
+// One example of the cheat sheet: what to type, and for a heading, its text alone.
+interface IExample {
+  syntax: string;
+  heading?: string;
+}
+
+function examples(): IExample[] {
+  const heading = translate('markdown_example_heading');
+  return [
+    { syntax: `**${translate('markdown_example_bold')}**` },
+    { syntax: `*${translate('markdown_example_italic')}*` },
+    { syntax: `\`${translate('markdown_example_code')}\`` },
+    { syntax: `[${translate('markdown_example_link')}](https://example.com)` },
+    { syntax: `# ${heading}`, heading },
+    { syntax: `- ${translate('markdown_example_bullet')}` },
+    { syntax: `1. ${translate('markdown_example_numbered')}` },
+    { syntax: `> ${translate('markdown_example_quote')}` },
+    { syntax: '---' },
+    { syntax: `\\*${translate('markdown_example_escaped')}\\*` },
   ];
-  return examples.map(([syntax, heading]) => ({
-    syntax,
-    result: heading ? html`<span class="markdown-help__heading">${renderInline(syntax.slice(2))}</span>` : renderMarkdown(syntax),
-  }));
+}
+
+// How an example shows, rendered by the notes' own renderer, so the two can't disagree. A heading
+// shows as styled text: a real one would join the panel's headings.
+function resultOf({ syntax, heading }: IExample): Nutin.Template {
+  return heading === undefined ? renderMarkdown(syntax) : html`<span class="markdown-help__heading">${renderInline(heading)}</span>`;
 }
 
 // The Markdown notes understand, as what to type beside how it shows.
 export function markdownCheatSheet(): Nutin.Template {
-  return html`<dl class="markdown-help">${nutinFor(rows(), (row) => html`<div class="markdown-help__row"><dt><code>${row.syntax}</code></dt><dd class="markdown">${row.result}</dd></div>`)}</dl>`;
+  return html`<dl class="markdown-help">${nutinFor(examples(), (example) => html`<div class="markdown-help__row"><dt><code>${example.syntax}</code></dt><dd class="markdown">${resultOf(example)}</dd></div>`)}</dl>`;
 }
 
 /**

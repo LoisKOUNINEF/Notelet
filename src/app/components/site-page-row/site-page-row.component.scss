@@ -1,3 +1,4 @@
+@use "text";
 @use "disclosure";
 
 // One page in "Pages on this site": its arrow (for a long path), the page (a button opening it),
@@ -56,9 +57,7 @@ button.site-page-row__page {
 
 // Folded: its first line, cut with an ellipsis.
 .site-page-row__label--folded {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include text.one-line;
 }
 
 // After the active tab's page, as "(current)" after its site in "Manage by site".
@@ -84,7 +83,7 @@ button.site-page-row__page {
 .site-page-row__counts {
   flex-shrink: 0;
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--font-tiny);
   font-weight: normal;
 }
 

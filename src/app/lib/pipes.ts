@@ -1,4 +1,5 @@
 import { AppPipeRegistry } from '../../core/index.js';
+import { perLocale, uiLocale } from './i18n.js';
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', 365 * 24 * 3600],
@@ -9,13 +10,8 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['minute', 60],
 ];
 
-// One formatter per locale, for every time shown and each minute's refresh.
-const relativeFormats = new Map<string, Intl.RelativeTimeFormat>();
-
-// The panel's language: its times read in the same language as its text, whatever the browser's.
-export function uiLocale(): string {
-  return document.documentElement.lang || 'en';
-}
+// For every time shown and each minute's refresh.
+const relativeFormat = perLocale((locale) => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }));
 
 /**
  * "just now", "5 minutes ago", "yesterday"... for a timestamp (epoch ms, as a number or the
@@ -26,11 +22,7 @@ export function formatTimeAgo(value: string | number, now: number = Date.now(), 
   if (Number.isNaN(time)) return String(value);
 
   const seconds = Math.round((time - now) / 1000);
-  let format = relativeFormats.get(locale);
-  if (!format) {
-    format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
-    relativeFormats.set(locale, format);
-  }
+  const format = relativeFormat(locale);
 
   for (const [unit, size] of UNITS) {
     if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
@@ -43,7 +35,7 @@ export function formatDateTime(time: Timestamp): string {
   return new Date(time).toLocaleString(uiLocale());
 }
 
-// App pipes, next to Nutin's built-in ones (registerPipes()).
+// The app's pipes: the only ones registered (none of Nutin's built-in ones is used).
 export function registerAppPipes(): void {
   AppPipeRegistry.register('timeAgo', (value: string) => formatTimeAgo(value));
 }

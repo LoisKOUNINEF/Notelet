@@ -1,3 +1,4 @@
+@use "text";
 @use "reorder";
 @use "disclosure";
 
@@ -43,7 +44,7 @@
   flex: 1;
   min-width: 0;
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: var(--font-tiny);
 }
 
 .note-item__actions {
@@ -65,9 +66,7 @@
 
 // Its name cut to one line with an ellipsis (its own arrow), as a folded checklist's name.
 .note-item__name--folded {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include text.one-line;
 }
 
 // A named note's text, its arrow included: set in a little under the name.
@@ -134,9 +133,7 @@
 }
 
 .note-item__summary {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include text.one-line;
 }
 
 .note-item__summary--more::after {

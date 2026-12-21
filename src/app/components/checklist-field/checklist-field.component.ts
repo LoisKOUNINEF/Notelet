@@ -1,13 +1,12 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
   nutinIf,
-  // @ts-ignore : function used in HTML template
   translate,
 } from '../../../core/index.js';
-import { isPlainEnter, lineField, requireElement } from '../../lib/dom.js';
-
+import { isPlainEnter } from '../../lib/form-keys.js';
+import { lineField } from '../../lib/form-fields.js';
+import { requireElement } from '../../lib/dom.js';
 
 // What the field list passes to each field (see createCatalogComponents).
 export interface IChecklistFieldOptions {
@@ -24,14 +23,13 @@ interface IChecklistFieldView {
   canTakeOut: boolean;
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ item, number, canTakeOut }: IChecklistFieldView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 // One item of a checklist being written or edited: its text, a way to remove it, and (in the
 // to-do editor) to take it out of the checklist.
 export class ChecklistFieldComponent extends Component<HTMLElement, IChecklistFieldView> {
-  private _id: string;
-  private _options: IChecklistFieldOptions;
+  private readonly _id: string;
+  private readonly _options: IChecklistFieldOptions;
 
   constructor(mountTarget: HTMLElement, config: IChecklistItem & { index: number }, options: IChecklistFieldOptions) {
     const { index, ...item } = config;
@@ -48,8 +46,7 @@ export class ChecklistFieldComponent extends Component<HTMLElement, IChecklistFi
     this.eventListeners.push(...lineField(requireElement<HTMLTextAreaElement>(this.element, '.checklist-field__input'), { submitOn: 'ctrl-enter' }));
   }
 
-  // @ts-ignore : function used in HTML template
-  private _onKeydown(event: KeyboardEvent): void {
+  protected _onKeydown(event: KeyboardEvent): void {
     if (isPlainEnter(event)) {
       // Not the form's submit: the next item, like in any to-do editor.
       event.preventDefault();
@@ -60,13 +57,11 @@ export class ChecklistFieldComponent extends Component<HTMLElement, IChecklistFi
     }
   }
 
-  // @ts-ignore : function used in HTML template
-  private _remove(): void {
+  protected _remove(): void {
     this._options.onRemove(this._id);
   }
 
-  // @ts-ignore : function used in HTML template
-  private _takeOut(): void {
+  protected _takeOut(): void {
     this._options.onTakeOut?.(this._id);
   }
 }

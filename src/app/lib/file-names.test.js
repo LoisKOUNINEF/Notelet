@@ -1,4 +1,5 @@
-import { everythingFile, everythingZip, fileName, siteFile, localDate, notesFile, notesZip, siteZip, todosFile, todosZip, uniqueNames } from '#root/dist/src/app/lib/file-names.js';
+import { everythingFile, everythingZip, siteFile, notesFile, notesZip, siteZip, todosFile, todosZip } from '#root/dist/src/app/lib/download-files.js';
+import { fileName, uniqueNames } from '#root/dist/src/app/lib/file-names.js';
 import { readZip } from '../testing/unzip.js';
 import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
@@ -40,11 +41,6 @@ describe('file-names', () => {
 
   it('falls back when nothing is left', () => {
     expect(fileName(' ?*. ', 'txt', 'notelet-note-2026-12-07')).toBe('notelet-note-2026-12-07.txt');
-  });
-
-  it('writes a day as YYYY-MM-DD in the user\'s time zone', () => {
-    expect(localDate(DAY)).toBe('2026-12-07');
-    expect(localDate(new Date(2027, 0, 5))).toBe('2027-01-05');
   });
 
   it('names a single note after its name, else its first line without Markdown', () => {

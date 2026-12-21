@@ -1,6 +1,7 @@
 import { SidebarComponent } from '#root/dist/src/app/components/sidebar/sidebar.component.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
+import { addDays, todayString } from '#root/dist/src/app/lib/due-dates.js';
 import { KEYS, settle, startPanel } from '../../testing/panel.js';
 
 // Checked from the checklist, in the panel. An item's text is beside its checkbox, which it labels.
@@ -51,6 +52,20 @@ describe('ChecklistItemComponent', () => {
     expect(labels()).toEqual(['Passport', 'Tickets', 'Charger']);
     expect(row('a').classList.contains('checklist-item--done')).toBe(true);
     expect(document.activeElement).toBe(box('a'));
+  });
+
+  it('asks about the date when unchecking an item reopens an overdue checklist, then opens its date picker on yes', async () => {
+    await settingsService.setDoneExpanded(true);
+    const late = addDays(todayString(Date.now()), -2);
+    const updated = await scopeStoreService.updateWith('todos', list, (current) => ({ due: late, items: current.items.map((i) => ({ ...i, done: true })) }));
+    await settle();
+    expect(updated.done).toBe(true);
+    await check('a', false);
+    expect($('#confirm-dialog .confirm-dialog__title').textContent).toBe('“Trip” is overdue');
+    $('#confirm-dialog .confirm-dialog__confirm').click();
+    await settle();
+    expect((await scopeStoreService.load(KEYS)).page.todos[0].done).toBe(false);
+    expect(document.activeElement).toBe($(`[data-todo-id="${list.id}"] .due-picker__input`));
   });
 
   it('unchecks an item', async () => {

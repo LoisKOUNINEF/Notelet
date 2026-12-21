@@ -1,5 +1,6 @@
 import { AppEventBus, Service } from '../../../core/index.js';
 import type { TextFormat } from '../../lib/plain-text.js';
+import { settingKey, SETTINGS_STORAGE_AREA } from '../../lib/setting-keys.js';
 import { chromeApiService } from '../chrome-api/chrome-api.service.js';
 
 interface ISettings {
@@ -12,21 +13,25 @@ interface ISettings {
   sitesOrder: SitesOrder;
   // "Appearance": follow the device, or always light or dark.
   theme: ThemeName;
-  // "Text size": the notes' and to-dos' text, smaller or larger (see lib/text-size.ts).
+  // "Text size": the notes' and to-dos' text, smaller or larger (see services/appearance).
   textSize: TextSize;
   // "Format": of every download, and of notes copied to the clipboard (.txt: without their
   // Markdown marks, see lib/plain-text.ts). Stored under its 1.1.0 name, when it was only the
   // ZIPs' format, so the choice made then carries over.
   zipFormat: TextFormat;
+  // "Reminders": the overdue to-dos are listed when the panel opens (see OverdueDialogComponent).
+  remindersEnabled: boolean;
+  // The reminder also lists the open to-dos due today.
+  remindTodayEnabled: boolean;
+  // "Remind me in…": the overdue reminder waits until then.
+  snoozedUntil: Timestamp;
 }
 
-type SettingName = keyof ISettings;
+export type SettingName = keyof ISettings;
 
-// Settings always live on this device: they say where the notes are.
-const SETTINGS_AREA: StorageAreaName = 'local';
-// Each setting is its own storage item (`settings:storageArea`...)
-const KEY_PREFIX = 'settings:';
-const DEFAULTS: ISettings = { storageArea: 'local', doneExpanded: false, contentKind: 'notes', sitesOrder: 'recent', theme: 'system', textSize: 'default', zipFormat: 'md' };
+// Settings always live on this device, each its own storage item (see lib/setting-keys.ts).
+const SETTINGS_AREA: StorageAreaName = SETTINGS_STORAGE_AREA;
+const DEFAULTS: ISettings = { storageArea: 'local', doneExpanded: false, contentKind: 'notes', sitesOrder: 'recent', theme: 'system', textSize: 'default', zipFormat: 'md', remindersEnabled: true, remindTodayEnabled: true, snoozedUntil: 0 };
 const NAMES = Object.keys(DEFAULTS) as SettingName[];
 
 // What each setting may hold: anything else stored (a hand edit, an older version) is ignored.
@@ -38,6 +43,9 @@ const VALID: { [N in SettingName]: (value: unknown) => value is ISettings[N] } =
   theme: (value): value is ThemeName => value === 'system' || value === 'light' || value === 'dark',
   textSize: (value): value is TextSize => value === 'small' || value === 'default' || value === 'large',
   zipFormat: (value): value is TextFormat => value === 'md' || value === 'txt',
+  remindersEnabled: (value): value is boolean => typeof value === 'boolean',
+  remindTodayEnabled: (value): value is boolean => typeof value === 'boolean',
+  snoozedUntil: (value): value is Timestamp => typeof value === 'number' && Number.isFinite(value) && value >= 0,
 };
 
 export class SettingsService extends Service<SettingsService> {
@@ -80,6 +88,18 @@ export class SettingsService extends Service<SettingsService> {
 
   public get format(): TextFormat {
     return this._settings.zipFormat;
+  }
+
+  public get remindersEnabled(): boolean {
+    return this._settings.remindersEnabled;
+  }
+
+  public get remindTodayEnabled(): boolean {
+    return this._settings.remindTodayEnabled;
+  }
+
+  public get snoozedUntil(): Timestamp {
+    return this._settings.snoozedUntil;
   }
 
   public async init(): Promise<void> {
@@ -135,6 +155,18 @@ export class SettingsService extends Service<SettingsService> {
     return this.save('zipFormat', format);
   }
 
+  public setRemindersEnabled(enabled: boolean): Promise<void> {
+    return this.save('remindersEnabled', enabled);
+  }
+
+  public setRemindTodayEnabled(enabled: boolean): Promise<void> {
+    return this.save('remindTodayEnabled', enabled);
+  }
+
+  public setSnoozedUntil(until: Timestamp): Promise<void> {
+    return this.save('snoozedUntil', until);
+  }
+
   private save<N extends SettingName>(name: N, value: ISettings[N]): Promise<void> {
     const result = this._queue.then(async () => {
       await chromeApiService.storageSet(SETTINGS_AREA, { [storageKey(name)]: value });
@@ -156,7 +188,7 @@ export class SettingsService extends Service<SettingsService> {
 }
 
 // 1.1.0's "Copy notes as plain text", replaced by "Format" in 1.2.0.
-const OLD_COPY_PLAIN_TEXT = `${KEY_PREFIX}copyPlainText`;
+const OLD_COPY_PLAIN_TEXT = settingKey('copyPlainText');
 
 // Checked, it becomes Format .txt, so notes are still copied as plain text; then it's removed. A
 // failed write leaves it stored: it's tried again on the next start.
@@ -183,7 +215,7 @@ function assign<N extends SettingName>(settings: ISettings, name: N, value: ISet
 }
 
 function storageKey(name: SettingName): string {
-  return `${KEY_PREFIX}${name}`;
+  return settingKey(name);
 }
 
 export const settingsService = SettingsService.getInstance();

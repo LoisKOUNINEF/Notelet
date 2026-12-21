@@ -1,14 +1,14 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
+  joinList,
   nutinIf,
   plural,
   translate,
 } from '../../../core/index.js';
 import { countsText } from '../../lib/counts.js';
-import type { IScopeContent, ScopedContent } from '../../services/scope-store/scope-store.service.js';
-import { NoteComposerComponent } from '../note-composer/note-composer.component.js';
+import { countOverdue } from '../../lib/due-dates.js';
+import type { IScopeContent, ISitePage, ScopedContent } from '../../services/scope-store/scope-store.service.js';
 import { NoteListComponent } from '../note-list/note-list.component.js';
 import { SitePagesComponent } from '../site-pages/site-pages.component.js';
 import { TabsComponent } from '../tabs/tabs.component.js';
@@ -38,7 +38,6 @@ interface IScopePanelView {
   location: { text: string; full: string };
 }
 
-// @ts-ignore : variable(s) used in HTML template
 const templateFn = ({ scope, kind, loaded, location }: IScopePanelView) => html`__TEMPLATE_PLACEHOLDER__`;
 
 const SCOPE_LABELS: Record<NoteScope, Nutin.MessageKey> = { page: 'scope_tab_page', site: 'scope_tab_site' };
@@ -54,15 +53,25 @@ export class ScopePanelComponent extends Component<HTMLElement, IScopePanelView>
   private _state: IScopePanelState;
   private readonly _options: IScopePanelOptions;
   private _noteList: NoteListComponent | null = null;
-  // Disabled by the note list while it's selecting.
-  private _noteComposer: NoteComposerComponent | null = null;
   private _todoList: TodoListComponent | null = null;
   private _sitePages: SitePagesComponent | null = null;
+  // The lists read the active tab's keys through it: kept across a site's pages, they'd hold on to the first one's.
+  private readonly _keys = (): IScopeKeys => this._state.keys;
+  // The overdue to-dos the To-dos tab counts (see overdueIn).
+  private _overdue: number;
 
   constructor(mountTarget: HTMLElement, state: IScopePanelState, options: IScopePanelOptions) {
     super({ templateFn, mountTarget, props: { className: 'scope-panel' }, config: ScopePanelComponent.viewOf(state) });
     this._state = state;
+    this._overdue = overdueIn(state);
     this._options = options;
+    // At midnight, dates turn overdue: the To-dos tab counts them again (the lists are kept).
+    this.listen('minute-tick', () => {
+      const overdue = overdueIn(this._state);
+      if (overdue === this._overdue) return;
+      this._overdue = overdue;
+      this.render();
+    });
   }
 
   private static viewOf({ keys, scope, kind, loaded }: IScopePanelState): IScopePanelView {
@@ -81,6 +90,7 @@ export class ScopePanelComponent extends Component<HTMLElement, IScopePanelView>
     const same = (Object.keys(state) as (keyof IScopePanelState)[]).every((key) => state[key] === previous[key]);
     if (same) return;
     this._state = state;
+    this._overdue = overdueIn(state);
     this.config = ScopePanelComponent.viewOf(state);
     this.render();
   }
@@ -113,7 +123,7 @@ export class ScopePanelComponent extends Component<HTMLElement, IScopePanelView>
             value,
             label: translate(KIND_LABELS[value]),
             count: shown[value],
-            countText: kindCountText(value, shown[value]),
+            countText: kindCountText(value, shown[value], this._overdue),
           })),
           active: kind,
           idPrefix: 'kind-tab',
@@ -133,18 +143,12 @@ export class ScopePanelComponent extends Component<HTMLElement, IScopePanelView>
       // Kept while on the same scope and key: drafts and the lists' DOM survive other renders.
       {
         selector: 'todo-list',
-        factory: (el) => (this._todoList = new TodoListComponent(el, { scope, keys, todos: content[scope].todos })),
+        factory: (el) => (this._todoList = new TodoListComponent(el, { scope, keys: this._keys, todos: content[scope].todos })),
         keep: scopeKey,
       },
-      { selector: 'note-composer', factory: (el) => (this._noteComposer = new NoteComposerComponent(el, { scope, key: keys[scope] })), keep: scopeKey },
       {
         selector: 'note-list',
-        factory: (el) => (this._noteList = new NoteListComponent(el, {
-          scope,
-          keys,
-          notes: content[scope].notes,
-          onSelectingChange: (selecting) => this._noteComposer?.setSelecting(selecting),
-        })),
+        factory: (el) => (this._noteList = new NoteListComponent(el, { scope, keys: this._keys, notes: content[scope].notes })),
         keep: scopeKey,
       },
     ];
@@ -170,13 +174,21 @@ function counts({ notes, todos }: IScopeContent): Record<ScopeContentKind, numbe
   return { notes: notes.length, todos: todos.filter((todo) => !todo.done).length };
 }
 
-// How a scope tab's count is read out, e.g. ", 2 notes, 1 to-do".
-function scopeCountText(notes: number, todos: number): string {
-  return `, ${countsText({ notes, todos }, 'list') || translate('count_no_items')}`;
+// The shown scope's overdue to-dos, as of now.
+function overdueIn({ content, scope }: IScopePanelState): number {
+  return countOverdue(content[scope].todos, Date.now());
 }
 
-// How a kind tab's count is read out: ", 2" alone would be unclear next to "To-dos".
-function kindCountText(kind: ScopeContentKind, count: number): string {
-  if (kind === 'notes') return `, ${count === 0 ? translate('count_none') : count}`;
-  return `, ${count === 0 ? translate('count_none_open') : plural('count_open', count)}`;
+// How a scope tab's count is read out, e.g. ", 2 notes, 1 to-do".
+function scopeCountText(notes: number, todos: number): string {
+  return translate('count_after_label', countsText({ notes, todos }, 'list') || translate('count_no_items'));
+}
+
+// How a kind tab's count is read out: ", 2" alone would be unclear next to "To-dos", which also
+// says how many are overdue (", 3 open, 1 overdue").
+function kindCountText(kind: ScopeContentKind, count: number, overdue: number): string {
+  if (kind === 'notes') return translate('count_after_label', count === 0 ? translate('count_none') : String(count));
+  const open = count === 0 ? translate('count_none_open') : plural('count_open', count);
+  const parts = overdue > 0 ? [open, plural('count_overdue', overdue)] : [open];
+  return translate('count_after_label', joinList(parts, 'list'));
 }

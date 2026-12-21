@@ -5,8 +5,8 @@
 
 // As the section's "Format" label (settings-panel__color-text-font-regular).
 .download-data__label {
-  color: var(--a11y-select-color-text);
-  font-size: 1rem;
+  color: var(--color-text);
+  font-size: var(--font-normal);
 }
 
 .download-data__text {

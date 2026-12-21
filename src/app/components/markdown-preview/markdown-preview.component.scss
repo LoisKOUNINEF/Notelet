@@ -3,7 +3,7 @@
   box-sizing: border-box;
   // The field is the next row of <a11y-textarea>, below its gap; the preview is in the toolbar's
   // box: the same gap above it, so the text doesn't move.
-  margin-block-start: var(--a11y-textarea-gap, 0.25rem);
+  margin-block-start: var(--field-gap);
   overflow-x: auto;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--color-border);

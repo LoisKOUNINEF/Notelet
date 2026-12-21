@@ -1,5 +1,5 @@
 import { continueList, setHeading, spaceAfterEmphasis, tidyEmphasis, toggleInline, toggleList } from '#root/dist/src/app/lib/markdown-edit.js';
-import { renderMarkdown } from '#root/dist/src/app/lib/markdown.js';
+import { renderMarkdown } from '#root/dist/src/app/lib/markdown-render.js';
 
 // A field's state written as text: "|" is the caret, "‹" and "›" a selection.
 function state(text) {
@@ -179,6 +179,10 @@ describe('toggleInline', () => {
     expect(bold('`co|de`')).toBe('`co|de`');
     expect(bold('```\nco|de\n```')).toBe('```\nco|de\n```');
     expect(bold('‹one\n```\ncode\n```›')).toBe('**‹one›**\n```\ncode\n```');
+  });
+
+  it('formats after a "```" in a list item\'s text, which renders as text, not code', () => {
+    expect(bold('- item\n  ```\nso|me')).toBe('- item\n  ```\n**so|me**');
   });
 
   it('leaves a selection of spaces alone', () => {

@@ -1,3 +1,4 @@
+@use "text";
 .scope-panel {
   display: flex;
   flex-direction: column;
@@ -5,11 +6,9 @@
 }
 
 .scope-panel__location {
-  overflow: hidden;
+  @include text.one-line;
   color: var(--color-text-muted);
   font-size: var(--font-small);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 // The scope tabs as folder tabs: the selected one opens into the card holding its To-dos / Notes.

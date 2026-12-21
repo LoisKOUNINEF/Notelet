@@ -1,5 +1,6 @@
 <div class="note-list">
-  ${nutinIf(notes.length > 0, () => html`<ul class="note-list__items" data-catalog="notes" aria-label="${label}"></ul>`)
+  <div data-component="note-composer"></div>
+  ${nutinIf(notes.length > 0, () => html`<ul class="note-list__items${reorderable ? ' note-list__items--reorderable' : ''}" data-catalog="notes" aria-label="${label}"></ul>`)
     .nutinElse(() => html`<p class="note-list__empty">${emptyText}</p>`)}
   ${nutinIf(notes.length > 0, () => html`
   <div class="note-list__footer">

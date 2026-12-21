@@ -1,5 +1,5 @@
 // A stand-in for the browser's downloads (jsdom has no `URL.createObjectURL`, and a link click
-// would try to navigate), recording each file lib/download.ts saves. Install it in a test's
+// would try to navigate), recording each file lib/ui/download.ts saves. Install it in a test's
 // beforeEach, and remove it in afterEach:
 //
 //   beforeEach(() => { downloads = installFakeDownloads(); });

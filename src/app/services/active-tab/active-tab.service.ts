@@ -1,4 +1,5 @@
 import { AppEventBus, Service } from '../../../core/index.js';
+import { STALE, latestOnly } from '../../lib/latest-only.js';
 import { getScopeKeys } from '../../lib/scope-keys.js';
 import { chromeApiService } from '../chrome-api/chrome-api.service.js';
 
@@ -9,7 +10,7 @@ import { chromeApiService } from '../chrome-api/chrome-api.service.js';
 export class ActiveTabService extends Service<ActiveTabService> {
   private _keys: IScopeKeys | null = null;
   // Each refresh's result is only kept if no newer one started meanwhile.
-  private _refreshId = 0;
+  private readonly _readUrl = latestOnly(() => chromeApiService.getActiveTabUrl());
 
   constructor() {
     super();
@@ -33,16 +34,16 @@ export class ActiveTabService extends Service<ActiveTabService> {
   }
 
   private async read(rethrow: boolean): Promise<void> {
-    const refreshId = ++this._refreshId;
-    let url: string | null;
+    let url: string | null | typeof STALE;
     try {
-      url = await chromeApiService.getActiveTabUrl();
+      url = await this._readUrl();
     } catch (error) {
       if (rethrow) throw error;
       return;
     }
+    if (url === STALE) return;
     const keys = getScopeKeys(url);
-    if (refreshId !== this._refreshId || keys?.page === this._keys?.page) return;
+    if (keys?.page === this._keys?.page) return;
 
     this._keys = keys;
     AppEventBus.emit('active-scope-changed', { keys });

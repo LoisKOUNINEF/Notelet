@@ -1,15 +1,23 @@
 <form class="todo-composer" data-event="submit:_add">
-<fieldset class="todo-composer__fieldset" ${blocked ? raw('disabled') : ''}>
+<fieldset class="todo-composer__fieldset" ${nutinIf(blocked, raw('disabled'))}>
   <div class="todo-composer__row">
-    <a11y-textarea class="todo-composer__field line-field">
+    <a11y-textarea class="todo-composer__field line-field" show-errors-on="submit">
       <a11y-label>${translate(checklistMode ? (scope === 'page' ? 'todo_composer_label_checklist_page' : 'todo_composer_label_checklist_site') : (scope === 'page' ? 'todo_composer_label_todo_page' : 'todo_composer_label_todo_site'))}</a11y-label>
       <textarea class="todo-composer__input" name="text" rows="1" required autocomplete="off" placeholder="${translate(checklistMode ? 'todo_composer_placeholder_checklist' : 'todo_composer_placeholder_todo')}">${draft}</textarea>
     </a11y-textarea>
   </div>
   <div data-component="checklist-fields"></div>
+  <div class="todo-composer__due due-field" ${nutinIf(due === '', raw('hidden'))}>
+    <a11y-input class="due-field__field" range-underflow-message="${translate('error_due_past')}">
+      <a11y-label>${translate('label_due_date')}</a11y-label>
+      <input class="todo-composer__due-input" type="date" name="due" tabindex="0" min="${dueMin}" value="${due}" data-event="change:_onDueChange">
+    </a11y-input>
+    <button class="button button--small due-field__remove" type="button" tabindex="0" aria-label="${translate('button_remove_due_label')}" data-event="click:_removeDue">${translate('button_remove_due')}</button>
+  </div>
   <div class="todo-composer__actions">
     <button class="button button--small todo-composer__checklist" type="button" tabindex="0" data-event="click:_addChecklistItem">${translate(checklistMode ? 'button_add_item' : 'button_checklist')}</button>
-    <span class="todo-composer__hint" ${blocked ? '' : raw('aria-hidden="true"')}>${hint(checklistMode, blocked)}</span>
+    <button class="button button--small todo-composer__due-add" type="button" tabindex="0" data-event="click:_revealDue" ${nutinIf(due !== '', raw('hidden'))}>${translate('button_add_due')}</button>
+    <span class="todo-composer__hint" ${nutinIf(!blocked, raw('aria-hidden="true"'))}>${hint(checklistMode, blocked)}</span>
     <button class="button button--primary todo-composer__submit" type="submit" tabindex="0">${translateHtml(checklistMode ? 'button_add_checklist' : 'button_add_todo')}</button>
   </div>
 </fieldset>

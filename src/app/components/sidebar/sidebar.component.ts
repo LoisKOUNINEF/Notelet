@@ -1,25 +1,20 @@
 import {
   Component,
   html,
-  // @ts-ignore : function used in HTML template
+  nutinFor,
   nutinIf,
+  raw,
   translate,
+  type SafeHtml,
 } from '../../../core/index.js';
-import { announce } from 'a11y-elements/core';
-import { runAction } from '../../lib/actions.js';
-import { revealDoneGroup } from '../../lib/done-group.js';
-import { failureMessage } from '../../lib/errors.js';
-import { applyRequestedFocus, byData, flashItem, renderKeepingFocus, requestFocus } from '../../lib/focus.js';
-import { shortPath } from '../../lib/labels.js';
+import { applyRequestedFocus, renderKeepingFocus, requestFocus } from '../../lib/focus.js';
 import { removeOverlays } from '../../lib/overlays.js';
-import { homeOf, hostOf, isSitePageKey, pageLabelOf, storageKey } from '../../lib/scope-keys.js';
-import type { ISearchEntry } from '../../lib/search.js';
+import { runAction } from '../../lib/ui/actions.js';
 import { activeTabService } from '../../services/active-tab/active-tab.service.js';
-import { chromeApiService } from '../../services/chrome-api/chrome-api.service.js';
-import { notifierService } from '../../services/notifier/notifier.service.js';
-import { scopeStoreService, type ScopedContent } from '../../services/scope-store/scope-store.service.js';
 import { settingsService } from '../../services/settings/settings.service.js';
+import { CALENDAR_DAY, CalendarPanelComponent } from '../calendar-panel/calendar-panel.component.js';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component.js';
+import { OverdueDialogComponent } from '../overdue-dialog/overdue-dialog.component.js';
 import { PageUnavailableComponent } from '../page-unavailable/page-unavailable.component.js';
 import { ScopePanelComponent, type IScopePanelState } from '../scope-panel/scope-panel.component.js';
 import { SEARCH_INPUT, SearchPanelComponent } from '../search-panel/search-panel.component.js';
@@ -30,93 +25,119 @@ import {
   type SettingsSection,
 } from '../settings-panel/settings-panel.component.js';
 import { SITE_MANAGER_TITLE, SiteManagerComponent } from '../site-manager/site-manager.component.js';
+import { ResultRevealer } from './result-revealer.js';
+import { EMPTY_CONTENT, ScopeContentLoader } from './scope-content-loader.js';
 
-// What replaces the notes: the search, the settings, or their "Manage by site" page.
-type Screen = 'search' | 'settings' | 'sites';
+// What replaces the notes: the search, the calendar, the settings, or their "Manage by site" page.
+type Screen = 'search' | 'calendar' | 'settings' | 'sites';
 
 interface ISidebarView {
   screen: Screen | null;
-  searchOpen: boolean;
-  settingsOpen: boolean;
   available: boolean;
 }
 
-// @ts-ignore : variable(s) used in HTML template
-const templateFn = ({ screen, searchOpen, settingsOpen, available }: ISidebarView) => html`__TEMPLATE_PLACEHOLDER__`;
+type ToggleScreen = 'search' | 'calendar' | 'settings';
 
-const SETTINGS_TOGGLE = '.sidebar__settings-toggle';
-const SEARCH_TOGGLE = '.sidebar__search-toggle';
-
-// A search result opened on another page: shown once the active tab is there and its lists are loaded.
-// Kept a while, since a navigation can go through other URLs (redirects) before it lands.
-interface IPendingReveal {
-  scope: NoteScope;
-  key: string;
-  kind: ScopeContentKind;
-  item: IScopeItem;
-  until: Timestamp;
+// A header button that opens a screen, and goes back to the notes from it.
+interface IToggle {
+  screen: ToggleScreen;
+  // The screens it shows as open, its own included.
+  opens: Screen[];
+  label: Nutin.MessageKey;
+  tooltip: () => string;
+  // Where the focus goes once its screen opens.
+  focus: string;
+  // The SVG's content.
+  icon: SafeHtml;
 }
 
-const REVEAL_WAIT = 15_000;
-const SCOPES: NoteScope[] = ['page', 'site'];
-const KINDS: ScopeContentKind[] = ['notes', 'todos'];
+const BACK_ICON = raw('<path d="M19 12H5M12 19l-7-7 7-7"/>');
 
-// Before the first load (or after a failed one): empty lists rather than a panel stuck loading.
-const EMPTY_CONTENT: ScopedContent = { page: { notes: [], todos: [] }, site: { notes: [], todos: [] } };
+// In the header's order.
+const TOGGLES: IToggle[] = [
+  {
+    screen: 'search',
+    opens: ['search'],
+    label: 'button_search',
+    tooltip: () => translate('button_search_tooltip', '/'),
+    focus: SEARCH_INPUT,
+    icon: raw('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+  },
+  {
+    screen: 'calendar',
+    opens: ['calendar'],
+    label: 'button_calendar',
+    tooltip: () => translate('button_calendar'),
+    focus: CALENDAR_DAY,
+    icon: raw('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'),
+  },
+  {
+    screen: 'settings',
+    opens: ['settings', 'sites'],
+    label: 'button_settings',
+    tooltip: () => translate('button_settings'),
+    focus: SETTINGS_TITLE,
+    icon: raw('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+  },
+];
+
+const TOGGLE_OF = Object.fromEntries(TOGGLES.map((toggle) => [toggle.screen, toggle])) as Record<ToggleScreen, IToggle>;
+
+const isOpen = (toggle: IToggle, screen: Screen | null): boolean => screen !== null && toggle.opens.includes(screen);
+const toggleSelector = (screen: ToggleScreen): string => `.sidebar__${screen}-toggle`;
+
+const templateFn = ({ screen, available }: ISidebarView) => html`__TEMPLATE_PLACEHOLDER__`;
+
 
 /**
- * The side panel's root: its header, then the active tab's notes and to-dos
- * The page that can't have any (available: false;), or the settings.
+ * The side panel's root: its header, then the active tab's notes and to-dos (ScopePanelComponent,
+ * fed by a ScopeContentLoader), the page that can't have any, or one of the header's screens:
+ * search, calendar, settings. Search and calendar results are opened by a ResultRevealer.
  */
 export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
-  private _keys: IScopeKeys | null;
   private _scope: NoteScope = 'page';
   private _kind: ScopeContentKind;
-  private _content: ScopedContent | null = null;
-  // Another page of the same site is loading.
-  private _pageLoading = false;
-  // The site's pages that have notes or to-dos, for the "This site" tab.
-  // Listing them reads the whole storage area, so only while that tab shows.
-  private _sitePages: ISitePage[] | null = null;
   private _screen: Screen | null = null;
   private _search: SearchPanelComponent | null = null;
-  private _reveal: IPendingReveal | null = null;
   // The settings' unfolded sections: kept through "Manage by site", all folded again once Settings closes.
   private _settingsSections = new Set<SettingsSection>();
   private _panel: ScopePanelComponent | null = null;
-  // Only the latest load's result is shown, however the requests resolve.
-  private _loadId = 0;
-  private _sitePagesLoadId = 0;
+  private readonly _loader: ScopeContentLoader;
+  private readonly _revealer: ResultRevealer;
 
   constructor(mountTarget: string | HTMLElement) {
     super({ templateFn, mountTarget });
-    this._keys = activeTabService.keys;
     this._kind = settingsService.contentKind;
+    this._loader = new ScopeContentLoader(activeTabService.keys, {
+      wantsSitePages: () => this._scope === 'site',
+      onContent: () => {
+        if (this.isDestroyed) return;
+        this.refresh();
+        this._revealer.revealPending();
+      },
+      onSitePages: () => this.refresh(),
+    });
+    this._revealer = new ResultRevealer({
+      keys: () => this._loader.keys,
+      isDestroyed: () => this.isDestroyed,
+      show: (scope, kind, focus) => this.showItem(scope, kind, focus),
+      leave: () => this.closeScreen(this._screen === 'calendar' ? 'calendar' : 'search'),
+    });
     this.config = this.view();
 
     this.listen('active-scope-changed', ({ keys }) => {
-      const site = keys && keys.site === this._keys?.site ? this._content?.site : undefined;
-      const sameSite = site !== undefined;
-      this._keys = keys;
-      // On the same site, the "This site" lists and pages are kept as they are
-      // Only the page's content is new.
-      this._content = site ? { page: EMPTY_CONTENT.page, site } : null;
-      this._pageLoading = sameSite;
+      this._loader.follow(keys);
       this.refresh();
-      void this.load();
-      if (sameSite) return;
-      this._sitePages = null;
-      void this.loadSitePages();
     });
-    this.listen('scope-content-changed', ({ keys }) => this.reload(keys));
-    this.listen('storage-area-changed', () => this.reload(null));
+    this.listen('scope-content-changed', ({ keys }) => this._loader.reload(keys));
+    this.listen('storage-area-changed', () => this._loader.reload(null));
     // The To-dos / Notes tab picked in another window.
     this.listen('settings-changed', () => {
       if (settingsService.contentKind === this._kind) return;
       this._kind = settingsService.contentKind;
       this.refresh();
     });
-    void this.load();
+    this._loader.start();
   }
 
   public override registerChildren(): Nutin.ComponentConfig[] {
@@ -137,10 +158,18 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
       {
         selector: 'search-panel',
         factory: (el) => (this._search = new SearchPanelComponent(el, {
-          onOpen: (entry, background) => void this.openResult(entry, background),
-          onClose: () => this.openScreen(null, SEARCH_TOGGLE),
+          onOpen: (entry, background) => void this._revealer.open(entry, background),
+          onClose: () => this.closeScreen('search'),
         })),
         keep: 'search',
+      },
+      {
+        selector: 'calendar-panel',
+        factory: (el) => new CalendarPanelComponent(el, {
+          onOpen: (entry, background) => void this._revealer.open(entry, background),
+          onClose: () => this.closeScreen('calendar'),
+        }),
+        keep: 'calendar',
       },
       { selector: 'page-unavailable', factory: (el) => new PageUnavailableComponent(el), keep: 'unavailable' },
       // Kept while shown: it re-renders itself when what it shows changed.
@@ -155,10 +184,12 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
       },
       // Asks before "Delete all", from the lists and the settings alike.
       { selector: 'confirm-dialog', factory: (el) => new ConfirmDialogComponent(el), keep: 'confirm' },
+      // The overdue reminder, shown over everything when the panel opens (see OverdueDialogComponent).
+      { selector: 'overdue-dialog', factory: (el) => new OverdueDialogComponent(el), keep: 'overdue' },
     ];
   }
 
-  // The Settings toggle's tooltip is an overlay on <body> (see lib/overlays.ts).
+  // The toggles' tooltips are overlays on <body> (see lib/overlays.ts).
   protected override onBeforeRender(): void {
     removeOverlays(this.element, '.sidebar__overlays');
     super.onBeforeRender();
@@ -181,11 +212,37 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
     this.eventListeners.push([document, 'keydown', onKeydown]);
   }
 
+  // A header toggle: its screen, or back to the notes from it (from "Manage by site" too).
+  protected _toggle(screen: string): void {
+    const toggle = TOGGLES.find((entry) => entry.screen === screen);
+    if (!toggle) return;
+    if (isOpen(toggle, this._screen)) this.closeScreen(toggle.screen);
+    else this.openToggle(toggle.screen);
+  }
+
+  private openToggle(screen: ToggleScreen): void {
+    // A result opened before no longer waits; the settings open folded.
+    if (screen === 'search') this._revealer.clear();
+    if (screen === 'settings') this._settingsSections = new Set();
+    this.openScreen(screen, TOGGLE_OF[screen].focus);
+  }
+
+  // Back to the notes, the focus on the screen's toggle.
+  private closeScreen(screen: ToggleScreen): void {
+    this.openScreen(null, toggleSelector(screen));
+  }
+
+  private openScreen(screen: Screen | null, focus: string): void {
+    this._screen = screen;
+    requestFocus(focus);
+    this.refresh();
+  }
+
   private selectScope(scope: NoteScope): void {
     this._scope = scope;
     requestFocus(`#scope-tab-${scope}`);
     this.refresh();
-    if (this._sitePages === null) void this.loadSitePages();
+    if (scope === 'site') this._loader.showSitePages();
   }
 
   // Shown at once; saved for the next time the panel opens.
@@ -196,44 +253,17 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
     await runAction(translate('error_save_setting'), () => settingsService.setContentKind(kind));
   }
 
-  // Something changed (here, in another window, or the storage area).
-  // Other sites' changes cost nothing.
-  private reload(changed: string[] | null): void {
-    const keys = this._keys;
-    if (!keys) return;
-    const shown = SCOPES.flatMap((scope) => KINDS.map((kind) => storageKey(kind, scope, keys[scope])));
-    if (!changed || changed.some((key) => shown.includes(key))) void this.load();
-    if (changed && !changed.some((key) => isSitePageKey(key, keys.site))) return;
-    if (this._scope === 'site') void this.loadSitePages();
-    else this._sitePages = null;
-  }
-
-  // @ts-ignore : function used in HTML template
-  // From any settings page back to the notes, or from the notes (or the search) to the settings.
-  private _toggleSettings(): void {
-    if (this._screen === 'settings' || this._screen === 'sites') {
-      this.openScreen(null, SETTINGS_TOGGLE);
-      return;
+  // A result revealed: the notes, on its scope's and kind's tabs (the kind saved, as when picked).
+  private showItem(scope: NoteScope, kind: ScopeContentKind, focus: string[]): void {
+    this._scope = scope;
+    if (this._kind !== kind) {
+      this._kind = kind;
+      void runAction(translate('error_save_setting'), () => settingsService.setContentKind(kind));
     }
-    this._settingsSections = new Set();
-    this.openScreen('settings', SETTINGS_TITLE);
-  }
-
-  // @ts-ignore : function used in HTML template
-  private _toggleSearch(): void {
-    if (this._screen === 'search') this.openScreen(null, SEARCH_TOGGLE);
-    else this.openSearch();
-  }
-
-  private openSearch(): void {
-    this._reveal = null;
-    this.openScreen('search', SEARCH_INPUT);
-  }
-
-  private openScreen(screen: Screen | null, focus: string): void {
-    this._screen = screen;
-    requestFocus(focus);
+    this._screen = null;
+    requestFocus(...focus);
     this.refresh();
+    if (scope === 'site') this._loader.showSitePages();
   }
 
   private onSlash(event: KeyboardEvent): void {
@@ -242,110 +272,7 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
     if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog, [role="dialog"]')) return;
     event.preventDefault();
     if (this._screen === 'search') this._search?.focusField();
-    else this.openSearch();
-  }
-
-  /**
-   * A search result: on this page or site, its tab is shown and the item focused. Elsewhere, its
-   * page opens in this tab and the item is shown once the panel follows (see revealPending); in
-   * the background (Ctrl/⌘+click), a new tab behind this one, the search staying open.
-   */
-  private async openResult({ kind, item }: ISearchEntry, background: boolean): Promise<void> {
-    const url = item.scope === 'site' ? homeOf(item.key) : item.key;
-    if (background) {
-      const opened = await runAction(translate('error_open_page'), async () => {
-        await chromeApiService.openInBackgroundTab(url);
-        return true;
-      });
-      if (opened) announce(translate('announce_opened_new_tab', shortPath(item.scope === 'site' ? item.key : `${hostOf(item.key) ?? ''}${pageLabelOf(item.key)}`)));
-      return;
-    }
-    if (this._keys && this._keys[item.scope] === item.key) {
-      this._reveal = null;
-      await this.reveal(item.scope, kind, item);
-      return;
-    }
-    this._reveal = { scope: item.scope, key: item.key, kind, item, until: Date.now() + REVEAL_WAIT };
-    this.openScreen(null, SEARCH_TOGGLE);
-    const opened = await runAction(translate('error_open_page'), async () => {
-      await chromeApiService.openInActiveTab(url);
-      return true;
-    });
-    if (!opened) this._reveal = null;
-  }
-
-  // The item's tab, and the focus on it (its Edit button, else what it has), briefly highlighted.
-  private async reveal(scope: NoteScope, kind: ScopeContentKind, item: IScopeItem): Promise<void> {
-    const todo = kind === 'todos' ? (item as ITodo) : null;
-    if (todo?.done) await revealDoneGroup();
-    if (this.isDestroyed) return;
-    const card = byData(kind === 'notes' ? 'note-id' : 'todo-id', item.id);
-    const controls = kind === 'notes'
-      ? ['.note-item__edit', '.note-item__handle']
-      : todo?.done ? ['.todo-item__undone', '.todo-item__handle'] : ['.todo-item__edit', '.todo-item__handle'];
-    this._scope = scope;
-    if (this._kind !== kind) {
-      this._kind = kind;
-      void runAction(translate('error_save_setting'), () => settingsService.setContentKind(kind));
-    }
-    this._screen = null;
-    requestFocus(...controls.map((control) => `${card} ${control}`), `#kind-tab-${kind}`);
-    this.refresh();
-    if (this._sitePages === null && scope === 'site') void this.loadSitePages();
-    flashItem(card);
-  }
-
-  // Once the active tab's lists are loaded: the result opened there, if it's that page or site.
-  private revealPending(): void {
-    const pending = this._reveal;
-    if (!pending || !this._keys) return;
-    if (Date.now() > pending.until) {
-      this._reveal = null;
-      return;
-    }
-    if (this._keys[pending.scope] !== pending.key) return;
-    this._reveal = null;
-    void this.reveal(pending.scope, pending.kind, pending.item);
-  }
-
-  private async load(): Promise<void> {
-    const keys = this._keys;
-    const loadId = ++this._loadId;
-    if (!keys) return;
-
-    let content: ScopedContent;
-    try {
-      content = await scopeStoreService.load(keys);
-    } catch (error) {
-      if (loadId !== this._loadId) return;
-      // What was shown stays (or empty lists), rather than a panel stuck loading.
-      notifierService.error(failureMessage(translate('error_load_notes'), error));
-      content = this._content ?? EMPTY_CONTENT;
-    }
-    if (loadId !== this._loadId || this.isDestroyed) return;
-    this._content = content;
-    this._pageLoading = false;
-    this.refresh();
-    this.revealPending();
-  }
-
-  // Only on the "This site" tab: it reads every note and to-do of the storage area.
-  private async loadSitePages(): Promise<void> {
-    const keys = this._keys;
-    const loadId = ++this._sitePagesLoadId;
-    if (!keys || this._scope !== 'site') return;
-
-    let pages: ISitePage[];
-    try {
-      pages = await scopeStoreService.listSitePages(keys.site);
-    } catch (error) {
-      if (loadId !== this._sitePagesLoadId) return;
-      notifierService.error(failureMessage(translate('error_list_site_pages'), error));
-      pages = this._sitePages ?? [];
-    }
-    if (loadId !== this._sitePagesLoadId) return;
-    this._sitePages = pages;
-    this.refresh();
+    else this.openToggle('search');
   }
 
   private refresh(): void {
@@ -362,30 +289,24 @@ export class SidebarComponent extends Component<HTMLElement, ISidebarView> {
     const active = document.activeElement;
     if (!(active instanceof HTMLElement) || !this.element.contains(active)) return null;
     if (active.matches('[role="tab"][id]')) return `#${active.id}`;
-    if (active.matches(SETTINGS_TOGGLE)) return SETTINGS_TOGGLE;
-    if (active.matches(SEARCH_TOGGLE)) return SEARCH_TOGGLE;
-    return null;
+    return TOGGLES.map((toggle) => toggleSelector(toggle.screen)).find((selector) => active.matches(selector)) ?? null;
   }
 
   private view(): ISidebarView {
-    return {
-      screen: this._screen,
-      searchOpen: this._screen === 'search',
-      settingsOpen: this._screen === 'settings' || this._screen === 'sites',
-      available: this._keys !== null,
-    };
+    return { screen: this._screen, available: this._loader.keys !== null };
   }
 
   // What the scope panel shows; null on a page that can't have notes.
   private panelState(): IScopePanelState | null {
-    if (!this._keys) return null;
+    const { keys, content, pageLoading, sitePages } = this._loader;
+    if (!keys) return null;
     return {
-      keys: this._keys,
+      keys,
       scope: this._scope,
       kind: this._kind,
-      content: this._content ?? EMPTY_CONTENT,
-      loaded: this._content !== null && !(this._scope === 'page' && this._pageLoading),
-      sitePages: this._sitePages,
+      content: content ?? EMPTY_CONTENT,
+      loaded: content !== null && !(this._scope === 'page' && pageLoading),
+      sitePages,
     };
   }
 }

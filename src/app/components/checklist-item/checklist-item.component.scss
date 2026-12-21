@@ -1,3 +1,4 @@
+@use "text";
 @use "disclosure";
 
 // The first line's height: the arrow's. The text's first line is centered on it, the checkbox
@@ -15,24 +16,21 @@ $first-line: 1.5rem;
 }
 
 // <a11y-checkbox> itself is `display: contents`: its <label> is the row's item.
+// No --a11y-checkbox-min-height yet: an override until there is (tools/a11y-plans/MISSING_TOKENS.md).
 .checklist-item__check > .a11y-checkbox {
   min-height: $first-line;
 }
 
 // Not part of the checkbox's <label>: a click on it opens the checklist's editor (see lib/card-click.ts).
 .checklist-item__text {
-  flex: 1 1 0;
-  font-size: var(--content-font-size);
+  @include text.first-line-text($first-line);
   min-width: 0;
-  padding-block: calc(($first-line - 1lh) / 2);
   overflow-wrap: anywhere;
 }
 
 // Folded: its first line, cut with an ellipsis.
 .checklist-item__text--folded {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include text.one-line;
 }
 
 .checklist-item--done .checklist-item__text {

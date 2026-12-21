@@ -1,5 +1,6 @@
 import { plural, translate } from '../../core/index.js';
-import { uiLocale } from './pipes.js';
+import { perLocale, uiLocale } from './i18n.js';
+import type { ListenerEntry } from './dom.js';
 
 // A note's length, as typed: Markdown marks included, so it matches what's in the field.
 export interface ITextStats {
@@ -9,20 +10,12 @@ export interface ITextStats {
 
 // One segmenter per language and granularity, and one number format per language: costly to
 // build, cheap to reuse (every frame while typing, every card's tooltip).
-const segmenters = new Map<string, Intl.Segmenter>();
-const numberFormats = new Map<string, Intl.NumberFormat>();
-
-function segmenter(locale: string, granularity: 'grapheme' | 'word'): Intl.Segmenter {
-  const key = `${locale}|${granularity}`;
-  let found = segmenters.get(key);
-  if (!found) segmenters.set(key, found = new Intl.Segmenter(locale, { granularity }));
-  return found;
-}
+const graphemeSegmenter = perLocale((locale) => new Intl.Segmenter(locale, { granularity: 'grapheme' }));
+const wordSegmenter = perLocale((locale) => new Intl.Segmenter(locale, { granularity: 'word' }));
+const numberFormat = perLocale((locale) => new Intl.NumberFormat(locale));
 
 function formatNumber(value: number, locale: string): string {
-  let format = numberFormats.get(locale);
-  if (!format) numberFormats.set(locale, format = new Intl.NumberFormat(locale));
-  return format.format(value);
+  return numberFormat(locale).format(value);
 }
 
 /**
@@ -34,11 +27,11 @@ function formatNumber(value: number, locale: string): string {
  */
 export function textStats(text: string, locale: string = uiLocale()): ITextStats {
   let characters = 0;
-  for (const { segment } of segmenter(locale, 'grapheme').segment(text)) {
+  for (const { segment } of graphemeSegmenter(locale).segment(text)) {
     if (segment !== '\n' && segment !== '\r\n' && segment !== '\r') characters++;
   }
   let words = 0;
-  for (const { isWordLike } of segmenter(locale, 'word').segment(text)) {
+  for (const { isWordLike } of wordSegmenter(locale).segment(text)) {
     if (isWordLike) words++;
   }
   return { words, characters };
@@ -53,7 +46,7 @@ export function statsText({ words, characters }: ITextStats, locale: string = ui
 
 export interface ILiveCount {
   // For the component's `eventListeners`.
-  listeners: [EventTarget, string, EventListener][];
+  listeners: ListenerEntry[];
   // Counts again now: after the field's value was set from code (which fires no `input`).
   refresh: () => void;
   // Cancels a count waiting for the next frame (before a render, on destroy).

@@ -12,7 +12,8 @@ export interface INotifyAction {
  * paused while hovered or focused. Errors use role="alert".
  */
 export class NotifierService extends Service<NotifierService> {
-  // a11y-elements' notify(), behind a field tests can replace.
+  // a11y-elements' notify(), behind a field tests can replace (testing/panel.js): an ES module's
+  // exports are read-only, so tests can't stub notify() itself.
   private _notify: typeof notify = notify;
 
   constructor() {
@@ -29,9 +30,10 @@ export class NotifierService extends Service<NotifierService> {
 
   /**
    * What was just done, with an "Undo" running `undo`. If that fails, an error says so:
-   * `failure` ("Couldn't restore the note.") followed by the reason.
+   * `failure` ("Couldn't restore the note.") followed by the reason. `warning`: it also changed
+   * something the user may not expect (e.g. a checklist's due date).
    */
-  public undoable(message: string, undo: () => Promise<unknown>, failure: string, type: 'info' | 'success' = 'info'): void {
+  public undoable(message: string, undo: () => Promise<unknown>, failure: string, type: 'info' | 'success' | 'warning' = 'info'): void {
     this.show(message, { type }, {
       label: translate('button_undo'),
       run: () => void undo().catch((error: unknown) => this.error(failureMessage(failure, error))),

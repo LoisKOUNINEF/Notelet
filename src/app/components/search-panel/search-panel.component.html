@@ -18,6 +18,11 @@
         ${nutinFor(reaches, (reach) => html`<option value="${reach.value}" ${reach.value === 'all' ? '' : raw('data-needs-page')} ${reach.value === selected ? raw('selected') : ''} ${reach.value !== 'all' && !available ? raw('disabled') : ''}>${reach.label}</option>`)}
       </select>
     </a11y-select>
+    <a11y-select class="search-panel__due" label="${translate('search_due_label')}">
+      <select class="search-panel__due-select" name="due" tabindex="0" data-event="change:_setDue:@value">
+        ${nutinFor(dues, (due) => html`<option value="${due.value}">${due.label}</option>`)}
+      </select>
+    </a11y-select>
   </div>
   <div data-component="search-results"></div>
 </section>

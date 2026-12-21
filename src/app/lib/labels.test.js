@@ -1,4 +1,4 @@
-import { firstLine, itemLabel, noteLine, noteMessage, shortLabel, shortPath, todoMessage } from '#root/dist/src/app/lib/labels.js';
+import { cutAtWord, firstLine, itemLabel, noteLabel, noteLine, noteMessage, shortLabel, shortPath, todoMessage } from '#root/dist/src/app/lib/labels.js';
 import { installFakeChrome, uninstallFakeChrome } from '../testing/fake-chrome.js';
 
 describe('labels', () => {
@@ -72,3 +72,36 @@ describe('labels', () => {
     expect(itemLabel(' \n ')).toBe('untitled');
   });
 });
+
+describe('cutAtWord', () => {
+  it('counts characters, so an emoji at the limit stays whole', () => {
+    expect(cutAtWord('😀😀😀😀😀', 3)).toBe('😀😀😀');
+    expect(shortLabel('Abcdefghijklmnopqr😀 and more')).toBe('Abcdefghijklmnopqr😀…');
+  });
+
+  it('cuts at the last word that fits, a word ending at the limit included', () => {
+    expect(cutAtWord('Buy milk and eggs', 8)).toBe('Buy milk');
+    expect(cutAtWord('Supercalifragilistic word', 10)).toBe('Supercalif');
+  });
+});
+
+describe('noteLabel', () => {
+  beforeEach(() => installFakeChrome());
+  afterEach(() => uninstallFakeChrome());
+
+  it('names a note by its name, else its first line as it reads rendered', () => {
+    expect(noteLabel({ name: 'Ideas', text: 'First' })).toBe('Ideas');
+    expect(noteLabel({ text: '\n## **Plan** for May\nMore' })).toBe('Plan for May');
+  });
+
+  it('cuts a long label at a word, an emoji kept whole', () => {
+    expect(noteLabel({ text: 'Word '.repeat(20) })).toBe(`${'Word '.repeat(12).trim()}…`);
+    expect(noteLabel({ text: `${'a'.repeat(8)}😀😀 end` }, 10)).toBe(`${'a'.repeat(8)}😀…`);
+  });
+
+  it('falls back to a generic name when there is no text to show', () => {
+    expect(noteLabel({ text: '---' })).toBe(noteLabel({ text: '' }));
+    expect(noteLabel({ text: '' }).length).toBeGreaterThan(0);
+  });
+});
+

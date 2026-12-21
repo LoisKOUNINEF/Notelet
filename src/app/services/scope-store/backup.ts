@@ -1,6 +1,6 @@
 import { translate } from '../../../core/index.js';
-import { kindOf } from '../../lib/scope-keys.js';
-import { sortItems, type IStoredList } from './scope-items.js';
+import { parseStorageKey, type IStorageKey } from '../../lib/scope-keys.js';
+import { latestById, sortItems, type IStoredList } from './scope-items.js';
 import { InvalidBackupError } from './store-errors.js';
 
 // What "Export" writes, and "Import" reads (ScopeStoreService.exportAll/importAll).
@@ -55,9 +55,10 @@ export function readBackup(text: string, schemaVersion: number, now: Timestamp):
   }
 
   return Object.entries(backup.lists).flatMap(([key, value]): IStoredList[] => {
-    const kind = kindOf(key);
-    const owner = kind && ownerOf(key);
-    if (!kind || !owner) return [];
+    const parsed = parseStorageKey(key);
+    const owner = parsed && ownerOf(parsed);
+    if (!parsed || !owner) return [];
+    const { kind } = parsed;
     const items = latestById(sortItems(kind, value).filter(({ id }) => ID.test(id)).map((item) => ({ ...clamped(item, now), ...owner })));
     return items.length > 0 ? [{ key, kind, value: sortItems(kind, items) }] : [];
   });
@@ -76,20 +77,9 @@ function clamped(item: IScopeItem | ITodo, now: Timestamp): IScopeItem | ITodo {
   return copy;
 }
 
-// One item per id: the one edited last.
-function latestById<T extends IScopeItem>(items: T[]): T[] {
-  const byId = new Map<string, T>();
-  for (const item of items) {
-    const kept = byId.get(item.id);
-    if (!kept || item.updatedAt > kept.updatedAt) byId.set(item.id, item);
-  }
-  return [...byId.values()];
-}
-
-// The scope and key a list's items belong to, from its storage key; null for a malformed one
-function ownerOf(storageItem: string): { scope: NoteScope; key: string } | null {
-  const [, scope, ...rest] = storageItem.split(':');
-  const key = rest.join(':');
+// The scope and key a list's items belong to, from its storage key; null when its key isn't a
+// site's host or an http(s) page's URL.
+function ownerOf({ scope, key }: IStorageKey): { scope: NoteScope; key: string } | null {
   if (!key) return null;
   if (scope === 'site') return /^[^\s/]+$/.test(key) ? { scope, key } : null;
   if (scope !== 'page') return null;

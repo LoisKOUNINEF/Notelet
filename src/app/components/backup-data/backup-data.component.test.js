@@ -1,12 +1,16 @@
 import { BackupDataComponent } from '#root/dist/src/app/components/backup-data/backup-data.component.js';
+import { StoredItemsSource } from '#root/dist/src/app/lib/ui/stored-items.js';
 import { MAX_BACKUP_SIZE } from '#root/dist/src/app/services/scope-store/backup.js';
 import { confirmService } from '#root/dist/src/app/services/confirm/confirm.service.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
+import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
 import { KEYS, settle, startPanel } from '../../testing/panel.js';
 
 describe('BackupDataComponent', () => {
   let panel;
   let component;
+  // What Settings reads once for its sections.
+  let stored;
   let downloads;
   let asked;
   let answer;
@@ -14,9 +18,10 @@ describe('BackupDataComponent', () => {
 
   const mount = async () => {
     const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
-    component = new BackupDataComponent(placeholder);
-    downloads = [];
-    component._download = (name, text, type) => downloads.push({ name, text, type });
+    stored?.stop();
+    stored = new StoredItemsSource();
+    stored.start();
+    component = new BackupDataComponent(placeholder, stored);
     component.render();
     await settle();
   };
@@ -30,6 +35,7 @@ describe('BackupDataComponent', () => {
 
   beforeEach(async () => {
     panel = await startPanel();
+    downloads = installFakeDownloads();
     asked = [];
     answer = true;
     detach = confirmService.attach({ ask: async (options) => { asked.push(options); return answer; } });
@@ -37,7 +43,9 @@ describe('BackupDataComponent', () => {
 
   afterEach(async () => {
     detach();
+    uninstallFakeDownloads();
     component.destroy();
+    stored?.stop();
     await panel.stop();
   });
 
@@ -48,10 +56,11 @@ describe('BackupDataComponent', () => {
     $('.backup-data__export').click();
     await settle();
 
-    expect(downloads.length).toBe(1);
-    expect(downloads[0].name).toContain('notelet-');
-    expect(downloads[0].type).toBe('application/json');
-    expect(JSON.parse(downloads[0].text).format).toBe('notelet');
+    const files = await downloads.files();
+    expect(files.length).toBe(1);
+    expect(files[0].name).toContain('notelet-');
+    expect(files[0].type).toBe('application/json');
+    expect(JSON.parse(files[0].text).format).toBe('notelet');
     expect(messages()).toContain('1 note and 1 to-do exported.');
   });
 
@@ -70,7 +79,7 @@ describe('BackupDataComponent', () => {
     expect($('a11y-tooltip').textContent).toBe('No notes or to-dos yet.');
     button.click();
     await settle();
-    expect(downloads).toEqual([]);
+    expect(await downloads.files()).toEqual([]);
     expect(messages()).toEqual([]);
     expect($('.backup-data__import').hasAttribute('aria-disabled')).toBe(false);
 
@@ -139,10 +148,10 @@ describe('BackupDataComponent', () => {
 
   it('is disabled while the notes move between storage areas', async () => {
     await mount();
-    component.update({ busy: true });
+    stored.setBlocked(true);
     expect($('.backup-data__export').disabled).toBe(true);
     expect($('.backup-data__import').disabled).toBe(true);
-    component.update({ busy: false });
+    stored.setBlocked(false);
     expect($('.backup-data__export').disabled).toBe(false);
   });
 
@@ -154,7 +163,7 @@ describe('BackupDataComponent', () => {
     await settle();
     expect(asked.length).toBe(0);
 
-    component.update({ busy: true });
+    stored.setBlocked(true);
     const exportAll = spyOn(scopeStoreService, 'exportAll');
     await component._export();
     expect(exportAll.callCount).toBe(0);
@@ -168,7 +177,7 @@ describe('BackupDataComponent', () => {
     $('.backup-data__export').click();
     await settle();
     expect(messages().some((m) => m.startsWith('Couldn\'t export your notes.'))).toBe(true);
-    expect(downloads.length).toBe(0);
+    expect(await downloads.files()).toEqual([]);
     exportAll.restore();
   });
 

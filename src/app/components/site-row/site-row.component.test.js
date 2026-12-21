@@ -1,5 +1,5 @@
 import { SiteRowComponent } from '#root/dist/src/app/components/site-row/site-row.component.js';
-import { localDate } from '#root/dist/src/app/lib/file-names.js';
+import { dateString } from '#root/dist/src/app/lib/due-dates.js';
 import { scopeStoreService } from '#root/dist/src/app/services/scope-store/scope-store.service.js';
 import { settingsService } from '#root/dist/src/app/services/settings/settings.service.js';
 import { installFakeDownloads, uninstallFakeDownloads } from '../../testing/fake-downloads.js';
@@ -29,6 +29,13 @@ describe('SiteRowComponent', () => {
     await panel.stop();
   });
 
+  it('adds how many of its to-dos are overdue', () => {
+    const placeholder = document.getElementById('app').appendChild(document.createElement('div'));
+    row = new SiteRowComponent(placeholder, { ...site, overdueTodos: 1, index: 0 }, { currentSite: null, lastFocus: '.site-manager__select' });
+    row.render();
+    expect($('.site-row__meta').textContent).toBe('2 notes and 1 to-do · 1 overdue · Edited 2 days ago');
+  });
+
   it('shows the site, what it holds and when it was last edited', () => {
     mount();
     expect($('.site-row__name').textContent).toBe('example.com');
@@ -43,6 +50,8 @@ describe('SiteRowComponent', () => {
     expect($('.site-row__open').tagName).toBe('BUTTON');
     expect($('.site-row__open').title).toBe('https://example.com/');
     expect($('.item-menu__trigger').getAttribute('aria-label')).toBe('More actions for: example.com');
+    // Delete before last, "⋯" last, as on every row.
+    expect($$('.site-row__actions button').map((b) => b.textContent)).toEqual(['Delete all', '⋯']);
     expect(items().map((el) => [el.textContent, el.getAttribute('aria-disabled')])).toEqual([
       ['Open in a new tab', null],
       ['Move all to this site (3)', 'true'],
@@ -97,7 +106,7 @@ describe('SiteRowComponent', () => {
       mount();
       await download();
 
-      const name = `notelet-example.com-${localDate(new Date())}.zip`;
+      const name = `notelet-example.com-${dateString(new Date())}.zip`;
       expect((await downloads.files()).map(({ name, type }) => ({ name, type }))).toEqual([{ name, type: 'application/zip' }]);
       const entries = readZip((await downloads.bytes())[0]);
       expect(entries.map((entry) => entry.name)).toEqual([
@@ -136,7 +145,7 @@ describe('SiteRowComponent', () => {
       mount();
       await download('download-file');
       const [file] = await downloads.files();
-      expect(file.name).toBe(`notelet-example.com-${localDate(new Date())}.md`);
+      expect(file.name).toBe(`notelet-example.com-${dateString(new Date())}.md`);
       expect(file.type).toBe('text/markdown;charset=utf-8');
       expect(file.text).toBe("# example.com\n\n**Notes**\n\n## groceries\n\nBread\n\n---\n\n## Groceries\n\nMilk\n\n**To-dos**\n\n- [ ] Call back\n\n# example.com/\n\n**Notes**\n\nHome note\n\n# example.com/docs/install?v=2\n\n**Notes**\n\n## Setup\n\nRun it\n\n**To-dos**\n\n- [x] Check version\n  - [x] Node\n");
       expect(panel.toasts.at(-1).message).toBe(`Downloading 4 notes and 2 to-dos from example.com as “${file.name}”.`);

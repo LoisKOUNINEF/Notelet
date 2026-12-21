@@ -16,8 +16,16 @@
       </li>`)}
     </ul>
   </div>`)}
+  <div class="todo-editor__due due-field" ${nutinIf(due === '', raw('hidden'))}>
+    <a11y-input class="due-field__field" range-underflow-message="${translate('error_due_past')}">
+      <a11y-label>${translate('label_due_date')}</a11y-label>
+      <input class="todo-editor__due-input" type="date" name="due" tabindex="0" min="${dueMin}" value="${due}">
+    </a11y-input>
+    <button class="button button--small due-field__remove" type="button" tabindex="0" aria-label="${translate('button_remove_due_label')}" data-event="click:_removeDue">${translate('button_remove_due')}</button>
+  </div>
   <div class="todo-editor__actions">
     <button class="button button--small todo-editor__add-item" type="button" tabindex="0" data-event="click:_addField">${translate('button_add_item')}</button>
+    <button class="button button--small todo-editor__due-add" type="button" tabindex="0" data-event="click:_revealDue" ${nutinIf(due !== '', raw('hidden'))}>${translate('button_add_due')}</button>
     <span class="todo-editor__spacer"></span>
     <button class="button button--small button--primary" type="submit" tabindex="0">${translate('button_save')}</button>
     <button class="button button--small todo-editor__cancel" type="button" tabindex="0" data-event="click:_cancel">${translate('button_cancel')}</button>
